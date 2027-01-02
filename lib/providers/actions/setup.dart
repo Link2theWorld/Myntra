@@ -1721,6 +1721,12 @@ class SetupAction extends _$SetupAction {
         try {
           if (profileFailed && _core.isConcord) {
             setupFailed = true;
+            if (preloadInvoke != null) {
+              handoffFailure = (
+                MessageException(failure ?? ''),
+                StackTrace.current,
+              );
+            }
             if (_core.concordRunning) return;
             try {
               await _core.failConcordRun();

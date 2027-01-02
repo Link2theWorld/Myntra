@@ -4358,6 +4358,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.';
 
   @override
+  String get updateGapConfirm =>
+      'It disconnects until the new files are in. Meanwhile apps connect directly and the other side sees your real IP. If it doesn\'t reconnect afterwards, open Myntra.';
+
+  @override
   String get requestPath => 'Path';
 
   @override

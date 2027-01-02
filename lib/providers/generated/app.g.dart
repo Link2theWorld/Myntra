@@ -1545,7 +1545,7 @@ final class RunHeldProvider extends $NotifierProvider<RunHeld, bool> {
   }
 }
 
-String _$runHeldHash() => r'2e17e068ed88d300e7b27a6d621f2681c3e3d93b';
+String _$runHeldHash() => r'c89f714c029430f9ca8abb93672163c2ff6c0f14';
 
 /// Whether a run that came up is still wanted, which only the user ends.
 
@@ -1614,11 +1614,15 @@ final class SystemProxyQueueProvider
 
 String _$systemProxyQueueHash() => r'fc206c582534ce0bc7acf22bb6ec0d3014a94b30';
 
+/// Whether the system proxy is wanted and does not stand.
+
 @ProviderFor(SystemProxyFailed)
 final systemProxyFailedProvider = SystemProxyFailedProvider._();
 
+/// Whether the system proxy is wanted and does not stand.
 final class SystemProxyFailedProvider
     extends $NotifierProvider<SystemProxyFailed, bool> {
+  /// Whether the system proxy is wanted and does not stand.
   SystemProxyFailedProvider._()
     : super(
         from: null,
@@ -1646,7 +1650,9 @@ final class SystemProxyFailedProvider
   }
 }
 
-String _$systemProxyFailedHash() => r'ee9838bff4f6b04a6038bd7a2beb503cb45bef8b';
+String _$systemProxyFailedHash() => r'a5bd4024a809d67e7f74ef001e43d650f4ef2abd';
+
+/// Whether the system proxy is wanted and does not stand.
 
 abstract class _$SystemProxyFailed extends $Notifier<bool> {
   bool build();

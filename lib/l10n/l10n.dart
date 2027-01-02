@@ -7626,6 +7626,12 @@ abstract class AppLocalizations {
   /// **'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.'**
   String get restartGapConfirm;
 
+  /// No description provided for @updateGapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'It disconnects until the new files are in. Meanwhile apps connect directly and the other side sees your real IP. If it doesn\'t reconnect afterwards, open Myntra.'**
+  String get updateGapConfirm;
+
   /// No description provided for @requestPath.
   ///
   /// In en, this message translates to:

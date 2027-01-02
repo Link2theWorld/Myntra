@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/models/models.dart' show ProxyState;
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/state.dart';
@@ -9,28 +11,44 @@ class ProxyManager extends ConsumerStatefulWidget {
 
   const ProxyManager({super.key, required this.child});
 
+  /// How long a browser can go out directly once the proxy is taken away.
+  static const recheckPace = Duration(seconds: 3);
+
   @override
   ConsumerState createState() => _ProxyManagerState();
 }
 
 class _ProxyManagerState extends ConsumerState<ProxyManager> {
+  Timer? _recheck;
+
   @override
   void initState() {
     super.initState();
     ref.listenManual(proxyStateProvider, (prev, next) {
       if (prev != next) {
-        _apply(next);
+        unawaited(_apply(next));
       }
     }, fireImmediately: true);
   }
 
   Future<void> _apply(ProxyState state) async {
-    final queue = ref.read(systemProxyQueueProvider);
-    if (queue == null) return;
-    final taken = await queue.apply(state);
-    if (mounted) {
-      ref.read(systemProxyFailedProvider.notifier).value = taken == false;
-    }
+    _recheck?.cancel();
+    if (ref.read(systemProxyQueueProvider) == null) return;
+    final failed = ref.read(systemProxyFailedProvider.notifier);
+    await failed.apply(state);
+    if (!mounted || state != ref.read(proxyStateProvider)) return;
+    if (!state.systemProxy || !state.isStart && !state.held) return;
+    _recheck?.cancel();
+    _recheck = Timer.periodic(
+      ProxyManager.recheckPace,
+      (_) => unawaited(failed.recheck()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _recheck?.cancel();
+    super.dispose();
   }
 
   @override

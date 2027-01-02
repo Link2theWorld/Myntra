@@ -344,17 +344,19 @@ class CommonAction extends _$CommonAction {
   }
 
   /// For the user's own tap: true once agreed, false needs no asking, null no.
-  Future<bool?> confirmDirect(String message) async {
+  Future<bool?> confirmDirect(String? message) async {
     if (FlClashHttpOverrides.noRouteFor(ref.read) == null) return false;
     await _tightenGuard();
     switch (FlClashHttpOverrides.noRouteFor(ref.read)) {
       case null:
         return false;
+      case NoRoute.stopped when message == null:
+        return true;
       case NoRoute.stopped:
         if (_askingDirect) return null;
         _askingDirect = true;
         try {
-          return await showDirectConfirmation(message) == true ? true : null;
+          return await showDirectConfirmation(message!) == true ? true : null;
         } finally {
           _askingDirect = false;
         }
@@ -958,6 +960,7 @@ class CommonAction extends _$CommonAction {
     if (download is! UpdateReady || _installing) return;
     if (unattended && !_autoUpdateOn) return;
     if (system.isAndroid) {
+      if (await _leavesGap && await showUpdateGap() != true) return;
       ref.read(updateDownloadStateProvider.notifier).value = null;
       final status = await app?.installPackage(download.path);
       await clearUpdateDownloads();
@@ -1028,6 +1031,8 @@ class CommonAction extends _$CommonAction {
       );
       return false;
     }
+    final gap = await _leavesGap && !installerReopensApp;
+    if (gap && await showUpdateGap() != true) return false;
     final outcome = await launchWindowsInstaller(
       download.path,
       windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
@@ -1035,6 +1040,7 @@ class CommonAction extends _$CommonAction {
     );
     switch (outcome) {
       case VerifiedLaunchResult.launched:
+        if (gap) await _releaseSystemProxy();
         return true;
       case VerifiedLaunchResult.notVerified:
         await discardUpdate();
@@ -1051,6 +1057,29 @@ class CommonAction extends _$CommonAction {
         return false;
     }
   }
+
+  Future<bool> get _leavesGap async {
+    final setup = ref.read(setupActionProvider.notifier);
+    if (!setup.wantsRunning) return false;
+    final guard = _core.hostOwnsTun
+        ? await setup.guardState()
+        : ref.read(coreGuardStateProvider);
+    return guard != GuardState.protected && guard != GuardState.blocked;
+  }
+
+  @protected
+  bool get installerReopensApp => rust_api.elevatesAsSelf();
+
+  @protected
+  Future<bool?> showUpdateGap() => dialogs.showMessage(
+    title: currentAppLocalizations.tip,
+    message: TextSpan(text: currentAppLocalizations.updateGapConfirm),
+    confirmText: currentAppLocalizations.installUpdate,
+  );
+
+  /// The app that opens next, if any, may leave it on a closed port for good.
+  Future<void> _releaseSystemProxy() async =>
+      ref.read(systemProxyQueueProvider)?.close();
 
   /// Null where no Helper can install, which leaves the elevated installer.
   Future<bool?> _startHelperInstall(
@@ -1200,7 +1229,12 @@ class CommonAction extends _$CommonAction {
   Future<void> rollback(String tag) async {
     final confirmed = await dialogs.showMessage(
       title: currentAppLocalizations.rollbackTo(tag),
-      message: TextSpan(text: currentAppLocalizations.rollbackConfirm(tag)),
+      message: TextSpan(
+        text: [
+          currentAppLocalizations.rollbackConfirm(tag),
+          if (await _leavesGap) currentAppLocalizations.updateGapConfirm,
+        ].join('\n\n'),
+      ),
       confirmText: currentAppLocalizations.rollback,
     );
     if (confirmed != true) return;
@@ -1228,6 +1262,7 @@ class CommonAction extends _$CommonAction {
       return;
     }
     await preferences.saveSkippedUpdate(leaving);
+    await _releaseSystemProxy();
     await ref.read(systemActionProvider.notifier).exitForUpdate();
   }
 

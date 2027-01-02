@@ -1424,6 +1424,7 @@
   "vpnHeldDetail": "Apps that use Myntra are offline for now, so your real IP stays hidden.",
   "vpnSettingsRefused": "The system did not accept the new settings",
   "restartGapConfirm": "The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.",
+  "updateGapConfirm": "It disconnects until the new files are in. Meanwhile apps connect directly and the other side sees your real IP. If it doesn't reconnect afterwards, open Myntra.",
   "requestPath": "Path",
   "statusCode": "Status code",
   "contentKind": "Type",

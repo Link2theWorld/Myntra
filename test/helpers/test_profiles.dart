@@ -50,6 +50,12 @@ class TestProfiles extends Profiles {
     ];
   }
 
+  @override
+  Future<void> exposeSecrets() async {}
+
+  @override
+  Future<void> concealSecrets() async {}
+
   void replace(List<Profile> profiles) {
     state = profiles;
   }

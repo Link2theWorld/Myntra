@@ -4410,6 +4410,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La VPN se corta unos segundos para aplicar este cambio. Mientras tanto, las apps se conectan directamente y el otro lado ve tu IP real.';
 
   @override
+  String get updateGapConfirm =>
+      'Se desconecta hasta que termine la instalación. Mientras tanto, las apps se conectan directamente y el otro lado ve tu IP real. Si después no se vuelve a conectar, abre Myntra.';
+
+  @override
   String get requestPath => 'Ruta';
 
   @override

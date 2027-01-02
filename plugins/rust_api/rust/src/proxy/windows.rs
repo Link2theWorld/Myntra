@@ -30,8 +30,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     TranslateMessage, MSG, WM_ENDSESSION, WNDCLASSW,
 };
 
-use super::wininet::{bypass_list, local_pac_port, local_proxy_port};
-use super::{Target, PROXY_HOST};
+use super::wininet::{bypass_list, local_pac_port, local_proxy_port, stands};
+use super::{Hold, Point, Target, PROXY_HOST};
 
 static APPLIED: AtomicBool = AtomicBool::new(false);
 static SETTINGS: Mutex<()> = Mutex::new(());
@@ -75,6 +75,20 @@ pub fn start(target: &Target) -> bool {
 pub fn stop() -> bool {
     let _settings = lock_settings();
     stop_locked()
+}
+
+pub fn hold(point: &Point) -> Hold {
+    let _settings = lock_settings();
+    let Some((flags, server, pac_url)) = query(null_mut()) else {
+        return Hold::Unknown;
+    };
+    let server = Some(server.as_str()).filter(|_| flags & PROXY_TYPE_PROXY != 0);
+    let script = Some(pac_url.as_str()).filter(|_| flags & PROXY_TYPE_AUTO_PROXY_URL != 0);
+    if stands(server, script, point) {
+        Hold::Kept
+    } else {
+        Hold::Lost
+    }
 }
 
 fn stop_locked() -> bool {
@@ -197,7 +211,8 @@ fn for_each_connection(mut visit: impl FnMut(PWSTR) -> bool) -> bool {
     success
 }
 
-fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, bool>) -> bool {
+/// The flags, the proxy server and the PAC URL of one connection.
+fn query(connection: PWSTR) -> Option<(u32, String, String)> {
     let mut options = [
         flags_option(0),
         string_option(INTERNET_PER_CONN_PROXY_SERVER, null_mut()),
@@ -213,12 +228,19 @@ fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, boo
             &mut size,
         ) != 0
     };
-    if !queried {
+    queried.then(|| unsafe {
+        (
+            options[0].Value.dwValue,
+            take_global_string(options[1].Value.pszValue),
+            take_global_string(options[2].Value.pszValue),
+        )
+    })
+}
+
+fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, bool>) -> bool {
+    let Some((flags, server, pac_url)) = query(connection) else {
         return false;
-    }
-    let flags = unsafe { options[0].Value.dwValue };
-    let server = unsafe { take_global_string(options[1].Value.pszValue) };
-    let pac_url = unsafe { take_global_string(options[2].Value.pszValue) };
+    };
     let mut is_released = |port: u16| {
         *released
             .entry(port)

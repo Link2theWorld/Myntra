@@ -9,6 +9,7 @@ import com.follow.clash.common.BroadcastAction
 import com.follow.clash.common.BroadcastLease
 import com.follow.clash.common.GlobalState
 import com.follow.clash.common.action
+import com.follow.clash.service.VpnRestarter
 import kotlinx.coroutines.launch
 
 class ServiceBroadcastReceiver : BroadcastReceiver() {
@@ -37,6 +38,11 @@ class ServiceBroadcastReceiver : BroadcastReceiver() {
             BroadcastAction.VPN_START_REQUESTED.action -> ServiceState.handleStartAction()
 
             BroadcastAction.VPN_REVOKED.action -> ServiceState.handleVpnRevokeAction()
+
+            Intent.ACTION_MY_PACKAGE_REPLACED ->
+                if (VpnRestarter.wasRunning(GlobalState.application)) {
+                    ServiceState.handleStartAction()
+                }
         }
     }
 

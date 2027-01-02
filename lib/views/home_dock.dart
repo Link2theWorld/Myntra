@@ -657,6 +657,12 @@ class _Footnote extends ConsumerWidget {
           label: appLocalizations.reauthorizeCore,
           onPressed: ref.read(setupActionProvider.notifier).reauthorizeCore,
         ),
+      if (protection.canRestoreProxy)
+        SkyIconButton(
+          glyph: AppGlyphs.refresh,
+          label: appLocalizations.retry,
+          onPressed: ref.read(systemProxyFailedProvider.notifier).restore,
+        ),
       if (protection.recovery == RecoveryPhase.reconnecting)
         SkyIconButton(
           glyph: AppGlyphs.refresh,

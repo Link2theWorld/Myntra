@@ -87,8 +87,7 @@ bool _leftHeldRun = false;
 Future<bool> _readHeldRun() async {
   if (!appPath.isConcord) return false;
   try {
-    return await preferences.hasResumeAfterUpdate() ||
-        await preferences.isRunHeld() == true;
+    return await preferences.leftHeldRun();
   } catch (_) {
     return false;
   }

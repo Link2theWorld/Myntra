@@ -1,18 +1,20 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/manager/proxy_manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' show setExtension;
 import 'package:riverpod/misc.dart';
 
@@ -31,6 +33,40 @@ class _Profiles extends ProfilesAction {
   }
 }
 
+/// Updates on a Windows computer that has no Helper, or goes back a version.
+class _Updates extends CommonAction {
+  _Updates({this.agrees, this.installerReopensApp = false});
+
+  final bool? agrees;
+  int asked = 0;
+  int launches = 0;
+
+  @override
+  final bool installerReopensApp;
+
+  @override
+  bool get usesHelperUpdate => false;
+
+  @override
+  Future<VerifiedLaunchResult> launchWindowsInstaller(
+    String path,
+    String arguments, {
+    required String expectedSha256,
+  }) async {
+    launches++;
+    return VerifiedLaunchResult.launched;
+  }
+
+  @override
+  Future<bool?> showUpdateGap() async {
+    asked++;
+    return agrees;
+  }
+
+  @override
+  Future<bool> startRollback(String tag, String leaving) async => true;
+}
+
 void main() {
   // Its events run where it was first read, so not on one test's clock.
   setUpAll(() => coreEventManager);
@@ -42,6 +78,7 @@ void main() {
     Future<void> Function(WidgetTester tester, RunHarness app) body, {
     bool guarded = false,
     bool declines = false,
+    int subscriptions = 4,
     Map<String, Object> saved = const {},
     List<Override> overrides = const [],
   }) {
@@ -59,6 +96,7 @@ void main() {
           () => RunHarness.open(
             guarded: guarded,
             declines: declines,
+            subscriptions: subscriptions,
             saved: saved,
             overrides: overrides,
           ),
@@ -264,6 +302,38 @@ void main() {
       expect(File(setExtension(file.path, '.last')).existsSync(), isFalse);
     });
 
+    testRun('a text the user wrote stays though the Core refuses it', (
+      tester,
+      app,
+    ) async {
+      final file = File(
+        (await tester.runAsync(() => appPath.getProfilePath('1')))!,
+      );
+      Future<void> save(int server, {bool typed = false}) async {
+        await app.container
+            .read(profilesProvider)
+            .first
+            .saveFile(
+              Uint8List.fromList(RunHarness.profileText(server).codeUnits),
+              validate: (_, _) async => null,
+              typed: typed,
+            );
+      }
+
+      await tester.runAsync(() => save(1));
+      await app.connect(tester);
+      app.refused.add(3);
+      await tester.runAsync(() async {
+        await save(2);
+        await save(3, typed: true);
+        expect(await app.setup.applyProfile(), isFalse);
+      });
+      expect(file.readAsStringSync(), RunHarness.profileText(3));
+      expect(app.up, isTrue);
+      expect(app.applied.last, 's1');
+      expect(app.proxy.calls, isNot(contains('stop')));
+    });
+
     testRun('an app killed while connected comes back connected, the closed '
         'port refusing until it is, and its disconnect undoes the proxy', (
       tester,
@@ -356,6 +426,68 @@ void main() {
       expect(app.proxy.port, isNull);
     });
 
+    for (final guarded in [false, true]) {
+      testRun('a connect on a subscription that cannot be read says why'
+          '${guarded ? ', behind the Helper' : ''}', (tester, app) async {
+        app.unreadable.add(1);
+        await app.show(tester);
+        banners.clear();
+        await tester.runAsync(() => app.setup.setRunning(true));
+        await app.wait(tester, const Duration(milliseconds: 200));
+        expect(app.container.read(isStartProvider), isFalse);
+        expect(app.container.read(runHeldProvider), isFalse);
+        expect(app.proxy.calls, isEmpty);
+        expect(banners, [contains('profile.inspect')]);
+      }, guarded: guarded);
+    }
+
+    testRun('a proxy another program takes away is back within seconds', (
+      tester,
+      app,
+    ) async {
+      await app.connect(tester);
+      app.proxy.port = null;
+      await tester.pump(ProxyManager.recheckPace);
+      await app.until(tester, () => app.proxy.port == 7890);
+
+      app.proxy.port = null;
+      await tester.pump(ProxyManager.recheckPace);
+      await app.until(
+        tester,
+        () => app.container.read(systemProxyFailedProvider),
+      );
+      app.crash(comesBack: false);
+      await app.until(tester, () => app.phase == RecoveryPhase.reconnecting);
+      expect(app.container.read(lostRunWebHeldProvider), isFalse);
+      await tester.runAsync(
+        app.container.read(systemProxyFailedProvider.notifier).restore,
+      );
+      expect(app.proxy.port, 7890);
+      expect(app.container.read(lostRunWebHeldProvider), isTrue);
+
+      await app.disconnect(tester);
+      await app.until(tester, () => app.proxy.port == null);
+      app.proxy.calls.clear();
+      await tester.pump(ProxyManager.recheckPace);
+      await app.wait(tester, const Duration(milliseconds: 100));
+      expect(app.proxy.calls, isEmpty);
+    });
+
+    testRun('a run lost before the system took its proxy is not said to hold '
+        'anything back', (tester, app) async {
+      app.proxy.refuses = true;
+      await app.show(tester);
+      await tester.runAsync(() => app.setup.setRunning(true));
+      await app.until(
+        tester,
+        () => app.container.read(systemProxyFailedProvider),
+      );
+      app.crash(comesBack: false);
+      await app.until(tester, () => app.phase == RecoveryPhase.reconnecting);
+      await app.wait(tester, const Duration(milliseconds: 100));
+      expect(app.container.read(lostRunWebHeldProvider), isFalse);
+    });
+
     testRun('a proxy the system does not take is said to be missing', (
       tester,
       app,
@@ -372,21 +504,31 @@ void main() {
   });
 
   group('as the app ends', () {
+    /// What the widgets queued only moves on as they are pumped.
+    Future<void> pumped(
+      WidgetTester tester,
+      RunHarness app,
+      Future<void> Function() step, {
+      Future<void> Function()? meanwhile,
+    }) async {
+      var done = false;
+      await tester.runAsync(
+        () async => unawaited(step().whenComplete(() => done = true)),
+      );
+      await meanwhile?.call();
+      await app.until(tester, () => done);
+    }
+
     Future<void> end(
       WidgetTester tester,
       RunHarness app,
       Future<void> Function(SystemAction action) how,
     ) async {
-      var ended = false;
-      // What the widgets queued only moves on as they are pumped.
-      await tester.runAsync(
-        () async => unawaited(
-          how(
-            app.container.read(systemActionProvider.notifier),
-          ).whenComplete(() => ended = true),
-        ),
+      await pumped(
+        tester,
+        app,
+        () => how(app.container.read(systemActionProvider.notifier)),
       );
-      await app.until(tester, () => ended);
       await app.kill(tester);
     }
 
@@ -475,6 +617,83 @@ void main() {
         expect(app.proxy.calls, isNot(contains('stop')));
       });
     }
+
+    testRun(
+      'an app with no subscription left takes up no run',
+      (tester, app) async {
+        await app.show(tester);
+        await app.wait(tester, const Duration(milliseconds: 200));
+        expect(app.container.read(runHeldProvider), isFalse);
+        expect(app.proxy.calls, isEmpty);
+      },
+      saved: const {runHeldKey: true},
+      subscriptions: 0,
+    );
+
+    for (final (what, updates, launches, port) in [
+      (
+        'that opens the app again keeps the proxy',
+        () => _Updates(installerReopensApp: true),
+        1,
+        7890,
+      ),
+      ('that may not takes it along', () => _Updates(agrees: true), 1, null),
+      ('that may not waits for a yes', () => _Updates(agrees: false), 0, 7890),
+    ]) {
+      testRun('an installer $what', (tester, app) async {
+        await app.connect(tester);
+        final action =
+            app.container.read(commonActionProvider.notifier) as _Updates;
+        const download = UpdateReady('v9.9.9', 'setup.exe', sha256: 'x');
+        await pumped(
+          tester,
+          app,
+          () =>
+              action.startInstall(download, relaunch: true, unattended: false),
+        );
+        expect(action.asked, action.installerReopensApp ? 0 : 1);
+        expect(action.launches, launches);
+        expect(app.proxy.port, port);
+        if (launches == 0) return;
+
+        await end(tester, app, (action) => action.exitForUpdate());
+        expect(app.proxy.port, port);
+        await reopen(tester, app);
+        await app.until(tester, () => app.up);
+        expect(app.proxy.port, 7890);
+      }, overrides: [commonActionProvider.overrideWith(updates)]);
+    }
+
+    testRun('an older version put back finds no proxy, but a run to bring '
+        'back', (tester, app) async {
+      globalState.packageInfo = PackageInfo(
+        appName: 'Myntra',
+        packageName: 'com.follow.clash',
+        version: '5.3.0',
+        buildNumber: '1',
+      );
+      await app.connect(tester);
+      final l = currentAppLocalizations;
+      final question = find.textContaining(l.updateGapConfirm);
+      await pumped(
+        tester,
+        app,
+        () => app.container
+            .read(commonActionProvider.notifier)
+            .rollback('v5.2.0'),
+        meanwhile: () async {
+          await app.until(tester, () => question.evaluate().isNotEmpty);
+          await app.wait(tester, const Duration(milliseconds: 400));
+          await tester.tap(find.text(l.rollback));
+        },
+      );
+      await app.kill(tester);
+      expect(app.proxy.port, isNull);
+
+      await reopen(tester, app);
+      await app.until(tester, () => app.up);
+      expect(app.proxy.port, 7890);
+    }, overrides: [commonActionProvider.overrideWith(_Updates.new)]);
 
     testRun('an update of a stopped app starts nothing', (tester, app) async {
       await app.show(tester);

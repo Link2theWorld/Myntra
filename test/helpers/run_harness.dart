@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
-import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/common/proxy.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
@@ -40,6 +39,7 @@ const _failsToLaunch = ProcessException('concord', [], 'gone', 2);
 final class FakeSystemProxy implements SystemProxy {
   final calls = <String>[];
   int? port;
+  int? _set;
   bool refuses = false;
 
   @override
@@ -49,10 +49,15 @@ final class FakeSystemProxy implements SystemProxy {
     String? pacScript,
   ) async {
     calls.add('start $port');
+    _set = port;
     if (refuses) return false;
     this.port = port;
     return true;
   }
+
+  @override
+  Future<SystemProxyHold> hold() async =>
+      port == _set ? SystemProxyHold.kept : SystemProxyHold.lost;
 
   @override
   Future<bool> stop() async {
@@ -154,11 +159,13 @@ final class RunHarness {
     this.helper,
     this.overrides, {
     required this.declines,
+    required this.subscriptions,
   });
 
   static Future<RunHarness> open({
     bool guarded = false,
     bool declines = false,
+    int subscriptions = 4,
     Map<String, Object> saved = const {},
     List<Override> overrides = const [],
   }) async {
@@ -173,6 +180,7 @@ final class RunHarness {
       guarded ? FakeConcordHelper() : null,
       overrides,
       declines: declines,
+      subscriptions: subscriptions,
     );
     await harness.launch();
     return harness;
@@ -183,6 +191,7 @@ final class RunHarness {
   final FakeConcordHelper? helper;
   final List<Override> overrides;
   final bool declines;
+  final int subscriptions;
 
   /// Profiles whose text cannot be read, and ones the Core will not run.
   final unreadable = <int>{};
@@ -230,7 +239,7 @@ final class RunHarness {
         ),
         profilesProvider.overrideWith(
           () => TestProfiles([
-            for (var id = 1; id <= 4; id++)
+            for (var id = 1; id <= subscriptions; id++)
               Profile.normal(label: 'sub $id').copyWith(id: id),
           ]),
         ),
@@ -243,9 +252,7 @@ final class RunHarness {
     _closed = false;
     globalState.container = container;
     container.read(setupActionProvider);
-    container.read(runHeldProvider.notifier).value =
-        await preferences.hasResumeAfterUpdate() ||
-        await preferences.isRunHeld() == true;
+    await container.read(runHeldProvider.notifier).restore();
   }
 
   var _engine = 'configured';
@@ -387,8 +394,9 @@ final class RunHarness {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const HostApp(
-          home: ProxyManager(child: CoreManager(child: SizedBox())),
+        child: HostApp(
+          navigatorKey: globalState.navigatorKey,
+          home: const ProxyManager(child: CoreManager(child: SizedBox())),
         ),
       ),
     );

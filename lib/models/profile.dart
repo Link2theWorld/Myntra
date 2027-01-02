@@ -207,9 +207,12 @@ extension ProfileExtension on Profile {
     );
   }
 
+  /// A text the user wrote, [typed], is the only copy there is, so it stays even
+  /// where the Core refuses it.
   Future<Profile> saveFile(
     Uint8List bytes, {
     required ValidateConfig validate,
+    bool typed = false,
   }) async {
     final String path;
     if (system.isDesktop) {
@@ -226,7 +229,11 @@ extension ProfileExtension on Profile {
         throw MessageException(issue);
       }
       final mFile = await file;
-      if (system.isDesktop) await _keepPrevious(mFile);
+      if (typed) {
+        await dropPrevious(id);
+      } else if (system.isDesktop) {
+        await _keepPrevious(mFile);
+      }
       await tempFile.copy(mFile.path);
     } finally {
       await tempFile.safeDelete();

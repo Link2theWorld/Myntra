@@ -68,6 +68,11 @@ class _RecordingProfilesAction extends ProfilesAction {
   }
 }
 
+class _ConnectedAction extends CommonAction {
+  @override
+  Future<bool?> confirmDirect(String? message) async => false;
+}
+
 Widget _app(
   _RecordingProfilesAction action, {
   List<Profile> profiles = const [],
@@ -90,6 +95,7 @@ Widget _app(
           CoreController.concord('concord'),
         ),
         isStartProvider.overrideWithValue(true),
+        commonActionProvider.overrideWith(_ConnectedAction.new),
         currentProfileProvider.overrideWith((ref) => action.currentProfile),
       ],
     ],

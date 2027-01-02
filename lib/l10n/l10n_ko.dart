@@ -4220,6 +4220,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 변경을 적용하려면 VPN이 몇 초 동안 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 IP를 보게 됩니다.';
 
   @override
+  String get updateGapConfirm =>
+      '설치가 끝날 때까지 연결이 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 IP를 보게 됩니다. 설치 후 자동으로 연결되지 않으면 Myntra를 여세요.';
+
+  @override
   String get requestPath => '경로';
 
   @override
