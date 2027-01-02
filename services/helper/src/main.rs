@@ -14,6 +14,8 @@ use tokio::runtime::Runtime;
 mod edition;
 mod killswitch;
 mod service;
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+mod tun;
 
 #[cfg(all(feature = "windows-service", target_os = "windows"))]
 pub fn main() -> anyhow::Result<()> {

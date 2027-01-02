@@ -93,7 +93,8 @@ void _usage(ArgParser parser) {
     ..writeln('       dart tool/package.dart sign <dir>')
     ..writeln('       dart tool/package.dart check <dir>')
     ..writeln(
-      '       dart tool/package.dart verify-concord-installer <setup.exe>',
+      '       dart tool/package.dart verify-concord-installer <setup.exe> '
+      '[<older setup.exe>]',
     )
     ..writeln('       dart tool/package.dart keygen --out <file>')
     ..writeln()
@@ -601,12 +602,16 @@ Future<void> main(List<String> arguments) async {
       exit(await _check(arguments.skip(1).toList()));
     }
     if (arguments.firstOrNull == 'verify-concord-installer') {
-      if (!Platform.isWindows || arguments.length != 2) {
+      if (!Platform.isWindows || arguments.length < 2 || arguments.length > 3) {
         throw const PackageError(
-          'Pass one installer on a disposable Windows host',
+          'Pass one installer, and an older one to update from, on a '
+          'disposable Windows host',
         );
       }
-      await verifyConcordInstaller(p.absolute(arguments[1]));
+      await verifyConcordInstaller(
+        p.absolute(arguments[1]),
+        older: arguments.length == 3 ? p.absolute(arguments[2]) : null,
+      );
       return;
     }
     if (arguments.firstOrNull == 'keygen') {

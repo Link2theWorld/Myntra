@@ -308,7 +308,7 @@ fn unit_contents(executable: &Path, owner: Owner) -> String {
 fn unit_contents(executable: &Path, owner: Owner) -> String {
     format!(
         "[Unit]\n\
-         Description=Myntra Concord Helper starts the Concord Core and maintains the nftables kill switch.\n\
+         Description=Myntra Concord Helper starts the Core and maintains the nftables kill switch.\n\
          After=nftables.service firewalld.service systemd-resolved.service\n\
          StartLimitIntervalSec=60\n\
          StartLimitBurst=5\n\
@@ -882,7 +882,7 @@ mod tests {
                 dir
             ));
         }
-        assert!(!is_app_program(&dir.join("concord"), dir));
+        assert!(!is_app_program(&dir.join("mynthe"), dir));
         assert!(!is_app_program(&dir.join("MyntraConcordHelper"), dir));
         assert!(!is_app_program(Path::new("/tmp/myntra-concord"), dir));
     }

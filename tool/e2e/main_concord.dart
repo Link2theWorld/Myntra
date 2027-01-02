@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/core/desktop/concord_guard.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
@@ -13,6 +14,7 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
+import 'package:path/path.dart' as p;
 import 'package:rust_api/rust_api.dart';
 
 /// A public address that answers plain HTTP. Every node here is a stand-in that
@@ -25,6 +27,8 @@ const _ipv6Nameserver = '2001:4860:4860::8888';
 const _localPort = 17890;
 const _cycles = 8;
 const _deadline = Duration(minutes: 8);
+const _core = 'mynthe';
+const _uuid = '6f1a7c34-0a5e-4d0f-9f0c-2f5a3a5d1c77';
 const _dnsQuestion = [
   ...[0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
   ...[7, 101, 120, 97, 109, 112, 108, 101, 3, 99, 111, 109, 0],
@@ -222,14 +226,23 @@ Future<void> _run() async {
     }
 
     if (!await _helperReturns()) return;
+    final foreign = await _foreignAdapter();
     final app = await _App.open(a, b);
     await app.start();
     _check('the Core runs through the Helper', await _coreIsHelpers());
     await _expectGuard(app, GuardState.protected, 'a run');
+    await _letsOutItsOwnTunOnly(app, foreign);
 
     probes.start();
     _check('traffic leaves through A', await _curl(_target) == 'via-A');
     _check('names leave through A', await _curl('example.com') == 'via-A');
+    final six = Stopwatch()..start();
+    final refused = await _curl('[$_ipv6Target]');
+    _check(
+      'IPv6 is refused${Platform.isWindows ? '' : ' at once'}',
+      refused == null && (Platform.isWindows || six.elapsedMilliseconds < 2000),
+      '$refused after ${six.elapsedMilliseconds} ms',
+    );
     if (_adapter != null) {
       final answer = await _byAdapter(null, root: true);
       _check('root leaves through A', answer == 'via-A', answer);
@@ -268,6 +281,7 @@ Future<void> _run() async {
     await _rebooted(app, probes);
     await _restarts(app, probes);
     await _strict(app, probes);
+    await _updates(app, probes, temporary);
     if (_stage == 'before-restart') {
       await probes.stop();
       probes.report();
@@ -293,6 +307,7 @@ Future<void> _run() async {
     await probes.stop();
     probes.report();
     if (Platform.isLinux) {
+      await _admin('ip', ['link', 'del', _linuxDecoy]);
       await _linuxUninstallCheck(netns: netns);
     }
   } finally {
@@ -367,7 +382,7 @@ Future<void> _wslOpens() async {
 Future<void> _killedCore(_App app, _Probes probes, {_LinuxNetns? netns}) async {
   final recoveries = <int>[];
   for (var cycle = 0; cycle < _cycles; cycle++) {
-    await _kill('concord');
+    await _kill(_core);
     final answer = await _curl(_target);
     if (answer != null) _check('a killed Core blocks', false, answer);
     if (cycle == 0) {
@@ -461,7 +476,7 @@ Future<void> _killedHelper(_App app, _Probes probes) async {
 /// The kernel forgets pf and nftables at a restart while WFP filters stay, so
 /// macOS and Linux clear rules here and start both boot and helper units.
 Future<void> _rebooted(_App app, _Probes probes) async {
-  await _kill('concord');
+  await _kill(_core);
   if (Platform.isMacOS) {
     probes.guarded = false;
     await _admin('launchctl', ['bootout', 'system/$_macOSLabel']);
@@ -512,6 +527,7 @@ Future<void> _restarts(_App app, _Probes probes) async {
     if (answer != 'via-A') _check('start $cycle proxies', false, answer);
     memory.add(await _coreMemory());
   }
+  _say('the TUN is ${await app.tun} by now');
   _check('the Core survives $_cycles restarts', memory.length == _cycles);
   _say('Core memory KiB: $memory');
 }
@@ -528,6 +544,116 @@ Future<void> _strict(_App app, _Probes probes) async {
   await app.service.startListener();
   probes.guarded = true;
   await _expectAnswer((answer) => answer == 'via-A', 'a run after strict mode');
+}
+
+/// Goes back to 5.2.0 and updates from it while the block stands, which each
+/// Helper then finds as the other one left it.
+Future<void> _updates(_App app, _Probes probes, Directory temporary) async {
+  final earlier = Platform.environment['CONCORD_E2E_EARLIER'];
+  if (earlier == null) return;
+  final ours = p.join(temporary.path, 'ours');
+  await Directory(ours).create();
+  await _copyHelper(_bundle, ours);
+  final guard = ConcordGuardClient();
+
+  Future<void> replace(
+    String files,
+    String when, {
+    required bool strict,
+  }) async {
+    await _replaceHelper(files);
+    await _expectAnswer((answer) => answer == null, 'the block stands $when');
+    final status = await guard.status();
+    _check(
+      'strict mode is ${strict ? 'on' : 'off'} $when',
+      status.strict == strict && status.state != GuardState.off,
+      status.state.name,
+    );
+  }
+
+  await app.service.invokeMethod(
+    method: CoreMethod.coreGuardStrict,
+    arguments: true,
+  );
+  await app.service.stopListener();
+  await _kill(_core);
+  for (final strict in [false, true]) {
+    final mode = strict ? 'strict' : 'plain';
+    await replace(
+      earlier,
+      strict ? 'back in 5.2.0 once more' : 'back in 5.2.0',
+      strict: !strict,
+    );
+    probes.guarded = false;
+    await _admin(_helperPath, ['--release-kill-switch']);
+    await _expectAnswer(_isDirect, '5.2.0 opens the network, $mode next');
+    await (strict ? guard.strict(const []) : guard.hold(const []));
+    probes.guarded = true;
+    await replace(ours, 'updated from 5.2.0, $mode', strict: strict);
+  }
+  if (!await _helperReturns()) return;
+  await app.start();
+  await _expectAnswer((answer) => answer == 'via-A', 'a run after an update');
+  await _expectGuard(app, GuardState.protected, 'an update from 5.2.0');
+  await app.service.stopListener();
+  await _expectAnswer(
+    (answer) => answer == null,
+    'the strict mode of 5.2.0 blocks a stop',
+  );
+  await _admin(_helperPath, ['--strict-off']);
+  await app.service.startListener();
+  await _expectAnswer((answer) => answer == 'via-A', 'a run without it');
+  probes.report();
+}
+
+String get _bundle => p.dirname(Platform.resolvedExecutable);
+
+Future<void> _copyHelper(String from, String to) async {
+  for (final name in ['MyntraConcordHelper', 'concord']) {
+    if (Platform.isWindows) {
+      final source = File(p.join(from, '$name.exe'));
+      final target = File(p.join(to, '$name.exe'));
+      if (await target.exists()) await target.delete();
+      if (await source.exists()) await source.copy(target.path);
+    } else {
+      await _admin('rm', ['-f', p.join(to, name)]);
+      await _admin('cp', ['-PR', p.join(from, name), to]);
+    }
+  }
+}
+
+/// Puts the files in place and starts them the way each package does.
+Future<void> _replaceHelper(String files) async {
+  final helper = p.join(_bundle, p.basename(_helperPath));
+  if (Platform.isWindows) {
+    final service = await Process.run('sc.exe', ['qc', concordHelperService]);
+    final owner = RegExp(
+      r'--owner-sid (\S+)',
+    ).firstMatch('${service.stdout}')![1]!;
+    await _admin(p.join(files, p.basename(helper)), ['uninstall']);
+    await _copyHelper(files, _bundle);
+    await _admin(helper, ['install', '--owner-sid', owner]);
+  } else {
+    await _copyHelper(files, _bundle);
+    if (Platform.isMacOS) {
+      final owner = await Process.run('id', ['-u']);
+      await _admin(helper, [
+        ...['install', '--owner-uid', '${owner.stdout}'.trim()],
+      ]);
+    } else {
+      await _admin('systemctl', ['reset-failed', _linuxHelperUnit]);
+      await _admin('systemctl', ['try-restart', _linuxHelperUnit]);
+    }
+  }
+  for (var i = 0; i < 40; i++) {
+    try {
+      await ConcordGuardClient().status();
+      return;
+    } on HelperException {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+  }
+  _check('the Helper answers', false);
 }
 
 /// Direct access opens the machine, but SSH would show the server its address.
@@ -625,8 +751,8 @@ final class _App {
     await profile.parent.create();
     await profile.writeAsString('''
 proxies:
-  - {name: A, type: http, server: 127.0.0.1, port: ${a.port}}
-  - {name: B, type: http, server: 127.0.0.1, port: ${b.port}}
+  - {name: A, type: vless, server: 127.0.0.1, port: ${a.port}, uuid: $_uuid, udp: false}
+  - {name: B, type: vless, server: 127.0.0.1, port: ${b.port}, uuid: $_uuid, udp: false}
 rules: ['MATCH,DIRECT']
 ''');
     return _App._(await appPath.homeDirPath, profile);
@@ -662,10 +788,88 @@ rules: ['MATCH,DIRECT']
     ),
   );
 
+  Future<String?> get tun async {
+    final general = await service.call('config.general');
+    return (general['tun'] as Map?)?['device'] as String?;
+  }
+
   Future<void> pick(String name) => service.selectProfileProxy(
     _profile.path,
     ChangeProxyParams(groupName: 'Myntra', proxyName: name),
   );
+}
+
+const _linuxDecoy = 'tun0';
+
+Future<String> _powershell(String script) async {
+  final run = await Process.run('powershell.exe', [
+    '-NoProfile',
+    '-Command',
+    '[Console]::OutputEncoding = [Text.Encoding]::UTF8; $script',
+  ], stdoutEncoding: utf8);
+  return '${run.stdout}'.trim();
+}
+
+/// An adapter that has the name the TUN would have taken.
+Future<String> _foreignAdapter() async {
+  if (Platform.isLinux) {
+    await _admin('ip', ['tuntap', 'add', 'dev', _linuxDecoy, 'mode', 'tun']);
+    await _admin('ip', ['link', 'set', _linuxDecoy, 'up']);
+    return _linuxDecoy;
+  }
+  if (Platform.isMacOS) return 'utun0';
+  final renamed = await _powershell(
+    r'$adapter = Get-NetAdapter -IncludeHidden | Where-Object {'
+    r" $_.Name -like 'vEthernet*' -and $_.Name -notlike '*WSL*' }"
+    r' | Select-Object -First 1; if ($adapter) {'
+    r" $adapter | Rename-NetAdapter -NewName 'Ethernet 2' -ErrorAction Stop;"
+    r" 'Ethernet 2' }",
+  );
+  if (renamed == 'Ethernet 2') return renamed;
+  _say('no adapter here could take the name Ethernet 2: $renamed');
+  return _powershell(
+    r'(Get-NetAdapter -Physical | Select-Object -First 1).Name',
+  );
+}
+
+Future<void> _letsOutItsOwnTunOnly(_App app, String foreign) async {
+  final tun = await app.tun;
+  final usual = switch (Platform.operatingSystem) {
+    'windows' => RegExp(r'^Ethernet \d+$'),
+    'macos' => RegExp(r'^utun\d+$'),
+    _ => RegExp(r'^tun\d+$'),
+  };
+  _check(
+    'the TUN has a usual name that nothing else has',
+    tun != null && tun != foreign && usual.hasMatch(tun),
+    '$tun beside $foreign',
+  );
+  Object? refusal;
+  try {
+    await ConcordGuardClient().engage(
+      tunInterface: foreign,
+      lan: const [],
+      strict: false,
+    );
+  } on HelperException catch (error) {
+    refusal = error;
+  }
+  _check('the Helper lets out no other adapter', refusal != null, refusal);
+  await _expectGuard(app, GuardState.protected, 'a refused adapter');
+  if (Platform.isLinux) {
+    final table = await Process.run('sudo', [
+      ...['-n', 'nft', 'list', 'table', 'inet', _linuxNftTable],
+    ]);
+    final accepted = [
+      for (final line in '${table.stdout}'.split('\n'))
+        if (line.contains('myntra-tun:')) line.trim(),
+    ];
+    _check(
+      'nftables lets out that TUN alone',
+      accepted.length == 1 && accepted.single.startsWith('oif "$tun" '),
+      accepted,
+    );
+  }
 }
 
 Future<void> _expectGuard(_App app, GuardState want, String after) async {
@@ -828,7 +1032,7 @@ Future<void> _kill(String name) => Platform.isWindows
 Future<bool> _coreIsHelpers() async {
   if (Platform.isWindows) return await _coreMemory() > 0;
   if (Platform.isLinux) {
-    final pids = await Process.run('pgrep', ['-x', 'concord']);
+    final pids = await Process.run('pgrep', ['-x', _core]);
     final pid = '${pids.stdout}'.trim().split(RegExp(r'\s+')).first;
     if (pid.isEmpty) return false;
     final cgroup = File('/proc/$pid/cgroup');
@@ -841,7 +1045,7 @@ Future<bool> _coreIsHelpers() async {
   }
   final owner = await Process.run('/bin/sh', [
     '-c',
-    r'ps -o user= -p $(pgrep -x concord)',
+    'ps -o user= -p \$(pgrep -x $_core)',
   ]);
   return (owner.stdout as String).trim() == 'root';
 }
@@ -850,14 +1054,14 @@ Future<int> _coreMemory() async {
   final result = Platform.isWindows
       ? await Process.run('tasklist.exe', [
           '/FI',
-          'IMAGENAME eq concord.exe',
+          'IMAGENAME eq $_core.exe',
           '/FO',
           'CSV',
           '/NH',
         ])
       : await Process.run('/bin/sh', [
           '-c',
-          r'ps -o rss= -p $(pgrep -x concord)',
+          'ps -o rss= -p \$(pgrep -x $_core)',
         ]);
   final text = (result.stdout as String).trim();
   final field = Platform.isWindows ? text.split('","').last : text;
@@ -869,7 +1073,7 @@ bool _isDirect(String? answer) => answer != null && !answer.startsWith('via-');
 /// Asked by another program, as the block has to hold for every one of them.
 Future<String?> _curl(String host, {String? wsl}) async {
   final curl = [
-    ...['curl', '--silent', '--max-time', '4', '--noproxy', '*'],
+    ...['curl', '--silent', '--globoff', '--max-time', '4', '--noproxy', '*'],
     'http://$host/',
   ];
   final result = wsl != null
@@ -992,7 +1196,7 @@ Future<bool> _asksIpv6() async {
 Future<bool> _asksTime() async =>
     await _ask(_timeServer, 123, [0x1b, ...List.filled(47, 0)]) != null;
 
-/// True for an answer holding a real address rather than one of Concord's own.
+/// True for an answer holding a real address rather than one of the Core's own.
 Future<bool> _resolvesDirectly() async {
   final answer = await _ask(_nameserver, 53, _dnsQuestion);
   if (answer == null || answer.length < 16 || answer[7] == 0) return false;
@@ -1418,7 +1622,7 @@ final class _Probes {
   );
 }
 
-/// An HTTP proxy that answers every request itself.
+/// A plain VLESS server that answers every request itself.
 final class _Node {
   _Node._(this.name, this._server);
 
@@ -1441,19 +1645,33 @@ final class _Node {
 
   int get port => _server.port;
 
+  /// A version, the user and no addons, then a command, a port and an address.
+  static int? _headerLength(List<int> bytes) {
+    const address = 22;
+    if (bytes.length <= address) return null;
+    return address +
+        switch (bytes[address - 1]) {
+          1 => 4,
+          2 => 1 + bytes[address],
+          _ => 16,
+        };
+  }
+
   Future<void> _serve(Socket socket) async {
     try {
-      var head = '';
+      final head = <int>[];
+      var answered = false;
       await for (final data in socket) {
-        head += latin1.decode(data);
-        final end = head.indexOf('\r\n\r\n');
-        if (end == -1) continue;
-        final line = head.split('\r\n').first;
-        head = head.substring(end + 4);
-        if (line.startsWith('CONNECT')) {
-          socket.write('HTTP/1.1 200 OK\r\n\r\n');
-          continue;
+        head.addAll(data);
+        final start = _headerLength(head);
+        if (start == null || head.length < start) continue;
+        if (!answered) {
+          answered = true;
+          socket.add([0, 0]);
         }
+        final request = latin1.decode(head.sublist(start));
+        if (!request.contains('\r\n\r\n')) continue;
+        final line = request.split('\r\n').first;
         if (line.contains('/bytes')) {
           socket.write('HTTP/1.1 200 OK\r\nContent-Length: $bytes\r\n\r\n');
           for (var sent = 0; sent < bytes; sent += _chunk.length) {

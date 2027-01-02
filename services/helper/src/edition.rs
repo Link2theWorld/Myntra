@@ -2,6 +2,9 @@
 
 #[cfg(not(concord_edition))]
 mod names {
+    pub const RECORDED_CORE: &str = env!("CORE_NAME");
+    #[cfg(windows)]
+    pub const CORE_LIBRARIES: [&str; 0] = [];
     pub const SERVICE_NAME: &str = "MyntraHelperService";
     #[cfg(any(windows, test))]
     pub const WINDOWS_PIPE_NAME: &str = r"\\.\pipe\MyntraHelperService";
@@ -28,6 +31,10 @@ mod names {
 
 #[cfg(concord_edition)]
 mod names {
+    /// The link by which 5.2.0 and the standard edition know this one's block.
+    pub const RECORDED_CORE: &str = "concord";
+    #[cfg(windows)]
+    pub const CORE_LIBRARIES: [&str; 1] = ["wintun.dll"];
     pub const SERVICE_NAME: &str = "MyntraConcordHelper";
     #[cfg(any(windows, test))]
     pub const WINDOWS_PIPE_NAME: &str = r"\\.\pipe\MyntraConcordHelper";
@@ -55,9 +62,31 @@ mod names {
 
 pub use names::*;
 
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
+pub fn is_own_core(core: &std::path::Path) -> bool {
+    core.file_name()
+        .is_some_and(|name| name == env!("CORE_NAME") || name == RECORDED_CORE)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn a_block_is_this_editions_by_the_name_of_its_core() {
+        assert!(is_own_core(&Path::new("/app").join(env!("CORE_NAME"))));
+        assert_eq!(
+            is_own_core(Path::new("/app/concord")),
+            cfg!(concord_edition)
+        );
+        assert_eq!(
+            is_own_core(Path::new("/app/MyntraCore")),
+            env!("CORE_NAME") == "MyntraCore"
+        );
+        assert!(!is_own_core(Path::new("/opt/FlClash/other-core")));
+        assert!(!is_own_core(Path::new("/")));
+    }
 
     #[cfg(not(concord_edition))]
     #[test]

@@ -20,6 +20,12 @@ final class ConcordRunProfile {
   final Map<String, String> selection;
   final ConcordJson options;
 
+  /// The nodes kept from the Core, which would say in the clear what they hide.
+  final List<String> withheldNodes;
+
+  /// The server lists the Core had no file of when this was built.
+  final List<String> missingLists;
+
   late final _nodes = _named('proxies');
   late final _groups = _named('proxy-groups');
   late final _providers = _keyed('proxy-providers');
@@ -33,6 +39,8 @@ final class ConcordRunProfile {
     required this.tunDevice,
     required this.selection,
     required this.options,
+    this.withheldNodes = const [],
+    this.missingLists = const [],
   });
 
   Iterable<Map<Object?, Object?>> get nodes => [

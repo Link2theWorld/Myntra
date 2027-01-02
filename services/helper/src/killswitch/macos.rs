@@ -1,3 +1,4 @@
+use crate::edition::is_own_core;
 use ipnet::IpNet;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -155,7 +156,7 @@ fn boot_core(plist: &str) -> Option<PathBuf> {
 
 /// By name, as the script holds the Core inside the app, which can move.
 fn other_edition(core: &Path) -> bool {
-    core.file_name() != Some(env!("CORE_NAME").as_ref())
+    !is_own_core(core)
 }
 
 fn has_rule(rules: &str, want: &[&str]) -> bool {
@@ -319,6 +320,7 @@ mod platform {
         GUARD,
     };
     use crate::service::hub::log_message;
+    use crate::tun::own_tun;
     use once_cell::sync::OnceCell;
     use std::ffi::CString;
     use std::fs::{self, File, OpenOptions};
@@ -841,6 +843,7 @@ mod platform {
 
     pub(in crate::killswitch) fn engage(
         interface: &str,
+        core_pid: u32,
         lan: Vec<IpNet>,
         strict: bool,
         core: &Path,
@@ -852,6 +855,7 @@ mod platform {
                 "expected an existing utun interface",
             ));
         }
+        own_tun(interface, core_pid)?;
         let strict_before = strict_lan()?.is_some();
         remember_ssh_ports(ssh)?;
         let guarded: &[u16] = if strict || strict_before { ssh } else { &[] };
@@ -1048,6 +1052,7 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edition::RECORDED_CORE;
 
     #[test]
     fn running_rules_match_the_macos_exceptions_in_order() {
@@ -1137,12 +1142,9 @@ mod tests {
 
     #[test]
     fn the_boot_script_names_the_core_that_set_the_block() {
-        let ours = concat!(
-            "/Applications/R&D/Myntra.app/Contents/MacOS/",
-            env!("CORE_NAME")
-        );
-        let core = boot_core(&render_boot_daemon_plist(ours, BOOT_RULES, "/strict")).unwrap();
-        assert_eq!(core, Path::new(ours));
+        let ours = format!("/Applications/R&D/Myntra.app/Contents/MacOS/{RECORDED_CORE}");
+        let core = boot_core(&render_boot_daemon_plist(&ours, BOOT_RULES, "/strict")).unwrap();
+        assert_eq!(core, Path::new(&ours));
         assert!(!other_edition(&core));
         assert!(other_edition(Path::new("/Applications/Other.app/other")));
         let standard = "<string>[ -e &#39;/Applications/R&amp;D/Myntra.app/Contents/MacOS/MyntraCore&#39; ] || [ -e &#39;/strict&#39; ] || exit 0&#xA;";

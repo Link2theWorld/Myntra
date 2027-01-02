@@ -77,13 +77,25 @@ pub fn is_physical_nic_type(if_type: u32) -> bool {
     !matches!(if_type, 24 | 53 | 131)
 }
 
+/// Any program can take the name, so the number tells: Mynthe makes it in
+/// `card_id` of its `crates/system/src/tun/plan.rs`.
+pub fn is_own_adapter(id: &str, friendly: &str, computer: &str) -> bool {
+    let text = format!("{}\0{}", friendly.to_lowercase(), computer.to_lowercase());
+    let hash = |start: u64| {
+        text.bytes().fold(start, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
+        })
+    };
+    let high = hash(0xcbf2_9ce4_8422_2325) & !0xf000 | 0x8000;
+    let low = hash(0x8422_2325_cbf2_9ce4) & (u64::MAX >> 2) | 1 << 63;
+    let digits: String = id.chars().filter(char::is_ascii_hexdigit).collect();
+    digits.eq_ignore_ascii_case(&format!("{high:016x}{low:016x}"))
+}
+
 pub fn is_conflicting_virtual_adapter(friendly: &str, description: &str) -> bool {
     let friendly_lower = friendly.trim().to_ascii_lowercase();
-    if friendly_lower.starts_with("myntra") {
-        return false;
-    }
     let description_lower = description.trim().to_ascii_lowercase();
-    if description_lower.contains("myntra") {
+    if friendly_lower.starts_with("myntra") || description_lower.contains("myntra") {
         return false;
     }
     if has_standalone_token(&friendly_lower, "meta") {
@@ -174,14 +186,40 @@ mod tests {
     }
 
     #[test]
-    fn flags_conflicting_virtual_adapters_while_excluding_myntra() {
-        assert!(!is_conflicting_virtual_adapter(
-            "MyntraConcordHelper",
-            "Wintun Userspace Tunnel"
-        ));
-        assert!(!is_conflicting_virtual_adapter(
-            "Myntra",
-            "Wintun Userspace Tunnel"
+    fn tells_the_adapter_of_the_core_by_its_number() {
+        for (id, name, computer) in [
+            (
+                "{06D9320F-97B7-8D0F-88B1-D373AEED2DCC}",
+                "Ethernet 2",
+                "PC-1",
+            ),
+            (
+                "{10316AD5-55CD-8D88-814A-7C8FA540AA63}",
+                "以太网 2",
+                "DESKTOP-ABC",
+            ),
+        ] {
+            assert!(is_own_adapter(id, name, computer));
+            assert!(is_own_adapter(&id.to_lowercase(), name, computer));
+            assert!(!is_own_adapter(id, name, "PC-2"));
+            assert!(!is_own_adapter(id, "Ethernet 3", computer));
+            assert!(!is_own_adapter(
+                "{5A7E9F10-0000-4000-8000-000000000000}",
+                name,
+                computer
+            ));
+            assert!(!is_own_adapter("", name, computer));
+        }
+    }
+
+    #[test]
+    fn flags_conflicting_virtual_adapters() {
+        for own in ["MyntraConcordHelper", "myntra0", "Myntra"] {
+            assert!(!is_conflicting_virtual_adapter(own, "Meta Tunnel"));
+        }
+        assert!(is_conflicting_virtual_adapter(
+            "Ethernet 2",
+            "WireGuard Tunnel"
         ));
         assert!(is_conflicting_virtual_adapter(
             "Clash",

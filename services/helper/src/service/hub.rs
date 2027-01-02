@@ -120,6 +120,9 @@ struct ErrorResponse {
 struct ManagedCore {
     session_id: String,
     child: Child,
+    /// Windows lets nobody change the files while these are open, and the Core
+    /// loads its driver long after it started.
+    _files: Option<VerifiedCore>,
     #[cfg(windows)]
     _job: CoreJob,
 }
@@ -131,6 +134,7 @@ impl ManagedCore {
         Ok(Self {
             session_id,
             child,
+            _files: None,
             #[cfg(windows)]
             _job: job,
         })
@@ -222,7 +226,7 @@ impl Drop for CoreJob {
 struct VerifiedCore {
     path: PathBuf,
     directory: PathBuf,
-    _handle: File,
+    _handles: Vec<File>,
 }
 
 impl VerifiedCore {
@@ -232,11 +236,17 @@ impl VerifiedCore {
             .parent()
             .ok_or_else(|| Error::other("Core executable has no parent directory"))?
             .to_path_buf();
-        let handle = open_verified_core(&path, expected_core_sha256())?;
+        #[allow(unused_mut)]
+        let mut handles = vec![open_verified(&path, expected_core_sha256())?];
+        #[cfg(windows)]
+        for library in crate::edition::CORE_LIBRARIES {
+            let library = directory.join(library);
+            handles.push(open_verified(&library, env!("WINTUN_SHA256"))?);
+        }
         Ok(Self {
             path,
             directory,
-            _handle: handle,
+            _handles: handles,
         })
     }
 
@@ -278,7 +288,7 @@ fn configure_windows_owner_sid_env(
     Ok(())
 }
 
-/// Concord proves itself to the app with the session, which it reads from a
+/// Mynthe proves itself to the app with the session, which it reads from a
 /// pipe because other accounts can list a process's arguments.
 #[cfg(concord_edition)]
 fn spawn_with_token(mut command: Command, session_id: &str) -> Result<Child, Error> {
@@ -386,12 +396,27 @@ fn core_path() -> Result<PathBuf, Error> {
 }
 
 /// The boot guard skips an app that is gone, and on macOS the installed copy
-/// outlives the app it came from.
+/// outlives the app it came from. Windows lets the Core itself out by this path.
 fn guarded_core() -> Result<PathBuf, Error> {
     #[cfg(target_os = "macos")]
     return super::macos::bundled_core();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    return beside_helper(crate::edition::RECORDED_CORE);
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     core_path()
+}
+
+/// The Core this Helper runs, whose TUN alone the block may let out.
+fn managed_core_pid() -> Result<u32, Error> {
+    let mut managed = lock_surviving_poison(&MANAGED_CORE);
+    match managed.as_mut().map(|core| core.child.try_wait()) {
+        Some(Ok(None)) => Ok(managed.as_ref().unwrap().child.id()),
+        Some(Err(error)) => Err(error),
+        _ => Err(Error::new(
+            io::ErrorKind::InvalidInput,
+            "no Core of this Helper is running",
+        )),
+    }
 }
 
 fn open_core(path: &Path) -> Result<File, Error> {
@@ -417,15 +442,16 @@ fn sha256_file(file: &mut File) -> Result<String, Error> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-fn open_verified_core(path: &Path, expected_sha256: &str) -> Result<File, Error> {
+fn open_verified(path: &Path, expected_sha256: &str) -> Result<File, Error> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
     if expected_sha256.is_empty() {
-        return Err(Error::other("expected Core SHA256 is empty"));
+        return Err(Error::other(format!("expected SHA256 of {name} is empty")));
     }
-    let mut core_file = open_core(path)?;
-    if sha256_file(&mut core_file)? != expected_sha256 {
-        return Err(Error::other("Core executable SHA256 mismatch"));
+    let mut file = open_core(path)?;
+    if sha256_file(&mut file)? != expected_sha256 {
+        return Err(Error::other(format!("{name} SHA256 mismatch")));
     }
-    Ok(core_file)
+    Ok(file)
 }
 
 #[cfg(any(windows, all(not(target_os = "linux"), not(concord_edition))))]
@@ -645,7 +671,10 @@ fn launch(start_params: StartParams) -> warp::reply::Response {
                 });
             }
             *managed = match ManagedCore::adopt(start_params.session_id.clone(), child) {
-                Ok(core) => Some(core),
+                Ok(adopted) => Some(ManagedCore {
+                    _files: Some(core),
+                    ..adopted
+                }),
                 Err(error) => {
                     log_message(format!("Helper could not confine the Core: {error}"));
                     return error_response(
@@ -1027,20 +1056,26 @@ enum GuardRequest {
     Act(GuardAction),
 }
 
+fn require_guard() -> io::Result<()> {
+    if SERVES_GUARD.load(Ordering::Acquire) {
+        return Ok(());
+    }
+    Err(Error::new(
+        io::ErrorKind::Unsupported,
+        "the guard requires an authenticated desktop helper service",
+    ))
+}
+
 impl GuardRequest {
     fn execute(self) -> io::Result<killswitch::GuardStatus> {
-        if !SERVES_GUARD.load(Ordering::Acquire) {
-            return Err(Error::new(
-                io::ErrorKind::Unsupported,
-                "the guard requires an authenticated desktop helper service",
-            ));
-        }
+        require_guard()?;
         match self {
             Self::Status => killswitch::status(),
             Self::Engage(params) => {
                 let _core = VerifiedCore::open()?;
                 killswitch::engage(
                     &params.tun_interface,
+                    managed_core_pid()?,
                     &params.lan,
                     params.strict,
                     &guarded_core()?,
@@ -1057,13 +1092,27 @@ impl GuardRequest {
     }
 }
 
-async fn guard_request(request: GuardRequest) -> Result<warp::reply::Response, Infallible> {
-    let result = tokio::task::spawn_blocking(move || request.execute())
+#[derive(Serialize)]
+struct FreeTun {
+    name: String,
+}
+
+fn free_tun() -> io::Result<FreeTun> {
+    require_guard()?;
+    Ok(FreeTun {
+        name: crate::tun::free_name()?,
+    })
+}
+
+async fn guard_reply<T: Serialize + Send + 'static>(
+    answer: impl FnOnce() -> io::Result<T> + Send + 'static,
+) -> Result<warp::reply::Response, Infallible> {
+    let result = tokio::task::spawn_blocking(answer)
         .await
         .map_err(Error::other)
         .and_then(|result| result);
     Ok(match result {
-        Ok(status) => json_response(&status, StatusCode::OK),
+        Ok(answer) => json_response(&answer, StatusCode::OK),
         Err(error) => {
             let (code, status) = match error.kind() {
                 io::ErrorKind::InvalidInput => ("invalidRequest", StatusCode::BAD_REQUEST),
@@ -1126,7 +1175,13 @@ fn guard_routes() -> impl Filter<Extract = (warp::reply::Response,), Error = Rej
                 .or(guard_action("repair", GuardAction::Repair))
                 .unify(),
         )
-        .and_then(guard_request)
+        .and_then(|request: GuardRequest| guard_reply(move || request.execute()))
+}
+
+fn free_tun_route() -> impl Filter<Extract = (warp::reply::Response,), Error = Rejection> + Clone {
+    warp::path!("guard" / "tun")
+        .and(warp::get())
+        .and_then(|| guard_reply(free_tun))
 }
 
 fn native_client() -> impl Filter<Extract = (), Error = Rejection> + Clone {
@@ -1197,6 +1252,7 @@ pub(super) fn routes() -> impl Filter<Extract = (impl Reply,), Error = Infallibl
                 .or(api_logs)
                 .or(api_update_status)
                 .or(api_update)
+                .or(free_tun_route())
                 .or(guard_routes()),
         )
         .recover(handle_rejection)
@@ -1778,16 +1834,17 @@ mod tests {
         file.write_all(b"test").unwrap();
         drop(file);
 
-        assert!(open_verified_core(
+        assert!(open_verified(
             &path,
             "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
         )
         .is_ok());
         assert_eq!(
-            open_verified_core(&path, "invalid")
-                .unwrap_err()
-                .to_string(),
-            "Core executable SHA256 mismatch"
+            open_verified(&path, "invalid").unwrap_err().to_string(),
+            format!(
+                "flclash-helper-core-sha256-{} SHA256 mismatch",
+                std::process::id()
+            )
         );
         std::fs::remove_file(path).unwrap();
     }
@@ -1975,14 +2032,33 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn guard_status_is_unavailable_without_an_authenticated_service() {
-        let response = warp::test::request()
-            .path("/guard/status")
-            .reply(&routes())
-            .await;
-        assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED);
-        let body: serde_json::Value = serde_json::from_slice(response.body()).unwrap();
-        assert_eq!(body["code"], "guardUnsupported");
+    async fn the_guard_is_unavailable_without_an_authenticated_service() {
+        for path in ["/guard/status", "/guard/tun"] {
+            let response = warp::test::request().path(path).reply(&routes()).await;
+            assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED, "{path}");
+            let body: serde_json::Value = serde_json::from_slice(response.body()).unwrap();
+            assert_eq!(body["code"], "guardUnsupported", "{path}");
+        }
+    }
+
+    #[test]
+    fn the_block_opens_only_for_a_core_that_runs() {
+        let _state = lock_process_state();
+        *lock_surviving_poison(&MANAGED_CORE) = None;
+        let error = managed_core_pid().unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+
+        adopt_core("0123456789abcdef0123456789abcdef");
+        let pid = managed_core_pid().unwrap();
+        {
+            let mut managed = lock_surviving_poison(&MANAGED_CORE);
+            let core = managed.as_mut().unwrap();
+            assert_eq!(core.child.id(), pid);
+            core.child.kill().unwrap();
+            core.child.wait().unwrap();
+        }
+        assert!(managed_core_pid().is_err());
+        *lock_surviving_poison(&MANAGED_CORE) = None;
     }
 
     #[cfg(all(windows, concord_edition))]

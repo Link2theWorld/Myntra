@@ -10,7 +10,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const _concordRepository = 'concord-net/concord';
+const _myntheRepository = 'Link2theWorld/mynthe';
 const _mihomoRepository = 'MetaCubeX/mihomo';
 
 class AboutView extends ConsumerWidget {
@@ -78,7 +78,7 @@ class AboutView extends ConsumerWidget {
     final rollback = ref.watch(rollbackReleaseProvider).value;
     final badgeRowHeight = _GlyphBadge.rowHeightOf(context);
     final (coreName, coreRepository) = ref.watch(coreHandlerProvider).isConcord
-        ? ('Concord', _concordRepository)
+        ? ('Mynthe', _myntheRepository)
         : ('mihomo', _mihomoRepository);
     return Scaffold(
       isLoading: isLoading,

@@ -16,6 +16,8 @@ void main() {
       ('claude.exe.old.17', '', 'claude'),
       ('2.1.0', '/opt/share/claude/versions/2.1.0', 'Claude Code'),
       ('concord', '/Applications/Myntra.app/Contents/concord', 'Myntra'),
+      ('mynthe', '/Applications/Myntra.app/Contents/MacOS/mynthe', 'Myntra'),
+      ('mynthe.exe', r'C:\Program Files\Myntra Concord\mynthe.exe', 'Myntra'),
       ('curl', '/usr/bin/curl', 'curl'),
       ('', '/usr/bin/curl', 'curl'),
       ('', '', ''),

@@ -242,7 +242,9 @@ permission rights count, since every signed-in account may add folders to the ro
 root inherits Modify for Authenticated Users, so a copy unpacked or installed there is refused rather than handing
 SYSTEM to every other account, and one in the owner's own folder is refused too, since any process of theirs could swap
 it. The service checks again each time it starts (`ensure_install_tree_trusted`), so a registration from before the
-check stops where it no longer passes. A portable copy never passes, so the app asks for no Helper from one
+check stops where it no longer passes. The Core and the `wintun.dll` beside it are held to the same, and the Helper keeps
+both open and checks them against the SHA-256 it was built with before it starts the Core (`VerifiedCore`), since the
+Core loads that driver as SYSTEM. A portable copy never passes, so the app asks for no Helper from one
 (`registerWindowsService`), and Concord ships none since 4.5.0.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
@@ -640,12 +642,21 @@ Quick Settings, notification, revoke, and Always-on VPN paths converge on the sa
 
 ### Concord's Kill Switch
 
-Concord has no block of its own, so on Windows and macOS its edition's Helper keeps one:
+The Core has no block of its own, so its edition's Helper keeps one:
 
 - `ConcordRunGuard` follows `core/guard.go`: it engages once the TUN is up, holds through a failed or restarted run,
   and opens only on the user's stop. A Core that dies reads as `blocked`, since the Helper checks that the TUN exists.
   A start that fails behind a block stays on in the app, so its button is what opens it. While a run lasts the guard
   is read every five seconds and put back if something lifted it.
+- Any program can read the name of the TUN, so it is one the system could have given: the next number of the machine's
+  own word for a wired adapter on Windows (`Ethernet 2`, `以太网 2`), `tunN` on Linux, a `utunN` past those in use on
+  macOS. Each run asks for a name nothing has, from the Helper (`/guard/tun`, `tun::free_name`), which also sees hidden
+  and unplugged adapters; with no answer the run does not start, as no fixed name is safe. A name is no proof, so
+  `tun::own_tun` lets out only the adapter the running Core made: on Windows the one with the number Mynthe makes of the
+  name and the computer, on Linux and macOS the one the Core's process holds open. The rules then go by LUID on Windows
+  and by interface index on Linux, which no later adapter of the name has. Anything else is refused and stays blocked.
+  `is_own_adapter` in `plugins/rust_api` tells the fingerprint page the same way. `myntra0` and `MyntraConcordHelper`
+  are the names of releases up to 5.2.0, and only what cleans up after those still looks for them.
 - Turning strict mode on publishes the Helper's answer to the `strict` request at once, and engages or holds again only
   where that answer is not already the block an engage or a hold would set. A Helper that gives no answer leaves strict
   mode as last seen, since every status `ConcordRunGuard` publishes reaches `strictModeProvider`.
@@ -657,7 +668,7 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
 - A run its Core lost reads as blocked on Home and in the tray (`lostRunBlockedProvider`) only while the Helper says the
   block stands. The guard is read as the Core dies and every five seconds after, also for a block a failed run left, and
   `coreGuardStateProvider` keeps its answer with no Core connected.
-- The Helper builds in two editions, picked by `CORE_NAME`. Concord's is `MyntraConcordHelper`, a Windows service or
+- The Helper builds in two editions, picked by `CORE_NAME`: `mynthe` makes `MyntraConcordHelper`, a Windows service or
   a launchd daemon that runs from root-owned copies of itself and the Core in
   `/Library/Application Support/Myntra Concord`. An app update makes those copies stale, so the next start installs
   them again and asks for an administrator.
@@ -673,8 +684,8 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
 - Both editions share the pf anchor, the Windows filters and the strict record. The one that wrote the block last owns
   it while it is still installed: `foreign` in the Helper's status and `killswitch.Foreign` in the Go core name the
   other's, which a launch, a stop and a quit leave alone. On macOS the boot script tells whose it is by the file name of
-  the Core it waits for. Starting a run takes it over. Each Windows uninstaller leaves
-  the block and strict mode while the other edition's service exists.
+  the Core it waits for, which is `concord` in one written up to 5.2.0. Starting a run takes it over. Each Windows
+  uninstaller leaves the block and strict mode while the other edition's service exists.
 - pf tells nobody when its rules change, so while a block should stand Concord's Helper on macOS asks `/dev/pf` ten
   times a second whether it still does (`start_watchdog` in `killswitch/macos.rs`). That starts no process: `pfctl` runs
   only once the answer moves, or every two seconds where pf gives none. A block that no longer stands is loaded again
@@ -696,10 +707,10 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   servers too: a `Myntra` group of the profile's own, groups no rule names, whose members the Core tests all the same,
   and nested subscriptions, whose nodes it looks a name up among before any group, so none of them keeps a name those
   rules end at. Only what a server is dialled through may still leave directly.
-- Concord has no `Safeguard` group. Where the profile refuses anything, `routeConcordProfile` puts the domains an
+- This edition has no `Safeguard` group. Where the profile refuses anything, `routeConcordProfile` puts the domains an
   identity page runs its checks from (`_identityChecks`) ahead of its rules, since ad lists block them. They leave where
   a domain rule sends claude.ai, or else by the server in use. A rule set that names claude.ai cannot be read here.
-- The Core has a group go by its first member once the pick is gone, which would change the exit unasked.
+- A group goes by its first member once the pick is gone, which would change the exit unasked.
   `ConcordPickedServers` keeps a hash of all a picked server is defined by but its name, per profile, in
   `picked-servers.json` in the Core's home, and carries the pick over to whatever name that server has after an update.
   The same name with other details is still the pick; a new name with new details is another server. Where the pick is
@@ -710,18 +721,30 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   before the Core takes that, so a live change never passes through another server, and it counts only from that apply
   on, so a profile that fails leaves the picks as they were. The Go core has none of this.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
-  the keys that open another way in or out.
+  the keys that open another way in or out. Mynthe turns IPv6 away with routes that refuse it, which macOS takes only for
+  a TUN that has an IPv6 address (0.1.1 fails to start there without one). So the TUN gets a local one there, drawn for
+  each process, and the first rule of every guarded run refuses what comes in by it.
 - A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
   `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
-  having no server left, and over a group that would go out directly without them.
+  having no server left, and over a group that would go out directly without them. A subscription it cannot
+  use comes back below a warning, so `skippedListsOf` picks those out for the banner that counts the skipped nodes.
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run
   without the TUN loses a node, and then with the next profile already built and validated. The block stands throughout:
   an engage replaces it in one step, and a failure ends in `hold`.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
-- Two more things leave a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
-  the group's own `url`, and, while the profile has no server, the download of the lists that bring the first ones.
+- One more thing leaves a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
+  the group's own `url`.
+- Mynthe 0.1.1 does some things directly without a server to do them by, so the app keeps it from having to. It fetches a
+  rule list directly where it misses the one named, and asks the system for names where it misses every one a nameserver
+  goes by: both go through hidden groups it cannot miss (`inner_groups.dart`), and a profile whose apply still reports a
+  direct fetch is refused. It sends a listener by the rules of everyone, so `settleConcordListeners` says each `proxy`
+  and `rule` as a rule and refuses what neither takes. It leaves `ech-opts` out without a word, so `withholdPlainNames` keeps
+  those nodes from it; what a downloaded list holds the app cannot see.
+- A profile without a server it can run gets its first server list directly in an unguarded run, through a group the app
+  turns to `Myntra` once a server is there, so no later update goes that way. A guarded run has no such group: the list
+  waits, and the banner says so (`ConcordShortfalls.waitingLists`).
 - Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
   cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
   hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole
@@ -2316,8 +2339,9 @@ Platform projects copy the artifacts out of `libclash/`; application code must n
 - macOS: a standalone `MyntraCore`. `Release.xcconfig` pins release and profile `ARCHS` to the host because
   flutter_tools otherwise builds a universal binary and every artifact ships one slice; the hook skips a non-host slice
   for the same reason. The `Embed Core` phase copies and signs the Core after the hook may have rewritten it and
-  fails when it is missing or lacks a slice for `ARCHS`. The standalone Debug entry point embeds `concord` from
-  the upstream submodule build instead, without packaging `MyntraCore` as a fallback.
+  fails when it is missing or lacks a slice for `ARCHS`. The Concord edition embeds `mynthe`
+  from the pinned release instead, without packaging `MyntraCore` as a fallback, and keeps a `concord` link to it, as on
+  Linux: the boot guards record the Core by that name, which 5.2.0 and the standard edition know this edition's block by.
 - Linux and Windows: `FlClashCore`, the Rust `FlClashHelperService`, and a `manifest.json` holding `coreSha256`; the
   Core builds first because the Helper embeds its hash. The CMake `install` rules copy them, and the Windows bundle
   places `manifest.json` beside the executable. A Helper running from a Debug build keeps its exe open and the install
@@ -2408,6 +2432,11 @@ local and CI alike. Bump it whenever the submodule moves onto a new upstream rel
 - Inputs stay per format in `<os>/packaging/<format>/make_config.yaml`; the packager reads only the keys it uses. The
   Linux binary name and window class come from `BINARY_NAME` and `APPLICATION_ID` in `linux/CMakeLists.txt`.
   `windows/packaging/exe/inno_setup.iss` takes `{{NAME}}` placeholders, filled by `innoVariables`, and nothing else.
+- The Concord packages take the Core from `fetchMynthe`, which fails on any SHA-256 but the pinned one, and carry the
+  notices of Mynthe and of Wintun: `licenses/mynthe/` in the macOS bundle's resources and the Windows folder,
+  `/usr/share/doc/myntra-concord/mynthe/` in the deb and `/usr/share/licenses/myntra-concord/mynthe/` in the rpm.
+  `verifyConcordBundle` and the package listings fail without them, without `wintun.dll`, or where the `concord` link
+  on macOS and Linux points anywhere but at `mynthe`.
 - Names come from `releaseAssetName` in `lib/common/release_asset.dart`, which the in-app updater also uses:
   `Myntra-<version>-<os>-<arch>[-<form>].<ext>`. The version is the `v*` tag on `HEAD` without its `v` and with `+`
   turned into `.` (GitHub rewrites `+` in asset names), else `<pubspec version>-nightly.<commit date>.<sha7>`. The

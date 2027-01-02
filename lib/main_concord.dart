@@ -42,7 +42,7 @@ Future<void> main(List<String> args) async {
       ? executable
       : p.join(
           p.dirname(Platform.resolvedExecutable),
-          Platform.isWindows ? 'concord.exe' : 'concord',
+          Platform.isWindows ? 'mynthe.exe' : 'mynthe',
         );
   final core = ConcordDesktop(corePath);
   final check = ConcordCheck(core);

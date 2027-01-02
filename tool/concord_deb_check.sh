@@ -4,7 +4,7 @@
 # package put on the system, that every binary it ships loads with that
 # release's libraries and that its own sources entry parses, and finally
 # purges it and checks nothing is left behind. Given [upgrade.deb], a higher
-# version of the same package, it first cuts the container off the network and
+# version of the package, it first cuts the container off the network and
 # upgrades to it and rolls back with the apt-get the Helper's in-app updates
 # run, `apt_get_arguments` in services/helper/src/service/linux_updater.rs.
 #
@@ -66,6 +66,7 @@ if [ "$installed" != "ii  $VERSION" ]; then
 fi
 for path in \
   "$root/myntra-concord" \
+  "$root/mynthe" \
   "$root/concord" \
   "$root/MyntraConcordHelper" \
   "$root/geodata/cn_domain.mrs" \
@@ -80,9 +81,10 @@ for path in \
   fi
 done
 test "$(readlink -f /usr/bin/myntra-concord)" = "$root/myntra-concord"
-for executable in myntra-concord concord MyntraConcordHelper; do
+for executable in myntra-concord mynthe MyntraConcordHelper; do
   test -x "$root/$executable"
 done
+test "$(readlink "$root/concord")" = mynthe
 
 elf=$(printf '\177ELF')
 unloadable=0
@@ -124,6 +126,7 @@ if [ -f /upgrade.deb ]; then
   NEEDRESTART_SUSPEND=1 apt-get "${offline[@]}" --allow-downgrades "$store/current.deb"
   test "$(dpkg-query -W -f='${db:Status-Abbrev} ${Version}' myntra-concord)" = "ii  $VERSION"
   test -f /etc/apt/sources.list.d/myntra-concord.sources
+  test "$(readlink "$root/concord")" = mynthe
   echo "upgraded to $upgrade_version and rolled back to $VERSION offline"
 fi
 

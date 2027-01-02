@@ -5,6 +5,7 @@ import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/profile_content.dart';
 import 'package:fl_clash/common/secret_store.dart';
+import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/method.dart';
@@ -158,6 +159,26 @@ String? _busyPort(String message) {
       : null;
 }
 
+String _serviceFaultMessage(
+  ConcordServiceFault fault,
+  AppLocalizations appLocalizations,
+) {
+  final reason = fault.message;
+  final address = fault.address ?? '';
+  if (fault.service == 'tun') {
+    return switch (fault.reason) {
+      'permission_denied' => appLocalizations.coreTunDenied,
+      _ when reason.contains('BFE') => appLocalizations.coreTunNoFilterService,
+      _ => appLocalizations.coreTunFailed(reason),
+    };
+  }
+  return switch (fault.reason) {
+    'address_in_use' => appLocalizations.corePortBusy(address),
+    'permission_denied' => appLocalizations.corePortDenied(address),
+    _ => appLocalizations.corePortFailed(address, reason),
+  };
+}
+
 String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
   return networkErrorMessage(error, appLocalizations) ??
       coreLaunchBlockedMessage(error, appLocalizations) ??
@@ -178,6 +199,22 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.ruleSetInvalidTip,
         CoreMethodException(code: 'no_supported_nodes') =>
           appLocalizations.noSupportedNodes,
+        CoreMethodException(
+          code: coreServiceFaultCode,
+          details: ConcordEngineStatus(:final faults),
+        )
+            when faults.isNotEmpty =>
+          faults
+              .map((fault) => _serviceFaultMessage(fault, appLocalizations))
+              .join('\n'),
+        CoreMethodException(code: 'rejected', :final message)
+            when message.contains('BFE') =>
+          appLocalizations.coreTunNoFilterService,
+        CoreMethodException(
+          code: 'rejected' || 'invalid_profile',
+          :final message,
+        ) =>
+          appLocalizations.coreRefused(message),
         CoreMethodException(:final message) ||
         DesktopCoreFailure(
           cause: CoreMethodException(:final message),

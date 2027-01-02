@@ -1857,7 +1857,7 @@ abstract class AppLocalizations {
   /// No description provided for @disclaimerSoftwareContent.
   ///
   /// In en, this message translates to:
-  /// **'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS and Android versions use the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.'**
+  /// **'The Software is an open-source network proxy client. The desktop versions use the Mynthe core and the iOS and Android versions use the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.'**
   String get disclaimerSoftwareContent;
 
   /// No description provided for @disclaimerProhibitedTitle.
@@ -1941,7 +1941,7 @@ abstract class AppLocalizations {
   /// No description provided for @disclaimerLicenseContent.
   ///
   /// In en, this message translates to:
-  /// **'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it. When you distribute the Software or a modified version, you must also provide its source code under GPL-3.0 and keep the original copyright notices. Third-party components, including the Concord and mihomo cores, follow their own licenses. The original authors are not responsible for problems in versions modified or distributed by others.\n\nThis statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you. Where the two differ, GPL-3.0 prevails. This statement may change between releases; the one that comes with the version you use applies.'**
+  /// **'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it. When you distribute the Software or a modified version, you must also provide its source code under GPL-3.0 and keep the original copyright notices. Third-party components, including the Mynthe and mihomo cores, follow their own licenses. The original authors are not responsible for problems in versions modified or distributed by others.\n\nThis statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you. Where the two differ, GPL-3.0 prevails. This statement may change between releases; the one that comes with the version you use applies.'**
   String get disclaimerLicenseContent;
 
   /// No description provided for @disclaimerConsentTip.
@@ -3441,14 +3441,56 @@ abstract class AppLocalizations {
   /// No description provided for @coreBlockedByPolicyTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows refused to run MyntraCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Myntra in that policy or turn it off, then try again.'**
+  /// **'Windows refused to run mynthe.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Myntra in that policy or turn it off, then try again.'**
   String coreBlockedByPolicyTip(Object code);
 
   /// No description provided for @coreBlockedBySmartAppControlTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows Smart App Control blocked MyntraCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Myntra again. Smart App Control cannot be turned back on without reinstalling Windows.'**
+  /// **'Windows Smart App Control blocked mynthe.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Myntra again. Smart App Control cannot be turned back on without reinstalling Windows.'**
   String get coreBlockedBySmartAppControlTip;
+
+  /// No description provided for @coreRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The core did not accept this: {reason}'**
+  String coreRefused(Object reason);
+
+  /// No description provided for @corePortBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program is using {address}. Close that program, or choose another port in Settings.'**
+  String corePortBusy(Object address);
+
+  /// No description provided for @corePortDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The system does not allow {address} to be used. Choose a port above 1024 in Settings.'**
+  String corePortDenied(Object address);
+
+  /// No description provided for @corePortFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{address} cannot be used: {reason}'**
+  String corePortFailed(Object address, Object reason);
+
+  /// No description provided for @coreTunNoFilterService.
+  ///
+  /// In en, this message translates to:
+  /// **'The Windows Base Filtering Engine (BFE) service is not running, so Myntra cannot take over this computer’s traffic. Open Services, set its startup type to Automatic, start it, then connect again. If it will not start, a tune-up or security program may have turned it off.'**
+  String get coreTunNoFilterService;
+
+  /// No description provided for @coreTunDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra does not have permission to take over this computer’s traffic. Reinstall Myntra, then connect again.'**
+  String get coreTunDenied;
+
+  /// No description provided for @coreTunFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra cannot take over this computer’s traffic: {reason}'**
+  String coreTunFailed(Object reason);
 
   /// No description provided for @hideFromList.
   ///
@@ -4209,7 +4251,7 @@ abstract class AppLocalizations {
   /// No description provided for @unsupportedByConcordCore.
   ///
   /// In en, this message translates to:
-  /// **'Not supported by Concord core'**
+  /// **'Not supported by Mynthe core'**
   String get unsupportedByConcordCore;
 
   /// No description provided for @editorUnavailable.
@@ -5514,6 +5556,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 node isn\'t supported and was skipped} other{{count} nodes aren\'t supported and were skipped}}'**
   String skippedNodes(int count);
 
+  /// No description provided for @withheldNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: these nodes ask to hide the site name (ECH), which the core cannot do yet. They are turned off so that the name does not go out in the clear.'**
+  String withheldNodes(Object names);
+
+  /// No description provided for @checkedNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: these nodes ask to skip the certificate check, but it is done all the same. A server with a self-signed certificate will not connect. Ask your provider for the certificate fingerprint and add it to the node.'**
+  String checkedNodes(Object names);
+
+  /// No description provided for @waitingLists.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider\'s URL as a subscription instead.'**
+  String waitingLists(Object names);
+
   /// No description provided for @mintyxDeploy.
   ///
   /// In en, this message translates to:
@@ -5949,13 +6009,13 @@ abstract class AppLocalizations {
   /// No description provided for @concordConnectionFailed.
   ///
   /// In en, this message translates to:
-  /// **'Concord could not complete the operation.'**
+  /// **'Mynthe could not complete the operation.'**
   String get concordConnectionFailed;
 
   /// No description provided for @concordSessionEnded.
   ///
   /// In en, this message translates to:
-  /// **'The Concord session ended unexpectedly.'**
+  /// **'The Mynthe session ended unexpectedly.'**
   String get concordSessionEnded;
 
   /// No description provided for @concordFixtureMode.

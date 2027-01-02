@@ -1,4 +1,5 @@
 use super::{CORE_GID_BASE, CORE_GID_SPAN};
+use crate::edition::is_own_core;
 use ipnet::IpNet;
 use std::fmt::Write;
 use std::net::Ipv4Addr;
@@ -23,7 +24,8 @@ pub(crate) const STATE_DIR: &str = "/var/lib/myntra-concord";
 pub(crate) const RUNTIME_DIR: &str = "/run/myntra-concord";
 #[cfg(any(target_os = "linux", test))]
 #[cfg_attr(all(target_os = "linux", not(concord_edition)), allow(dead_code))]
-pub(crate) const DEFAULT_TUN: &str = "myntra0";
+/// The TUN of releases up to 5.2.0.
+pub(crate) const LEGACY_TUN: &str = "myntra0";
 
 const STRICT: &str = "/var/lib/myntra-concord/strict";
 const OPENED_COMMENT: &str = "myntra-opened";
@@ -48,19 +50,39 @@ const DHCP_V4: [&str; 4] = [
 ];
 const DHCP_V6: [&str; 2] = ["ff02::1:2/128", "fe80::/10"];
 
-pub(super) fn valid_tun(name: &str) -> bool {
-    name.strip_prefix("myntra").is_some_and(|suffix| {
-        !suffix.is_empty() && name.len() < 16 && suffix.bytes().all(|byte| byte.is_ascii_digit())
+/// By its index as well: another program's interface can get the name once this
+/// one is gone, but not the index.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Tun {
+    name: String,
+    index: u32,
+}
+
+impl Tun {
+    fn new(name: &str, index: u32) -> Option<Self> {
+        (valid_tun(name) && index != 0).then(|| Self {
+            name: name.to_owned(),
+            index,
+        })
+    }
+}
+
+fn valid_tun(name: &str) -> bool {
+    ["tun", "myntra"].iter().any(|stem| {
+        name.strip_prefix(stem).is_some_and(|suffix| {
+            !suffix.is_empty()
+                && name.len() < 16
+                && suffix.bytes().all(|byte| byte.is_ascii_digit())
+        })
     })
 }
 
 pub(super) fn render_nft_rules(
-    tun_interface: Option<&str>,
+    tun: Option<&Tun>,
     lan: &[IpNet],
     core_gid: Option<u32>,
     ssh: &[u16],
 ) -> String {
-    let tun = tun_interface.filter(|name| valid_tun(name));
     let mut rules = String::new();
     writeln!(rules, "add table inet {TABLE_NAME}").unwrap();
     writeln!(rules, "flush table inet {TABLE_NAME}").unwrap();
@@ -72,10 +94,10 @@ pub(super) fn render_nft_rules(
     )
     .unwrap();
     writeln!(rules, "        oifname \"lo\" accept").unwrap();
-    if let Some(tun) = tun {
+    if let Some(Tun { name, index }) = tun {
         writeln!(
             rules,
-            "        oifname \"{tun}\" accept comment \"{TUN_COMMENT_PREFIX}{tun}\""
+            "        oif {index} accept comment \"{TUN_COMMENT_PREFIX}{name}\""
         )
         .unwrap();
     }
@@ -267,6 +289,20 @@ pub(super) fn tun_in_table(table: &str) -> Option<&str> {
     })
 }
 
+/// Whether the rule lets out `tun` itself. nft names the index it lists where
+/// that index has a name now, and gives the number where it has none.
+pub(super) fn lets_out(table: &str, tun: &Tun) -> bool {
+    let comment = format!("comment \"{TUN_COMMENT_PREFIX}{}\"", tun.name);
+    let by_name = format!("oif \"{}\" ", tun.name);
+    let by_index = format!("oif {} ", tun.index);
+    chain_body(table, "output").is_some_and(|body| {
+        body.lines().any(|line| {
+            let line = line.trim();
+            line.contains(&comment) && (line.starts_with(&by_name) || line.starts_with(&by_index))
+        })
+    })
+}
+
 pub(super) fn has_ssh_rule(table: &str) -> bool {
     chain_body(table, "output")
         .is_some_and(|body| body.contains(&format!("comment \"{SSH_BLOCK_COMMENT}\"")))
@@ -328,7 +364,7 @@ pub(super) fn event_affects_guard(line: &str) -> bool {
 
 pub(super) fn table_matches_desired(
     table: Option<&str>,
-    expected_tun: Option<&str>,
+    expected_tun: Option<&Tun>,
     expected_core_gid: Option<u32>,
     expected_ssh: bool,
 ) -> bool {
@@ -338,7 +374,11 @@ pub(super) fn table_matches_desired(
     if !is_blocking(table) || has_ssh_rule(table) != expected_ssh {
         return false;
     }
-    if tun_in_table(table) != expected_tun {
+    let tun_matches = match expected_tun {
+        Some(tun) => lets_out(table, tun),
+        None => tun_in_table(table).is_none(),
+    };
+    if !tun_matches {
         return false;
     }
     match expected_core_gid {
@@ -358,8 +398,17 @@ pub(super) fn should_restore_after_change(
     boot_or_strict_present && !foreign_owner
 }
 
+/// The interface recorded as `name index`, or by name alone as releases up to
+/// 5.2.0 did, whose name no other program uses.
+pub(super) fn recorded_tun(record: &str) -> Option<(&str, Option<u32>)> {
+    let mut fields = record.split_whitespace();
+    let name = fields.next().filter(|name| valid_tun(name))?;
+    let index = fields.next().and_then(|index| index.parse().ok());
+    (index.is_some() || name == LEGACY_TUN).then_some((name, index))
+}
+
 pub(super) fn other_edition(core: &Path) -> bool {
-    core.file_name() != Some(env!("CORE_NAME").as_ref())
+    !is_own_core(core)
 }
 
 pub(super) fn tun_dns_address(local: Option<(Ipv4Addr, u8)>) -> Ipv4Addr {
@@ -444,6 +493,7 @@ mod platform {
         DEFAULT_SSH_PORTS, GUARD,
     };
     use crate::service::hub::log_message;
+    use crate::tun::own_tun;
     use once_cell::sync::OnceCell;
     use std::ffi::CString;
     use std::fs::{self, File, OpenOptions};
@@ -478,7 +528,7 @@ mod platform {
         Unknown,
         Inactive,
         Blocking {
-            tun: Option<String>,
+            tun: Option<Tun>,
             lan: Vec<IpNet>,
             core_gid: Option<u32>,
             core: PathBuf,
@@ -762,7 +812,8 @@ mod platform {
         found
     }
 
-    fn configure_dns(interface: &str) {
+    fn configure_dns(tun: &Tun) {
+        let interface = tun.name.as_str();
         let Some(resolvectl) = resolvectl_binary() else {
             return;
         };
@@ -809,56 +860,64 @@ mod platform {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
-        let _ = write_root(DNS_STATE, format!("{interface}\n"), 0o644);
+        let _ = write_root(DNS_STATE, format!("{interface} {}\n", tun.index), 0o644);
     }
 
     pub(crate) fn revert_dns_all() {
-        let recorded = read_root(DNS_STATE)
-            .ok()
-            .flatten()
-            .map(|value| value.trim().to_owned())
-            .filter(|name| valid_tun(name));
+        let record = read_root(DNS_STATE).ok().flatten().unwrap_or_default();
         let _ = remove_root(DNS_STATE);
+        let mut left: Vec<&str> = recorded_tun(&record)
+            .filter(|(name, index)| {
+                let now = interface_index(name);
+                now.is_some() && (index.is_none() || *index == now)
+            })
+            .map(|(name, _)| name)
+            .into_iter()
+            .collect();
+        if !left.contains(&LEGACY_TUN) && interface_index(LEGACY_TUN).is_some() {
+            left.push(LEGACY_TUN);
+        }
+        if left.is_empty() {
+            return;
+        }
         let Some(resolvectl) = resolvectl_binary() else {
             return;
         };
-        let mut reverted = false;
-        if let Some(interface) = recorded.as_deref() {
+        for interface in left {
             let _ = Command::new(resolvectl)
                 .args(["revert", interface])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status();
-            reverted = true;
         }
-        if recorded.as_deref() != Some(DEFAULT_TUN) {
-            let _ = Command::new(resolvectl)
-                .args(["revert", DEFAULT_TUN])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-            reverted = true;
-        }
-        if reverted {
-            let _ = Command::new(resolvectl)
-                .args(["flush-caches"])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+        let _ = Command::new(resolvectl)
+            .args(["flush-caches"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    fn interface_index(name: &str) -> Option<u32> {
+        let name = CString::new(name).ok()?;
+        // SAFETY: the name is NUL terminated.
+        match unsafe { libc::if_nametoindex(name.as_ptr()) } {
+            0 => None,
+            index => Some(index),
         }
     }
 
-    fn tun_up(name: &str) -> bool {
-        if !valid_tun(name) {
+    /// The interface the table lets out, where it is still up.
+    fn live_tun(table: &str) -> Option<Tun> {
+        let name = tun_in_table(table)?;
+        let tun = Tun::new(name, interface_index(name)?)?;
+        (lets_out(table, &tun) && tun_up(&tun)).then_some(tun)
+    }
+
+    fn tun_up(tun: &Tun) -> bool {
+        if interface_index(&tun.name) != Some(tun.index) {
             return false;
         }
-        let Ok(c_name) = CString::new(name) else {
-            return false;
-        };
-        if unsafe { libc::if_nametoindex(c_name.as_ptr()) } == 0 {
-            return false;
-        }
-        let sys_dir = format!("/sys/class/net/{name}");
+        let sys_dir = format!("/sys/class/net/{}", tun.name);
         if !Path::new(&sys_dir).exists() {
             return true;
         }
@@ -986,17 +1045,20 @@ mod platform {
 
     pub(in crate::killswitch) fn engage(
         interface: &str,
+        core_pid: u32,
         lan: Vec<IpNet>,
         strict: bool,
         core: &Path,
         ssh: &[u16],
     ) -> io::Result<GuardStatus> {
-        if !tun_up(interface) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "expected an existing myntra TUN interface",
-            ));
-        }
+        let tun = Tun::new(interface, own_tun(interface, core_pid)?)
+            .filter(tun_up)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "expected a TUN interface of the Core that is up",
+                )
+            })?;
         let strict_before = strict_lan()?.is_some();
         remember_ssh_ports(ssh)?;
         let ssh = if strict || strict_before {
@@ -1006,14 +1068,14 @@ mod platform {
         };
         let gid = core_bypass_gid();
         let _ = remove_root(PAUSED_MARKER);
-        apply_nft(&render_nft_rules(Some(interface), &lan, Some(gid), &ssh))?;
-        configure_dns(interface);
+        apply_nft(&render_nft_rules(Some(&tun), &lan, Some(gid), &ssh))?;
+        configure_dns(&tun);
         install_boot(core, &lan)?;
         if strict && !strict_before {
             write_strict(&lan)?;
         }
         set_desired(DesiredState::Blocking {
-            tun: Some(interface.to_owned()),
+            tun: Some(tun),
             lan,
             core_gid: Some(gid),
             core: core.to_path_buf(),
@@ -1123,7 +1185,7 @@ mod platform {
         let opened = table.as_deref().is_some_and(is_opened);
         let paused_marker = !strict && read_root(PAUSED_MARKER)?.is_some();
         let paused = installed && !blocking && (opened || paused_marker);
-        let active = table.as_deref().and_then(tun_in_table).is_some_and(tun_up);
+        let active = table.as_deref().and_then(live_tun).is_some();
         let state = if !installed && !strict {
             GuardState::Off
         } else if !blocking {
@@ -1152,16 +1214,12 @@ mod platform {
             return status();
         }
         let table = current_table()?;
-        let interface = table
-            .as_deref()
-            .and_then(tun_in_table)
-            .filter(|name| tun_up(name))
-            .map(str::to_owned);
+        let interface = table.as_deref().and_then(live_tun);
         let gid = interface.as_ref().map(|_| core_bypass_gid());
         let ssh = stored_ssh_ports()?;
         let _ = remove_root(PAUSED_MARKER);
-        apply_nft(&render_nft_rules(interface.as_deref(), &lan, gid, &ssh))?;
-        if let Some(tun) = interface.as_deref() {
+        apply_nft(&render_nft_rules(interface.as_ref(), &lan, gid, &ssh))?;
+        if let Some(tun) = &interface {
             configure_dns(tun);
         }
         install_boot(core, &lan)?;
@@ -1191,15 +1249,11 @@ mod platform {
         } else {
             strict.unwrap_or_default()
         };
-        let interface = table
-            .as_deref()
-            .and_then(tun_in_table)
-            .filter(|name| tun_up(name))
-            .map(str::to_owned);
+        let interface = table.as_deref().and_then(live_tun);
         let gid = interface.as_ref().map(|_| core_bypass_gid());
         let _ = remove_root(PAUSED_MARKER);
-        apply_nft(&render_nft_rules(interface.as_deref(), &lan, gid, &ssh))?;
-        if let Some(tun) = interface.as_deref() {
+        apply_nft(&render_nft_rules(interface.as_ref(), &lan, gid, &ssh))?;
+        if let Some(tun) = &interface {
             configure_dns(tun);
         } else {
             revert_dns_all();
@@ -1274,7 +1328,7 @@ mod platform {
             set_desired(DesiredState::Inactive);
             return;
         }
-        let live_tun = tun.filter(|name| tun_up(name));
+        let live_tun = tun.filter(tun_up);
         let live_gid = live_tun.as_ref().and(core_gid);
         let current = match current_table() {
             Ok(table) => table,
@@ -1285,17 +1339,17 @@ mod platform {
         };
         if table_matches_desired(
             current.as_deref(),
-            live_tun.as_deref(),
+            live_tun.as_ref(),
             live_gid,
             !ssh.is_empty(),
         ) {
             return;
         }
-        let rules = render_nft_rules(live_tun.as_deref(), &lan, live_gid, &ssh);
+        let rules = render_nft_rules(live_tun.as_ref(), &lan, live_gid, &ssh);
         match apply_nft(&rules) {
             Ok(()) => {
-                if let Some(tun_name) = live_tun.as_deref() {
-                    configure_dns(tun_name);
+                if let Some(tun) = &live_tun {
+                    configure_dns(tun);
                 }
                 set_desired(DesiredState::Blocking {
                     tun: live_tun,
@@ -1427,16 +1481,21 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edition::RECORDED_CORE;
+
+    fn tun(name: &str, index: u32) -> Tun {
+        Tun::new(name, index).unwrap()
+    }
 
     #[test]
     fn running_rules_cover_ipv4_ipv6_output_and_forward_in_order() {
-        let rules = render_nft_rules(Some("myntra0"), &[], Some(1_950_000_042), &[]);
+        let rules = render_nft_rules(Some(&tun("tun0", 12)), &[], Some(1_950_000_042), &[]);
         assert!(rules
             .starts_with("add table inet myntra_killswitch\nflush table inet myntra_killswitch\n"));
         assert!(rules.contains("type filter hook output priority 0; policy drop;"));
         assert!(rules.contains("type filter hook forward priority 0; policy drop;"));
         assert!(rules.contains("oifname \"lo\" accept"));
-        assert!(rules.contains("oifname \"myntra0\" accept comment \"myntra-tun:myntra0\""));
+        assert!(rules.contains("oif 12 accept comment \"myntra-tun:tun0\""));
         assert!(
             rules.contains("meta skgid 1950000042 meta l4proto tcp accept comment \"myntra-core\"")
         );
@@ -1456,7 +1515,7 @@ mod tests {
         assert!(!rules.contains("ct state"));
         assert!(is_blocking(&rules));
         assert!(!is_opened(&rules));
-        assert_eq!(tun_in_table(&rules), Some("myntra0"));
+        assert_eq!(tun_in_table(&rules), Some("tun0"));
         assert!(has_core_rule(&rules));
     }
 
@@ -1487,8 +1546,9 @@ mod tests {
 
     #[test]
     fn tun_validation_rejects_injection_oversized_and_physical_names() {
-        assert!(valid_tun("myntra0"));
-        assert!(valid_tun("myntra12"));
+        for name in ["tun0", "tun12", "myntra0"] {
+            assert!(valid_tun(name), "{name}");
+        }
         for bad in [
             "",
             "myntra",
@@ -1496,17 +1556,16 @@ mod tests {
             "eth0",
             "lo",
             "utun0",
-            "myntra0\" accept",
-            "myntra0\naccept",
-            "myntra1234567890",
+            "tun",
+            "tunnel0",
+            "tun0\" accept",
+            "tun0\naccept",
+            "tun1234567890123",
         ] {
             assert!(!valid_tun(bad), "{bad}");
+            assert_eq!(Tun::new(bad, 12), None, "{bad}");
         }
-        let baseline = render_nft_rules(None, &[], None, &[]);
-        assert_eq!(
-            render_nft_rules(Some("myntra0\"\n accept"), &[], Some(0), &[]),
-            baseline
-        );
+        assert_eq!(Tun::new("tun0", 0), None);
     }
 
     #[test]
@@ -1526,10 +1585,15 @@ mod tests {
             "192.168.3.0/24".parse().unwrap(),
             "fd00::1/128".parse().unwrap(),
         ];
-        let rules = render_nft_rules(Some("myntra0"), &lan, Some(1_950_000_042), &[22, 7608]);
+        let rules = render_nft_rules(
+            Some(&tun("tun0", 12)),
+            &lan,
+            Some(1_950_000_042),
+            &[22, 7608],
+        );
         let output = chain_body(&rules, "output").unwrap();
         let order = [
-            "oifname \"myntra0\" accept",
+            "oif 12 accept",
             "ip daddr 192.168.3.0/24 tcp dport { 22, 7608 } accept comment \"myntra-ssh-lan\"",
             "ip6 daddr fd00::1/128 tcp dport { 22, 7608 } accept comment \"myntra-ssh-lan\"",
             "tcp dport { 22, 7608 } reject comment \"myntra-ssh-block\"",
@@ -1540,18 +1604,18 @@ mod tests {
         assert!(has_ssh_rule(&rules));
         assert!(is_blocking(&rules));
         assert_eq!(parse_nft_lan(&rules), vec!["192.168.3.0/24", "fd00::1/128"]);
-        let unguarded = render_nft_rules(Some("myntra0"), &lan, Some(1_950_000_042), &[]);
+        let unguarded = render_nft_rules(Some(&tun("tun0", 12)), &lan, Some(1_950_000_042), &[]);
         assert!(!unguarded.contains("myntra-ssh"));
         assert!(!has_ssh_rule(&unguarded));
         assert!(table_matches_desired(
             Some(&rules),
-            Some("myntra0"),
+            Some(&tun("tun0", 12)),
             Some(1_950_000_042),
             true
         ));
         assert!(!table_matches_desired(
             Some(&unguarded),
-            Some("myntra0"),
+            Some(&tun("tun0", 12)),
             Some(1_950_000_042),
             true
         ));
@@ -1594,7 +1658,7 @@ mod tests {
         assert_eq!(BOOT_RULES, "/etc/myntra-concord/boot-guard.nft");
         assert_eq!(STATE_DIR, "/var/lib/myntra-concord");
         assert_eq!(RUNTIME_DIR, "/run/myntra-concord");
-        assert_eq!(DEFAULT_TUN, "myntra0");
+        assert_eq!(LEGACY_TUN, "myntra0");
     }
 
     #[test]
@@ -1638,19 +1702,19 @@ mod tests {
 
     #[test]
     fn desired_table_matcher_detects_drift_and_tampering() {
-        let engaged = render_nft_rules(Some("myntra0"), &[], Some(1_950_000_042), &[]);
+        let engaged = render_nft_rules(Some(&tun("tun0", 12)), &[], Some(1_950_000_042), &[]);
         let held = render_nft_rules(None, &[], None, &[]);
         let opened = render_opened_nft_rules(&[], &[]);
 
         assert!(table_matches_desired(
             Some(&engaged),
-            Some("myntra0"),
+            Some(&tun("tun0", 12)),
             Some(1_950_000_042),
             false
         ));
         assert!(!table_matches_desired(
             Some(&engaged),
-            Some("myntra0"),
+            Some(&tun("tun0", 12)),
             Some(1_950_000_099),
             false
         ));
@@ -1667,7 +1731,7 @@ table inet myntra_killswitch {
 \tchain output {
 \t\ttype filter hook output priority 0; policy drop;
 \t\toifname \"lo\" accept
-\t\toifname \"myntra0\" accept comment \"myntra-tun:myntra0\"
+\t\toif \"tun0\" accept comment \"myntra-tun:tun0\"
 \t\tmeta skgid 1950000042 meta l4proto 6 accept comment \"myntra-core\"
 \t\tmeta skgid 1950000042 meta l4proto 17 accept comment \"myntra-core\"
 \t\ticmpv6 type { 133, 135, 136 } accept
@@ -1686,15 +1750,49 @@ table inet myntra_killswitch {
 ";
         assert!(is_blocking(listed));
         assert!(!is_opened(listed));
-        assert_eq!(tun_in_table(listed), Some("myntra0"));
+        assert_eq!(tun_in_table(listed), Some("tun0"));
         assert!(has_core_rule(listed));
         assert!(table_matches_desired(
             Some(listed),
-            Some("myntra0"),
+            Some(&tun("tun0", 12)),
             Some(1_950_000_042),
             false
         ));
         assert_eq!(parse_nft_lan(listed), vec!["192.168.1.0/24", "fd00::1"]);
+    }
+
+    /// nft lists the index by the name it has now, or as a number once it has none.
+    #[test]
+    fn a_rule_lets_out_one_interface_and_not_a_later_one_of_its_name() {
+        let rules = render_nft_rules(Some(&tun("tun0", 12)), &[], Some(1_950_000_042), &[]);
+        assert!(lets_out(&rules, &tun("tun0", 12)));
+        assert!(!lets_out(&rules, &tun("tun0", 13)));
+        assert!(!lets_out(&rules, &tun("tun1", 12)));
+        let listed = rules.replace("oif 12 ", "oif \"tun0\" ");
+        assert!(lets_out(&listed, &tun("tun0", 12)));
+        let renamed = rules.replace("oif 12 ", "oif \"eth0\" ");
+        assert!(!lets_out(&renamed, &tun("tun0", 12)));
+        let held = render_nft_rules(None, &[], None, &[]);
+        assert!(!lets_out(&held, &tun("tun0", 12)));
+    }
+
+    #[test]
+    fn the_block_of_an_earlier_release_is_recognised_and_replaced() {
+        let earlier = render_nft_rules(Some(&tun("myntra0", 12)), &[], Some(1_950_000_042), &[])
+            .replace("oif 12 ", "oifname \"myntra0\" ");
+        assert!(is_blocking(&earlier));
+        assert_eq!(tun_in_table(&earlier), Some("myntra0"));
+        assert!(!lets_out(&earlier, &tun("myntra0", 12)));
+        assert!(!table_matches_desired(Some(&earlier), None, None, false));
+    }
+
+    #[test]
+    fn dns_is_reverted_only_on_the_recorded_interface() {
+        assert_eq!(recorded_tun("tun1 12\n"), Some(("tun1", Some(12))));
+        assert_eq!(recorded_tun("myntra0\n"), Some(("myntra0", None)));
+        for unknown in ["", "tun1", "eth0 2", "tun0\"; 3"] {
+            assert_eq!(recorded_tun(unknown), None, "{unknown}");
+        }
     }
 
     #[test]
@@ -1736,8 +1834,10 @@ table inet myntra_killswitch {
 
     #[test]
     fn edition_ownership_compares_core_binary_name() {
-        let ours = Path::new(concat!("/usr/libexec/myntra-concord/", env!("CORE_NAME")));
-        assert!(!other_edition(ours));
+        for name in [env!("CORE_NAME"), RECORDED_CORE] {
+            let ours = Path::new("/usr/libexec/myntra-concord").join(name);
+            assert!(!other_edition(&ours), "{name}");
+        }
         assert!(other_edition(Path::new("/opt/FlClash/other-core")));
     }
 }

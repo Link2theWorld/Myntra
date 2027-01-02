@@ -1,7 +1,8 @@
 final _separator = RegExp(r'[/\\]');
 final _exe = RegExp(r'\.exe(\.old(\.\d+)*)?$', caseSensitive: false);
 
-const _coreNames = {'concord', 'concord.exe'};
+/// Traffic records keep the name the Core had up to 5.2.0.
+const _coreNames = {'mynthe', 'mynthe.exe', 'concord', 'concord.exe'};
 
 String softwareNameOf(String process, String path) {
   if (_coreNames.contains(process.toLowerCase())) return 'Myntra';

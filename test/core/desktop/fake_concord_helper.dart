@@ -21,6 +21,9 @@ final class FakeConcordHelper {
   bool foreign = false;
   bool reachable = true;
 
+  /// What the machine's adapters leave free, and null where it cannot tell.
+  String? freeTun = 'tun0';
+
   /// How many engage requests come before the TUN is there.
   int tunLate = 0;
   String? engageError;
@@ -50,11 +53,12 @@ final class FakeConcordHelper {
       );
     }
     final route = options.uri.pathSegments.last;
-    if (route != 'status' && route != 'lan') requests.add(route);
+    const changesNothing = {'status', 'lan', 'tun'};
+    if (!changesNothing.contains(route)) requests.add(route);
     if (strictDelay case final delay? when route == 'strict') await delay;
     final (status, data) = _serve(route, options.data as Map?);
     if (status == 200) {
-      if (route != 'lan') wslReads++;
+      if (route != 'lan' && route != 'tun') wslReads++;
       return handler.resolve(
         Response(requestOptions: options, statusCode: status, data: data),
       );
@@ -90,6 +94,10 @@ final class FakeConcordHelper {
     }
 
     switch (route) {
+      case 'tun':
+        return freeTun == null
+            ? _refuse(500, 'operationFailed')
+            : (200, {'name': freeTun});
       case 'lan':
         final allowed = strictLan;
         refused = [

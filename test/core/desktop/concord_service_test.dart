@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/http.dart';
 import 'package:fl_clash/common/yaml.dart';
-import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordRefusalGroup;
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
@@ -234,6 +233,23 @@ void main() {
       await guarded.stopListener();
       expect((await guarded.getGuardStatus()).state, GuardState.off);
     });
+
+    test('a run takes a name its Helper found free, and no other', () async {
+      helper.freeTun = 'Ethernet 3';
+      await guarded.setupConfig(setup);
+      expect((applied()['tun'] as Map)['device'], 'Ethernet 3');
+      await guarded.startListener();
+      expect(helper.interface, 'Ethernet 3');
+
+      helper.freeTun = null;
+      requests.clear();
+      await guarded.stopListener();
+      await expectLater(guarded.setupConfig(setup), throwsA(anything));
+      expect(
+        requests.map((request) => request['method']),
+        isNot(contains('config.apply')),
+      );
+    }, skip: Platform.isMacOS);
 
     test('a run with its port closed is up once its block stands', () async {
       results['config.general'] = {'mixedPort': 0, 'fellBack': false};
@@ -557,15 +573,141 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
     test('skips the nodes the Core cannot run and starts the rest', () async {
       mixProfile();
       await guarded.setupConfig(setup);
-      expect(guarded.skippedNodes, ['k', 't']);
+      expect(guarded.shortfalls.skippedNodes, ['k', 't']);
       await guarded.startListener();
       expect(helper.state, 'protected');
 
       mixProfile(servers: ['A', 'B']);
       results['config.apply'] = {'warnings': <Object?>[]};
       await guarded.setupConfig(setup);
-      expect(guarded.skippedNodes, isEmpty);
+      expect(guarded.shortfalls.skippedNodes, isEmpty);
     });
+
+    test('names the server lists the Core left out', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        {
+          'level': 'info',
+          'code': 'config_changed',
+          'path': 'config.sub',
+          'message': 'sub: no such file',
+          'subject': {'kind': 'config', 'name': 'sub'},
+        },
+        {
+          'level': 'info',
+          'code': 'config_changed',
+          'path': 'dns.listen',
+          'message': 'dns.listen: not opened',
+        },
+      ]);
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: setup.base!.copyWith(
+            overlay:
+                '${setup.base!.overlay}'
+                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
+          ),
+        ),
+      );
+      expect(guarded.shortfalls.skippedLists, ['sub: no such file']);
+      expect(guarded.shortfalls.skippedNodes, ['k', 't']);
+    });
+
+    test('keeps from the Core a node whose name it would not hide', () async {
+      const hidden =
+          '{name: H, type: trojan, server: 192.0.2.4, port: 1, password: p, '
+          'ech-opts: {enable: true}}';
+      const shown =
+          '{name: S, type: trojan, server: 192.0.2.5, port: 1, password: p, '
+          'ech-opts: {enable: false}}';
+      results['profile.preview'] = {
+        'document': 'proxies: [$hidden, $shown]\nrules: ["MATCH,H"]\n',
+      };
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: setup.base!.copyWith(
+            overlay:
+                '${setup.base!.overlay}'
+                'proxy-providers: {sub: {type: inline, payload: [$hidden]}}\n',
+          ),
+        ),
+      );
+      expect(guarded.shortfalls.withheldNodes, ['H', 'H']);
+      final config = await File(p.join(home, 'config.yaml')).readAsString();
+      expect(config, contains('192.0.2.5'));
+      expect(config, isNot(contains('192.0.2.4')));
+
+      results['profile.preview'] = {
+        'document': 'proxies: [$hidden]\nrules: ["MATCH,H"]\n',
+      };
+      await expectLater(
+        guarded.setupConfig(setup),
+        throwsA(_failure('no_supported_nodes')),
+      );
+    });
+
+    test('tells of a server list a guarded run has no way to fetch', () async {
+      results['profile.preview'] = {'document': 'rules: ["MATCH,Myntra"]\n'};
+      results['proxy.groups'] = {
+        'nodes': [
+          {'name': 'DIRECT', 'type': 'Direct'},
+        ],
+        'groups': <Object?>[],
+      };
+      final listed = setup.copyWith(
+        base: setup.base!.copyWith(
+          overlay:
+              '${setup.base!.overlay}'
+              'proxy-providers: {sub: {type: http, path: sub, '
+              'url: "https://sub.test"}}\n',
+        ),
+      );
+      await guarded.setupConfig(listed);
+      expect(guarded.shortfalls.waitingLists, ['sub']);
+      final config = await File(p.join(home, 'config.yaml')).readAsString();
+      expect(config, isNot(contains(concordFirstListGroup)));
+      await File(p.join(home, 'sub')).writeAsString('');
+      await guarded.setupConfig(listed);
+      expect(guarded.shortfalls.waitingLists, isEmpty);
+    });
+
+    test('names the nodes whose certificate is checked all the same', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        for (final (kind, name, why) in [
+          ('node', 'A', '订阅要求不核对证书，我们照样核对'),
+          ('node', 'B', '已忽略订阅指定的浏览器指纹'),
+          ('dns', 'nameserver', '要求不核对证书'),
+        ])
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': '$kind.$name',
+            'message': '$name：$why',
+            'subject': {'kind': kind, 'name': name},
+          },
+      ]);
+      await guarded.setupConfig(setup);
+      expect(guarded.shortfalls.checkedNodes, ['A']);
+    });
+
+    test(
+      'refuses a profile whose rule list the Core fetches directly',
+      () async {
+        mixProfile();
+        (results['config.apply']!['warnings']! as List).add({
+          'level': 'info',
+          'code': 'config_changed',
+          'path': 'rule-providers.set',
+          'message': 'set：规则集指定的下载代理不存在，已改为直连下载',
+          'subject': {'kind': 'provider', 'name': 'set'},
+        });
+        await expectLater(
+          guarded.setupConfig(setup),
+          throwsA(_failure('unsupported_profile')),
+        );
+      },
+    );
 
     test('refuses a profile over anything but a skipped node', () async {
       for (final code in [
@@ -627,7 +769,7 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
           ),
         ),
       );
-      expect(guarded.skippedNodes, ['k', 't']);
+      expect(guarded.shortfalls.skippedNodes, ['k', 't']);
     });
 
     ConcordJson groupsLeaving(String group, String? now, List<String> all) => {
@@ -1055,6 +1197,11 @@ rules: [MATCH,REJECT]
                 (error.details as ConcordEngineStatus).faults.single.reason,
             'service fault',
             'bind',
+          ),
+          isA<CoreMethodException>().having(
+            (error) => error.message,
+            'message',
+            contains('port unavailable'),
           ),
         ),
       ),

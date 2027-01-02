@@ -1,9 +1,10 @@
 import 'dart:io' show InternetAddress;
-import 'dart:math';
 
 import 'package:fl_clash/common/cidr.dart';
 
 import 'china_geodata.dart';
+import 'inner_groups.dart';
+import 'listener_compat.dart';
 import 'outbound_compat.dart';
 import 'udp_pair.dart';
 
@@ -50,18 +51,6 @@ const _ruleEnds = <String>[
   concordUdpCarrierGroup,
   'REJECT',
 ];
-
-/// `REJECT` under a name no profile can guess, so that no nested node takes it.
-/// Read it on the main isolate only, since any other draws its own.
-final concordRefusalGroup = 'Myntra ${_randomHex()}';
-
-String _randomHex() {
-  final random = Random.secure();
-  return [
-    for (var i = 0; i < 16; i++)
-      random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-  ].join();
-}
 
 const _targetLastTypes = <String>{
   'AND',
@@ -134,12 +123,46 @@ Map<String, dynamic> routeConcordProfile(
   var providers = _extractNamedMap(config['proxy-providers']);
   final global = config['mode'] == 'global';
   final groupsByName = _groupsByName(groups);
-  if (!global && !guarded && !_sendsAllToLockdownGroup(rules)) {
+  final runsOwnRules = !global && !guarded && !_sendsAllToLockdownGroup(rules);
+  // A guarded run takes no listener of the profile.
+  final doors = settleConcordListeners(
+    guarded ? const [] : _extractMapList(config['listeners']),
+    subRules: switch (config['sub-rules']) {
+      final Map<Object?, Object?> lists => lists.keys.toSet(),
+      _ => const {},
+    },
+    server: runsOwnRules ? null : concordLockdownGroup,
+  );
+  final listeners = {if (doors.rules.isNotEmpty) 'listeners': doors.listeners};
+  if (runsOwnRules) {
+    final reach = _reachOf(proxies, groupsByName);
+    final rest = rules
+        .map(_parseRule)
+        .where((rule) => rule.type == 'MATCH')
+        .firstOrNull
+        ?.target;
+    final exits = ConcordNamedExits(
+      names: {...groupsByName.keys, for (final proxy in proxies) proxy['name']},
+      rest: reach[rest] == _Reach.server ? rest! : concordLockdownGroup,
+      servers: concordLockdownGroup,
+    );
+    final lists = {
+      if (config['rule-providers'] case final Map<Object?, Object?> lists)
+        'rule-providers': _downloadWhereNamed(_extractNamedMap(lists), exits),
+      if (config['dns'] case final Map<Object?, Object?> dns)
+        'dns': exits.inDns(dns),
+    };
     return {
       ...config,
+      ...listeners,
+      ...lists,
       'mode': 'rule',
-      'proxy-groups': _withAppGroups(proxies, groups, providers),
+      'proxy-groups': [
+        ..._withAppGroups(proxies, groups, providers),
+        ...exits.groups,
+      ],
       'rules': [
+        ...doors.rules,
         ...lanRules,
         ..._identityCheckRules(rules, proxies, groupsByName),
         ...rules,
@@ -151,9 +174,10 @@ Map<String, dynamic> routeConcordProfile(
       : null;
   final downloader = guarded
       ? _downloaderOf(proxies, groupsByName, providers)
-      : concordLockdownGroup;
+      : concordInnerGroup(concordDownloadGroup, const [concordLockdownGroup]);
+  final downloaderName = downloader['name'] as String;
   if (proxies.isNotEmpty) {
-    providers = _downloadThroughServer(providers, downloader);
+    providers = _downloadThrough(providers, downloaderName);
   }
   var hosts = const <String, List<String>>{};
   if (dialers != null) {
@@ -185,9 +209,9 @@ Map<String, dynamic> routeConcordProfile(
     proxies: proxies,
     rawGroups: groups,
     rawRules: rules,
-    ruleProviders: _downloadThroughServer(
+    ruleProviders: _downloadThrough(
       _extractNamedMap(config['rule-providers']),
-      downloader,
+      downloaderName,
     ),
     dialers: dialers,
   );
@@ -200,19 +224,19 @@ Map<String, dynamic> routeConcordProfile(
   return {
     for (final MapEntry(:key, :value) in config.entries)
       if (key != 'sub-rules' && (!guarded || key != 'hosts')) key: value,
+    ...listeners,
     'mode': 'rule',
     if (hosts.isNotEmpty) 'hosts': hosts,
     if (config.containsKey('proxies')) 'proxies': proxies,
     if (providers.isNotEmpty) 'proxy-providers': providers,
     'proxy-groups': [
       ..._withAppGroups(proxies, pins.groups, providers),
-      if (guarded)
-        {
-          'name': concordRefusalGroup,
-          'type': 'select',
-          'hidden': true,
-          'proxies': ['REJECT'],
-        },
+      if ([
+        ...providers.values,
+        ...pins.ruleProviders.values,
+      ].any((list) => list['proxy'] == downloaderName))
+        downloader,
+      if (guarded) concordInnerGroup(concordRefusalGroup, const ['REJECT']),
     ],
     'rule-providers': {...pins.ruleProviders, ...china},
     'rules': [
@@ -220,6 +244,7 @@ Map<String, dynamic> routeConcordProfile(
         'DOMAIN,$name,$concordLockdownGroup',
         'DOMAIN,$name,$concordRefusalGroup',
       ],
+      ...doors.rules,
       ...lanRules,
       ..._identityCheckRules(pins.pinnedRules, proxies, groupsByName),
       if (china.isNotEmpty)
@@ -240,6 +265,39 @@ Map<String, dynamic> routeConcordProfile(
   };
 }
 
+String homeGroupOf(
+  Map<String, dynamic> config, [
+  Map<String, Map<String, dynamic>>? groupsByName,
+]) {
+  final groups =
+      groupsByName ?? _groupsByName(_extractMapList(config['proxy-groups']));
+  final target = _extractStringList(
+    config['rules'],
+  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
+  return groups[target]?['type'] == 'select' ? target! : concordLockdownGroup;
+}
+
+/// The Core refuses in a group whose pick it does not have, which would undo
+/// what [holdMissingPicks] has it go by.
+Map<String, String> concordSelectionOf(
+  Map<String, dynamic> config,
+  Map<String, String> picks,
+) {
+  final groups = _groupsByName(_extractMapList(config['proxy-groups']));
+  bool isGone(Map<String, dynamic> group, String pick) =>
+      group['type'] == 'select' &&
+      !_extractStringList(group['proxies']).contains(pick) &&
+      (!_takesMembersAtRuntime(group) ||
+          concordReservedProxyNames.contains(pick));
+  return {
+    for (final MapEntry(key: name, value: pick) in picks.entries)
+      if (groups[name] case final group? when isGone(group, pick))
+        ...const {}
+      else
+        name: pick,
+  };
+}
+
 /// The Core has a group go by its first member once its pick is gone. What Home
 /// goes by refuses instead until the person picks again. Home has no list for
 /// the groups beside it, so those follow it unless servers dial through them.
@@ -250,18 +308,11 @@ Map<String, dynamic> holdMissingPicks(
   final proxies = _othersThan(concordBlockedGroup, config['proxies']);
   final groups = _othersThan(concordBlockedGroup, config['proxy-groups']);
   final groupsByName = _groupsByName(groups);
-  final target = _extractStringList(
-    config['rules'],
-  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
-  final home = groupsByName[target]?['type'] == 'select'
-      ? target!
-      : concordLockdownGroup;
+  final home = homeGroupOf(config, groupsByName);
   final path = _pickedPath(home, picks, groupsByName);
   final tied = _dialersOf(config, groupsByName);
   _collectNames(home, groupsByName, tied);
-  final server = udpCompanionsLast([
-    ...proxies.where(_isServer),
-  ]).firstOrNull?['name'];
+  final servers = _serversOf(proxies);
 
   final lost = {
     for (final MapEntry(key: name, value: group) in groupsByName.entries)
@@ -269,7 +320,7 @@ Map<String, dynamic> holdMissingPicks(
           _lost(group, picks[name]) &&
           (path.contains(name) || !tied.contains(name)) &&
           // With no server yet, an unguarded group brings one in directly.
-          (server != null ||
+          (servers.isNotEmpty ||
               !_takesMembersAtRuntime(group) ||
               group['empty-fallback'] == 'REJECT'))
         name,
@@ -277,14 +328,19 @@ Map<String, dynamic> holdMissingPicks(
   if (lost.isEmpty) return config;
   final held = lost.intersection(path);
   final providers = _extractNamedMap(config['proxy-providers']);
+  final stuck = {
+    if (servers.isNotEmpty)
+      for (final MapEntry(:key, :value) in providers.entries)
+        if (_downloadsThrough(held, value, groupsByName)) key,
+  };
   return {
     ...config,
     if (config.containsKey('proxies')) 'proxies': proxies,
-    if (server != null && providers.isNotEmpty)
+    if (stuck.isNotEmpty)
       'proxy-providers': {
         for (final MapEntry(:key, :value) in providers.entries)
-          key: _downloadsThrough(held, value, groupsByName)
-              ? {...value, 'proxy': server}
+          key: stuck.contains(key)
+              ? {...value, 'proxy': concordServersGroup}
               : value,
       },
     'proxy-groups': [
@@ -300,6 +356,8 @@ Map<String, dynamic> holdMissingPicks(
         else
           group,
       if (held.isNotEmpty) concordRefusingGroup,
+      if (stuck.isNotEmpty && !groupsByName.containsKey(concordServersGroup))
+        concordInnerGroup(concordServersGroup, servers),
     ],
   };
 }
@@ -333,7 +391,7 @@ bool _downloadsThrough(
   Map<String, dynamic> provider,
   Map<String, Map<String, dynamic>> groupsByName,
 ) {
-  if (provider['type'] != 'http') return false;
+  if (!_isFetched(provider)) return false;
   final proxy = provider['proxy'];
   if (proxy is! String || proxy.isEmpty) return held.isNotEmpty;
   final reached = <String>{};
@@ -405,21 +463,28 @@ Iterable<String> _valuesUnder(String name, Object? value) sync* {
   }
 }
 
-/// What lists are downloaded through: a server where Home's own group waits for
-/// one of them.
-String _downloaderOf(
+/// What lists are downloaded through: the servers where Home's own group waits
+/// for one of them.
+Map<String, dynamic> _downloaderOf(
   List<Map<String, dynamic>> proxies,
   Map<String, Map<String, dynamic>> groupsByName,
   Map<String, Map<String, dynamic>> providers,
 ) {
-  final server = udpCompanionsLast([...proxies.where(_isServer)]).firstOrNull;
+  final servers = _serversOf(proxies);
   final names = <String>{};
   _collectNames(concordLockdownGroup, groupsByName, names);
   final waits =
       providers.isNotEmpty &&
       names.any((name) => _takesMembersAtRuntime(groupsByName[name] ?? {}));
-  return waits && server != null ? '${server['name']}' : concordLockdownGroup;
+  return waits && servers.isNotEmpty
+      ? concordInnerGroup(concordServersGroup, servers)
+      : concordInnerGroup(concordDownloadGroup, const [concordLockdownGroup]);
 }
+
+List<String> _serversOf(List<Map<String, dynamic>> proxies) => [
+  for (final proxy in udpCompanionsLast([...proxies.where(_isServer)]))
+    '${proxy['name']}',
+];
 
 Map<String, dynamic> _buildUdpGroup(
   List<String> nodes, {
@@ -498,20 +563,27 @@ Map<String, dynamic> buildLockdownDns() {
   };
 }
 
-Map<String, Map<String, dynamic>> _downloadThroughServer(
-  Map<String, Map<String, dynamic>> providers, [
-  String downloader = concordLockdownGroup,
-]) {
-  final result = <String, Map<String, dynamic>>{};
-  for (final entry in providers.entries) {
-    final copy = Map<String, dynamic>.from(entry.value);
-    if (copy['type'] == 'http') {
-      copy['proxy'] = downloader;
-    }
-    result[entry.key] = copy;
-  }
-  return result;
-}
+Map<String, Map<String, dynamic>> _downloadThrough(
+  Map<String, Map<String, dynamic>> lists,
+  String group,
+) => {
+  for (final MapEntry(:key, :value) in lists.entries)
+    key: _isFetched(value) ? {...value, 'proxy': group} : value,
+};
+
+/// The Core also takes a list for one to fetch by its `url` alone.
+bool _isFetched(Map<String, dynamic> list) =>
+    list['type'] == 'http' || list['url'] != null;
+
+Map<String, Map<String, dynamic>> _downloadWhereNamed(
+  Map<String, Map<String, dynamic>> lists,
+  ConcordNamedExits exits,
+) => {
+  for (final MapEntry(:key, :value) in lists.entries)
+    key: _isFetched(value)
+        ? {...value, 'proxy': exits.of(value['proxy'])}
+        : value,
+};
 
 /// Leaves nested subscriptions only servers, since the Core looks a name up
 /// among theirs before any other.
