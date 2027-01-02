@@ -10,6 +10,7 @@ on:
       - 'plugins/myntra_native/rust/src/channel/**'
       - 'plugins/myntra_native/rust/tests/live_channel.rs'
       - 'plugins/myntra_native/stage/lib/scenes/channel.dart'
+      - 'tool/mynthe_pin.json'
   workflow_dispatch:
     inputs:
       full:
@@ -61,20 +62,14 @@ jobs:
             --ignored --nocapture | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Get the real core
-        env:
-          VERSION: 0.1.1
         run: |
           case "$RUNNER_OS" in
-            macOS)
-              file=macos-arm64.tar.gz
-              hash=126ed55faca3532770b25a66980376d95e61ff90173c0cbab5368ce3b7748d0b ;;
-            Windows)
-              file=windows-x64.zip
-              hash=5930dd702f7ccb9cfb8b5c0520881db153f0c16ab6885a3a2cf17e06cf68fb8c ;;
-            *)
-              file=linux-x64.tar.gz
-              hash=926704ff6e8538281939a159bd34dae11863fee6b4713b7655bd91fe9b9c6152 ;;
+            macOS) file=macos-arm64.tar.gz; kind=macos_arm64 ;;
+            Windows) file=windows-x64.zip; kind=windows_x64 ;;
+            *) file=linux-x64.tar.gz; kind=linux_x64 ;;
           esac
+          VERSION=$(jq -r .tag tool/mynthe_pin.json | tr -d 'v\r')
+          hash=$(jq -r ".${kind}_sha256" tool/mynthe_pin.json | tr -d '\r')
           cd "$(mktemp -d)"
           curl --fail --silent --show-error --location --remote-name --retry 3 \
             "https://github.com/Link2theWorld/mynthe/releases/download/v$VERSION/mynthe-$VERSION-$file"
