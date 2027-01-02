@@ -220,7 +220,7 @@ fn nothing_happens() {
     println!("  a minute of it took {busy:?} of a processor");
     assert!(told.is_err(), "{told:?}");
     assert!(busy < Duration::from_millis(60), "{busy:?}");
-    static LAST: OnceLock<u64> = OnceLock::new();
+    static LAST: OnceLock<u32> = OnceLock::new();
     let sequence = network_sequence();
     assert_eq!(
         *LAST.get_or_init(|| sequence),
@@ -229,7 +229,7 @@ fn nothing_happens() {
     );
 }
 
-fn network_sequence() -> u64 {
+fn network_sequence() -> u32 {
     let (sender, told) = channel();
     network::listen(move |moment| sender.send(moment).is_ok());
     told.recv_timeout(PATIENCE).expect("how it is now").sequence
