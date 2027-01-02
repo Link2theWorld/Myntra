@@ -299,37 +299,4 @@ void main() {
     expect(group.currentGroupName, 'New');
     expect(group.unfoldSet, {'New', 'Auto'});
   });
-
-  test('a name is in use wherever one profile names it', () {
-    Set<String> inUse({
-      List<ProxyGroup> groups = const [],
-      List<String> ruleTargets = const [],
-      List<String> dialerTargets = const [],
-      ProfileOverrides overrides = const ProfileOverrides(),
-    }) => proxyNamesInUse(
-      {'x', 'y'},
-      groups: groups,
-      ruleTargets: ruleTargets,
-      dialerTargets: dialerTargets,
-      overrides: overrides,
-    );
-
-    expect(inUse(), isEmpty);
-    expect(
-      inUse(
-        groups: const [
-          ProxyGroup(
-            id: 1,
-            name: 'G',
-            type: GroupType.Selector,
-            defaultSelected: 'y',
-          ),
-        ],
-      ),
-      {'y'},
-    );
-    expect(inUse(ruleTargets: ['x']), {'x'});
-    expect(inUse(dialerTargets: ['y']), {'y'});
-    expect(inUse(overrides: _serverSites['cfg.NameServer']!), {'x'});
-  });
 }

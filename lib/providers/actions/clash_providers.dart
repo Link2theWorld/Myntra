@@ -7,68 +7,29 @@ class ClashProvidersAction extends _$ClashProvidersAction {
 
   CoreController get _core => ref.read(coreHandlerProvider);
 
-  Future<ClashProvider> putProvider(
-    ClashProvider provider, {
-    ClashProvider? previous,
-    List<int>? content,
-    bool refresh = false,
-  }) async {
-    final before = await _stored(provider.id);
-    final download =
-        provider.isRemote &&
-        (refresh || provider.fileName != previous?.fileName);
-    final compiled = switch (content) {
-      final content? => await _compileContent(provider, content),
-      null when download => await _compile(provider, download: true),
-      null => provider,
-    };
-    final latest = before == null ? null : await _stored(provider.id);
-    if (before != null &&
-        (latest == null || latest.fileName != before.fileName)) {
-      if (latest?.fileName != compiled.fileName) {
-        // Awaited, so the stale download is gone once the caller has a result.
-        await _clearCache(compiled);
-      }
-      return latest ?? compiled;
+  /// Downloads [provider] again and has the current profile read it. A
+  /// restore may have replaced the set meanwhile, whose file is then no one's.
+  Future<void> refresh(ClashProvider provider) async {
+    final info = await _compile(provider, download: true);
+    final stored = (await database.clashProvidersDao.query().get())
+        .where((item) => item.fileName == provider.fileName)
+        .firstOrNull;
+    if (stored == null) {
+      await _clearCache(provider);
+      return;
     }
-    final next = switch ((before, latest)) {
-      (final before?, final latest?) => latest.copyWith(
-        label: compiled.label == before.label ? latest.label : compiled.label,
-        url: compiled.url,
-        behavior: compiled.behavior,
-        format: compiled.format,
-      ),
-      _ => compiled,
-    };
-    ref.read(clashProvidersProvider.notifier).put(next);
-    if (previous != null && previous.fileName != next.fileName) {
-      unawaited(_clearCache(previous));
+    final next = stored.withInfo(info);
+    if (next == stored) {
+      await _reload(stored.label);
+      return;
     }
-    final reread = content != null || download;
-    if (reread && next == before) {
-      unawaited(_reloadIfReferenced(next));
-    } else {
-      unawaited(
-        applyIfReferenced(ProviderKind.rule, {
-          next.label,
-          ?previous?.label,
-        }, force: reread),
-      );
-    }
-    return next;
+    await database.clashProviders.put(next.toCompanion());
+    await applyIfReferenced(ProviderKind.rule, {next.label}, force: true);
   }
 
-  /// Downloads outlast edits, so a result lands on the set as it is by then.
-  Future<ClashProvider?> _stored(int id) async {
-    final rows =
-        ref.read(clashProvidersProvider).value ??
-        await database.clashProvidersDao.query().get();
-    return rows.where((item) => item.id == id).firstOrNull;
-  }
-
-  Future<ClashProvider> _compile(
+  Future<RuleSetInfo> _compile(
     ClashProvider provider, {
-    bool download = false,
+    required bool download,
   }) async {
     // Made here, or a Core running as root would create it as its own.
     await File(await provider.path).parent.create(recursive: true);
@@ -76,33 +37,10 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       provider.fileName,
       url: download ? provider.url : '',
     );
-    final next = provider.withInfo(info);
-    if (!next.isCompiled) {
-      await File(await next.compiledPath).safeDelete();
+    if (!provider.withInfo(info).isCompiled) {
+      await File(await provider.compiledPath).safeDelete();
     }
-    return next;
-  }
-
-  Future<ClashProvider> _compileContent(
-    ClashProvider provider,
-    List<int> content,
-  ) async {
-    final stagedName = '${provider.fileName}.new';
-    final staged = await appPath.getProviderCachePath(stagedName);
-    try {
-      await File(staged).safeWriteAsBytes(content);
-      final next = provider.withInfo(await _core.compileRuleSet(stagedName));
-      if (next.isCompiled) {
-        await File('$staged.mrs').rename(await next.compiledPath);
-      } else {
-        await File(await next.compiledPath).safeDelete();
-      }
-      await File(staged).rename(await next.path);
-      return next;
-    } finally {
-      await File(staged).safeDelete();
-      await File('$staged.mrs').safeDelete();
-    }
+    return info;
   }
 
   /// Backups leave remote sets out and older sets have no mrs yet.
@@ -111,10 +49,12 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       return provider;
     }
     try {
-      final next = await _compile(
-        provider,
-        download:
-            provider.isRemote && !await File(await provider.path).exists(),
+      final next = provider.withInfo(
+        await _compile(
+          provider,
+          download:
+              provider.isRemote && !await File(await provider.path).exists(),
+        ),
       );
       if (next != provider) {
         await database.clashProviders.put(next.toCompanion());
@@ -127,15 +67,6 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       );
       return provider;
     }
-  }
-
-  void delProvider(ClashProvider provider) {
-    ref.read(clashProvidersProvider.notifier).del(provider.id);
-    unawaited(_clearCache(provider));
-  }
-
-  Future<List<Profile>> profilesUsing(ClashProvider provider) {
-    return profilesReferencing(ProviderKind.rule, provider.label);
   }
 
   Future<List<Profile>> profilesReferencing(
@@ -163,25 +94,19 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     await File(await provider.compiledPath).safeDelete();
   }
 
-  Future<bool> _isReferenced(
-    int profileId,
-    ProviderKind kind,
-    Set<String> labels,
-  ) async {
+  Future<bool> _currentUses(ProviderKind kind, Set<String> labels) async {
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null || profile.type != ProfileType.custom) {
+      return false;
+    }
     return switch (kind) {
       ProviderKind.proxy =>
-        (await database.proxyGroupsDao.query(profileId).get()).any(
+        (await database.proxyGroupsDao.query(profile.id).get()).any(
           (group) => group.use?.any(labels.contains) ?? false,
         ),
       ProviderKind.rule =>
-        (ref
-                    .read(profilesProvider)
-                    .getProfile(profileId)
-                    ?.overrides
-                    .ruleSets
-                    .any(labels.contains) ??
-                false) ||
-            (await database.rulesDao.queryProfileRules(profileId).get()).any(
+        profile.overrides.ruleSets.any(labels.contains) ||
+            (await database.rulesDao.queryProfileRules(profile.id).get()).any(
               (rule) => rule.ruleSets.any(labels.contains),
             ),
     };
@@ -193,21 +118,8 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     ProviderKind kind,
     Set<String> labels, {
     bool force = false,
-  }) => _applyIf(
-    (profileId) => _isReferenced(profileId, kind, labels),
-    force: force,
-  );
-
-  Future<void> applyIfProxiesNamed(Set<String> names) => _applyIf(
-    (profileId) async => (await database.proxyGroupsDao.query(profileId).get())
-        .any((group) => group.proxies?.any(names.contains) ?? false),
-  );
-
-  Future<void> _applyIf(
-    Future<bool> Function(int profileId) isReferenced, {
-    bool force = false,
   }) async {
-    if (!await _currentUses(isReferenced)) {
+    if (!await _currentUses(kind, labels)) {
       return;
     }
     ref
@@ -216,33 +128,21 @@ class ClashProvidersAction extends _$ClashProvidersAction {
   }
 
   /// A reapply would close every connection and reset the route.
-  Future<void> _reloadIfReferenced(ClashProvider provider) async {
-    if (!await _currentUses(
-      (profileId) =>
-          _isReferenced(profileId, ProviderKind.rule, {provider.label}),
-    )) {
+  Future<void> _reload(String label) async {
+    if (!await _currentUses(ProviderKind.rule, {label})) {
       return;
     }
     try {
-      await _core.updateExternalProvider(provider.label);
+      await _core.updateExternalProvider(label);
       return;
     } catch (error) {
       commonPrint.log(
-        'reload ${provider.label} failed: $error',
+        'reload $label failed: $error',
         logLevel: coreFailureLogLevel(error),
       );
     }
     ref
         .read(setupActionProvider.notifier)
         .applyProfileDebounce(silence: true, force: true);
-  }
-
-  Future<bool> _currentUses(
-    Future<bool> Function(int profileId) isReferenced,
-  ) async {
-    final profile = ref.read(currentProfileProvider);
-    return profile != null &&
-        profile.type == ProfileType.custom &&
-        await isReferenced(profile.id);
   }
 }

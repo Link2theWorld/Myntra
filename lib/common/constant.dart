@@ -229,8 +229,6 @@ const customProxiesEquality = ListEquality<CustomProxy>();
 const clashProviderListEquality = ListEquality<ClashProvider>();
 const iconSetListEquality = ListEquality<IconSet>();
 const hotKeyActionListEquality = ListEquality<HotKeyAction>();
-const stringAndStringMapEntryListEquality =
-    ListEquality<MapEntry<String, String>>();
 const keyboardModifierListEquality = SetEquality<KeyboardModifier>();
 
 const toolsStoreKey = PageStorageKey<String>('tools');

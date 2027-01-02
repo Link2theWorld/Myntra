@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_links.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -307,5 +309,49 @@ void main() {
       expect(container.read(profilesProvider), isEmpty);
       verifyNever(() => core.validateConfig(any()));
     });
+  });
+
+  test('a delete names the manual profiles that take servers from the '
+      'subscription', () async {
+    final testDatabase = db.Database(NativeDatabase.memory());
+    db.database = testDatabase;
+    addTearDown(testDatabase.close);
+    const subscription = Profile(
+      id: 5,
+      label: 'Airport',
+      url: 'https://example.com/sub',
+      type: ProfileType.url,
+      autoUpdateDuration: Duration.zero,
+    );
+    final manuals = [
+      for (final (id, label) in const [(1, 'Uses it'), (2, 'Does not')])
+        Profile(
+          id: id,
+          label: label,
+          type: ProfileType.custom,
+          autoUpdateDuration: Duration.zero,
+        ),
+    ];
+    final profiles = [subscription, ...manuals];
+    (container.read(profilesProvider.notifier) as TestProfiles).replace(
+      profiles,
+    );
+    for (final profile in profiles) {
+      await testDatabase.profiles.put(profile.toCompanion());
+    }
+    await testDatabase.proxyGroups.put(
+      const ProxyGroup(
+        id: 7,
+        name: 'Exit',
+        type: GroupType.Selector,
+        use: ['Airport'],
+      ).toCompanion(1),
+    );
+
+    final users = await container
+        .read(profilesActionProvider.notifier)
+        .providerUsers(subscription);
+
+    expect([for (final profile in users) profile.label], ['Uses it']);
   });
 }

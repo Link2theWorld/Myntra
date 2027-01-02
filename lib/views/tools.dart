@@ -14,7 +14,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'config/advanced.dart';
 import 'developer.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
@@ -67,7 +66,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         const _GeneralItem(),
         const _SiteRulesItem(),
-        const _AdvancedConfigItem(),
         const _BackupItem(),
         const _DisclaimerItem(),
         const _HomeTipsItem(),
@@ -223,19 +221,6 @@ class _SiteRulesItem extends StatelessWidget {
       title: Text(context.appLocalizations.siteRules),
       subtitle: Text(context.appLocalizations.siteRulesDesc),
       widget: const SiteRulesView(),
-    );
-  }
-}
-
-class _AdvancedConfigItem extends StatelessWidget {
-  const _AdvancedConfigItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.wrench),
-      title: Text(context.appLocalizations.advancedConfig),
-      widget: const AdvancedConfigView(),
     );
   }
 }

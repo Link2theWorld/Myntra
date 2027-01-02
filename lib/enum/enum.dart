@@ -1,6 +1,5 @@
 // ignore_for_file: constant_identifier_names
 
-import 'package:fl_clash/common/context.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/services.dart';
@@ -50,10 +49,6 @@ enum GroupType {
       String() => throw UnimplementedError(),
     };
   }
-
-  /// The core refuses a relay group, so it stays parseable but unofferable.
-  static List<GroupType> get selectableValues =>
-      values.where((item) => item != Relay).toList();
 }
 
 enum LoadBalanceStrategy {
@@ -592,170 +587,96 @@ extension RuleActionExt on RuleAction {
     RuleAction.PROCESS_NAME_REGEX,
     RuleAction.PROCESS_PATH_REGEX,
   ].contains(this);
-
-  String getDesc(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return switch (this) {
-      RuleAction.DOMAIN => appLocalizations.ruleActionDomainDesc,
-      RuleAction.DOMAIN_SUFFIX => appLocalizations.ruleActionDomainSuffixDesc,
-      RuleAction.DOMAIN_KEYWORD => appLocalizations.ruleActionDomainKeywordDesc,
-      RuleAction.DOMAIN_REGEX => appLocalizations.ruleActionDomainRegexDesc,
-      RuleAction.DOMAIN_WILDCARD =>
-        appLocalizations.ruleActionDomainWildcardDesc,
-      RuleAction.GEOSITE => appLocalizations.ruleActionGeositeDesc,
-      RuleAction.IP_CIDR => appLocalizations.ruleActionIpCidrDesc,
-      RuleAction.IP_CIDR6 => appLocalizations.ruleActionIpCidr6Desc,
-      RuleAction.IP_SUFFIX => appLocalizations.ruleActionIpSuffixDesc,
-      RuleAction.IP_ASN => appLocalizations.ruleActionIpAsnDesc,
-      RuleAction.GEOIP => appLocalizations.ruleActionGeoipDesc,
-      RuleAction.SRC_GEOIP => appLocalizations.ruleActionSrcGeoipDesc,
-      RuleAction.SRC_IP_ASN => appLocalizations.ruleActionSrcIpAsnDesc,
-      RuleAction.SRC_IP_CIDR => appLocalizations.ruleActionSrcIpCidrDesc,
-      RuleAction.SRC_IP_SUFFIX => appLocalizations.ruleActionSrcIpSuffixDesc,
-      RuleAction.DST_PORT => appLocalizations.ruleActionDstPortDesc,
-      RuleAction.SRC_PORT => appLocalizations.ruleActionSrcPortDesc,
-      RuleAction.IN_PORT => appLocalizations.ruleActionInPortDesc,
-      RuleAction.IN_TYPE => appLocalizations.ruleActionInTypeDesc,
-      RuleAction.IN_USER => appLocalizations.ruleActionInUserDesc,
-      RuleAction.IN_NAME => appLocalizations.ruleActionInNameDesc,
-      RuleAction.REMATCH_NAME => appLocalizations.ruleActionRematchNameDesc,
-      RuleAction.PROCESS_PATH => appLocalizations.ruleActionProcessPathDesc,
-      RuleAction.PROCESS_PATH_REGEX =>
-        appLocalizations.ruleActionProcessPathRegexDesc,
-      RuleAction.PROCESS_PATH_WILDCARD =>
-        appLocalizations.ruleActionProcessPathWildcardDesc,
-      RuleAction.PROCESS_NAME => appLocalizations.ruleActionProcessNameDesc,
-      RuleAction.PROCESS_NAME_REGEX =>
-        appLocalizations.ruleActionProcessNameRegexDesc,
-      RuleAction.PROCESS_NAME_WILDCARD =>
-        appLocalizations.ruleActionProcessNameWildcardDesc,
-      RuleAction.UID => appLocalizations.ruleActionUidDesc,
-      RuleAction.NETWORK => appLocalizations.ruleActionNetworkDesc,
-      RuleAction.DSCP => appLocalizations.ruleActionDscpDesc,
-      RuleAction.RULE_SET => appLocalizations.ruleActionRuleSetDesc,
-      RuleAction.AND => appLocalizations.ruleActionAndDesc,
-      RuleAction.OR => appLocalizations.ruleActionOrDesc,
-      RuleAction.NOT => appLocalizations.ruleActionNotDesc,
-      RuleAction.SUB_RULE => appLocalizations.ruleActionSubRuleDesc,
-      RuleAction.MATCH => appLocalizations.ruleActionMatchDesc,
-    };
-  }
 }
 
-enum ProxyFieldKind { text, secret, number, toggle, choice, list, map }
-
-/// A key of a proxy definition the form edits, at [path] since the core reads
-/// transport, TLS and plugin settings from maps of their own.
+/// The options a server filled in by hand may list without a value, by the
+/// names they are stored under.
 enum ProxyField {
-  username(['username']),
-  password(['password'], ProxyFieldKind.secret),
-  uuid(['uuid']),
-  psk(['psk'], ProxyFieldKind.secret),
-  key(['key'], ProxyFieldKind.secret),
-  privateKey(['private-key'], ProxyFieldKind.secret),
-  publicKey(['public-key']),
-  privateKeyPassphrase(['private-key-passphrase'], ProxyFieldKind.secret),
-  preSharedKey(['pre-shared-key'], ProxyFieldKind.secret),
-  authStr(['auth-str'], ProxyFieldKind.secret),
-  cipher(['cipher'], ProxyFieldKind.choice),
-  alterId(['alterId'], ProxyFieldKind.number),
-  protocol(['protocol'], ProxyFieldKind.choice),
-  obfs(['obfs'], ProxyFieldKind.choice),
-  transport(['transport'], ProxyFieldKind.choice),
-  up(['up']),
-  down(['down']),
-  network(['network'], ProxyFieldKind.choice),
-  flow(['flow'], ProxyFieldKind.choice),
-  wsPath(['ws-opts', 'path']),
-  wsHost(['ws-opts', 'headers', 'Host']),
-  wsHeaders(['ws-opts', 'headers'], ProxyFieldKind.map),
-  wsMaxEarlyData(['ws-opts', 'max-early-data'], ProxyFieldKind.number),
-  wsEarlyDataHeaderName(['ws-opts', 'early-data-header-name']),
-  wsHttpUpgrade(['ws-opts', 'v2ray-http-upgrade'], ProxyFieldKind.toggle),
-  wsHttpUpgradeFastOpen([
-    'ws-opts',
-    'v2ray-http-upgrade-fast-open',
-  ], ProxyFieldKind.toggle),
-  httpMethod(['http-opts', 'method']),
-  httpPath(['http-opts', 'path'], ProxyFieldKind.list),
-  httpHost(['http-opts', 'headers', 'Host'], ProxyFieldKind.list),
-  httpHeaders(['http-opts', 'headers'], ProxyFieldKind.map),
-  h2Host(['h2-opts', 'host'], ProxyFieldKind.list),
-  h2Path(['h2-opts', 'path']),
-  grpcServiceName(['grpc-opts', 'grpc-service-name']),
-  xhttpPath(['xhttp-opts', 'path']),
-  xhttpHost(['xhttp-opts', 'host']),
-  mkcpSeed(['mkcp-opts', 'seed'], ProxyFieldKind.secret),
-  mkcpHeader(['mkcp-opts', 'header'], ProxyFieldKind.choice),
-  mekyaUrl(['mekya-opts', 'url']),
-  headers(['headers'], ProxyFieldKind.map),
-  tls(['tls'], ProxyFieldKind.toggle),
-  sni(['sni']),
-  servername(['servername']),
-  alpn(['alpn'], ProxyFieldKind.list),
-  skipCertVerify(['skip-cert-verify'], ProxyFieldKind.toggle),
-  clientFingerprint(['client-fingerprint'], ProxyFieldKind.choice),
-  realityPublicKey(['reality-opts', 'public-key']),
-  realityShortId(['reality-opts', 'short-id']),
-  plugin(['plugin'], ProxyFieldKind.choice),
-  pluginMode(['plugin-opts', 'mode']),
-  pluginHost(['plugin-opts', 'host']),
-  pluginPath(['plugin-opts', 'path']),
-  pluginUsername(['plugin-opts', 'username']),
-  pluginPassword(['plugin-opts', 'password'], ProxyFieldKind.secret),
-  pluginVersion(['plugin-opts', 'version'], ProxyFieldKind.number),
-  pluginVersionHint(['plugin-opts', 'version-hint'], ProxyFieldKind.choice),
-  pluginRestlsScript(['plugin-opts', 'restls-script']),
-  pluginKey(['plugin-opts', 'key'], ProxyFieldKind.secret),
-  pluginCrypt(['plugin-opts', 'crypt'], ProxyFieldKind.choice),
-  pluginTls(['plugin-opts', 'tls'], ProxyFieldKind.toggle),
-  pluginMux(['plugin-opts', 'mux'], ProxyFieldKind.toggle),
-  pluginSkipCertVerify([
-    'plugin-opts',
-    'skip-cert-verify',
-  ], ProxyFieldKind.toggle),
-  udpOverTcp(['udp-over-tcp'], ProxyFieldKind.toggle),
-  protocolParam(['protocol-param']),
-  obfsParam(['obfs-param']),
-  obfsPassword(['obfs-password'], ProxyFieldKind.secret),
-  obfsSecret(['obfs'], ProxyFieldKind.secret),
-  obfsMode(['obfs-opts', 'mode'], ProxyFieldKind.choice),
-  obfsHost(['obfs-opts', 'host']),
-  version(['version'], ProxyFieldKind.number),
-  ports(['ports']),
-  hopInterval(['hop-interval']),
-  congestionController(['congestion-controller'], ProxyFieldKind.choice),
-  udpRelayMode(['udp-relay-mode'], ProxyFieldKind.choice),
-  reduceRtt(['reduce-rtt'], ProxyFieldKind.toggle),
-  ip(['ip']),
-  ipv6(['ipv6']),
-  allowedIps(['allowed-ips'], ProxyFieldKind.list),
-  dns(['dns'], ProxyFieldKind.list),
-  remoteDnsResolve(['remote-dns-resolve'], ProxyFieldKind.toggle),
-  mtu(['mtu'], ProxyFieldKind.number),
-  tfo(['tfo'], ProxyFieldKind.toggle),
-  mptcp(['mptcp'], ProxyFieldKind.toggle),
-  interfaceName(['interface-name']),
-  routingMark(['routing-mark'], ProxyFieldKind.number),
-  ipVersion(['ip-version'], ProxyFieldKind.choice);
-
-  final List<String> path;
-  final ProxyFieldKind kind;
-
-  const ProxyField(this.path, [this.kind = ProxyFieldKind.text]);
-}
-
-enum RulePayloadError { network, numberRange, dscpRange }
-
-extension RulePayloadErrorExt on RulePayloadError {
-  String getMessage(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return switch (this) {
-      RulePayloadError.network => appLocalizations.invalidNetworkContent,
-      RulePayloadError.numberRange => appLocalizations.invalidRangeContent,
-      RulePayloadError.dscpRange => appLocalizations.invalidDscpContent,
-    };
-  }
+  username,
+  password,
+  uuid,
+  psk,
+  key,
+  privateKey,
+  publicKey,
+  privateKeyPassphrase,
+  preSharedKey,
+  authStr,
+  cipher,
+  alterId,
+  protocol,
+  obfs,
+  transport,
+  up,
+  down,
+  network,
+  flow,
+  wsPath,
+  wsHost,
+  wsHeaders,
+  wsMaxEarlyData,
+  wsEarlyDataHeaderName,
+  wsHttpUpgrade,
+  wsHttpUpgradeFastOpen,
+  httpMethod,
+  httpPath,
+  httpHost,
+  httpHeaders,
+  h2Host,
+  h2Path,
+  grpcServiceName,
+  xhttpPath,
+  xhttpHost,
+  mkcpSeed,
+  mkcpHeader,
+  mekyaUrl,
+  headers,
+  tls,
+  sni,
+  servername,
+  alpn,
+  skipCertVerify,
+  clientFingerprint,
+  realityPublicKey,
+  realityShortId,
+  plugin,
+  pluginMode,
+  pluginHost,
+  pluginPath,
+  pluginUsername,
+  pluginPassword,
+  pluginVersion,
+  pluginVersionHint,
+  pluginRestlsScript,
+  pluginKey,
+  pluginCrypt,
+  pluginTls,
+  pluginMux,
+  pluginSkipCertVerify,
+  udpOverTcp,
+  protocolParam,
+  obfsParam,
+  obfsPassword,
+  obfsSecret,
+  obfsMode,
+  obfsHost,
+  version,
+  ports,
+  hopInterval,
+  congestionController,
+  udpRelayMode,
+  reduceRtt,
+  ip,
+  ipv6,
+  allowedIps,
+  dns,
+  remoteDnsResolve,
+  mtu,
+  tfo,
+  mptcp,
+  interfaceName,
+  routingMark,
+  ipVersion,
 }
 
 enum RuleTarget {

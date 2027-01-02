@@ -58,7 +58,6 @@ part 'actions/theme.dart';
 part 'actions/proxies.dart';
 part 'actions/profiles.dart';
 part 'actions/clash_providers.dart';
-part 'actions/icon_sets.dart';
 part 'actions/site_rules.dart';
 part 'actions/resources.dart';
 part 'actions/updating.dart';

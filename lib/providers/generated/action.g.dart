@@ -602,7 +602,7 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'd8c78802110c47c58167d30a9966df3df06505f8';
+String _$profilesActionHash() => r'98703612d898620e6932c6b4de8617a30ca81990';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
   void build();
@@ -655,61 +655,9 @@ final class ClashProvidersActionProvider
 }
 
 String _$clashProvidersActionHash() =>
-    r'4c2db1b4396700c664adda8f549bd56e16212121';
+    r'9e0c78b1822dff3104a846d84c98276ba78756dd';
 
 abstract class _$ClashProvidersAction extends $Notifier<void> {
-  void build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(IconSetsAction)
-final iconSetsActionProvider = IconSetsActionProvider._();
-
-final class IconSetsActionProvider
-    extends $NotifierProvider<IconSetsAction, void> {
-  IconSetsActionProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'iconSetsActionProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$iconSetsActionHash();
-
-  @$internal
-  @override
-  IconSetsAction create() => IconSetsAction();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-}
-
-String _$iconSetsActionHash() => r'2568fa51c9ac71e3f0b5c990db458ddc7337ee88';
-
-abstract class _$IconSetsAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override
@@ -821,7 +769,7 @@ final class ResourcesActionProvider
   }
 }
 
-String _$resourcesActionHash() => r'64fe82c9de4c73d5d01d50a51227570633970c87';
+String _$resourcesActionHash() => r'0c24272b947cc48a56ce912154d0452d567a5696';
 
 abstract class _$ResourcesAction extends $Notifier<void> {
   void build();

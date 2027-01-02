@@ -162,7 +162,7 @@ void main() {
     expect(find.text(l10n.addServerPaste), findsOneWidget);
     await openMore(tester);
     expect(find.text(l10n.addServerFile), findsOneWidget);
-    expect(find.text(l10n.addServerManual), findsOneWidget);
+    expect(find.text(l10n.addServerManual), findsNothing);
   });
 
   testWidgets('the link entry opens the add-server sheet', (tester) async {

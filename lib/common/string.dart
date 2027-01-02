@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 
 import 'dart:math';
 
@@ -63,31 +61,6 @@ extension StringExtension on String {
     );
   }
 
-  Uint8List? get getBase64 {
-    final regExp = RegExp(r'base64,(.*)');
-    final match = regExp.firstMatch(this);
-    final realValue = match?.group(1) ?? '';
-    if (realValue.isEmpty) {
-      return null;
-    }
-    try {
-      return base64.decode(realValue);
-    } catch (e) {
-      commonPrint.log(
-        'invalid base64 data ${e.toString()}',
-        logLevel: LogLevel.debug,
-      );
-      return null;
-    }
-  }
-
-  bool get isSvg {
-    if (startsWith('data:')) {
-      return startsWith('data:image/svg+xml');
-    }
-    return (Uri.tryParse(this)?.path ?? this).toLowerCase().endsWith('.svg');
-  }
-
   String toMd5() {
     final bytes = utf8.encode(this);
     return md5.convert(bytes).toString();
@@ -105,23 +78,6 @@ extension StringExtension on String {
     if (maxLength <= 0) return '';
     final splitsPair = (codeUnitAt(maxLength - 1) & 0xfc00) == 0xd800;
     return substring(0, splitsPair ? maxLength - 1 : maxLength);
-  }
-
-  String get fileStem {
-    final dot = lastIndexOf('.');
-    return dot > 0 ? substring(0, dot) : this;
-  }
-
-  String get urlFileName {
-    try {
-      final segments = Uri.tryParse(this)?.pathSegments ?? const [];
-      return segments.lastWhere(
-        (segment) => segment.isNotEmpty,
-        orElse: () => '',
-      );
-    } on FormatException {
-      return '';
-    }
   }
 }
 

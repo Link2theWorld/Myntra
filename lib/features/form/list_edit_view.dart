@@ -10,268 +10,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'list_editor_page.dart';
 import 'quick_edit.dart';
-
-/// Public for `MapEditView`, whose entries are entered in a form.
-abstract class EditViewState<W extends ConsumerStatefulWidget, T>
-    extends ConsumerState<W> {
-  List<T> _entries = [];
-  late final List<T> _initialEntries;
-  final _selectionKey = uniqueId;
-
-  String get title;
-
-  String? get description;
-
-  List<T> get initialEntries;
-
-  String idOf(T entry);
-
-  Widget buildTitle(T entry);
-
-  Widget? buildSubtitle(T entry);
-
-  bool sameEntries(List<T> a, List<T> b);
-
-  Object popResult(List<T> entries);
-
-  @protected
-  List<T> get entries => _entries;
-
-  /// Adds when [entry] is null and edits it otherwise.
-  Future<T?> showEntryEditor(T? entry);
-
-  Future<void> showQuickEdit(List<T> entries, ValueChanged<List<T>> onChanged);
-
-  @override
-  void initState() {
-    super.initState();
-    _entries = List<T>.from(initialEntries);
-    _initialEntries = List<T>.from(_entries);
-  }
-
-  void _handleReorder(int oldIndex, int newIndex) {
-    _entries = _entries.copyAndReorder(oldIndex, newIndex);
-    setState(() {});
-  }
-
-  void _handleSelected(T entry) {
-    ref.read(itemsProvider(_selectionKey).notifier).update((state) {
-      final newState = Set<String>.from(state)..addOrRemove(idOf(entry));
-      return newState;
-    });
-  }
-
-  void _handleSelectAll() {
-    final ids = _entries.map(idOf).toSet();
-    ref.read(itemsProvider(_selectionKey).notifier).update((selected) {
-      return selected.containsAll(ids) ? {} : ids;
-    });
-  }
-
-  Future<void> _handleAdd() async {
-    final added = await showEntryEditor(null);
-    if (!mounted || added == null) return;
-    _entries = [..._entries, added];
-    setState(() {});
-  }
-
-  Future<void> _handleQuickEdit() {
-    return showQuickEdit(_entries, (entries) {
-      if (!mounted) return;
-      _entries = entries;
-      setState(() {});
-    });
-  }
-
-  Future<void> _handleEdit(T entry) async {
-    final next = await showEntryEditor(entry);
-    if (!mounted || next == null) return;
-    final id = idOf(entry);
-    _entries = [
-      for (final current in _entries)
-        if (idOf(current) == id) next else current,
-    ];
-    setState(() {});
-  }
-
-  Future<void> _handleDelete() async {
-    final res = await dialogs.showMessage(
-      message: TextSpan(text: context.appLocalizations.deleteMultipTip(title)),
-      destructive: true,
-      confirmText: context.appLocalizations.delete,
-    );
-    if (res != true || !mounted) {
-      return;
-    }
-    final selected = ref.read(itemsProvider(_selectionKey));
-    _entries = _entries
-        .where((entry) => !selected.contains(idOf(entry)))
-        .toList();
-    ref.read(itemsProvider(_selectionKey).notifier).value = {};
-    setState(() {});
-  }
-
-  void _handleSave() {
-    Navigator.of(context).pop(popResult(_entries));
-  }
-
-  Future<void> _handleBack() async {
-    final res = await dialogs.showSaveChanges();
-    if (res == null || !mounted) {
-      return;
-    }
-    if (res) {
-      _handleSave();
-    } else {
-      Navigator.of(context).pop();
-    }
-  }
-
-  Future<void> _handleReset() async {
-    final res = await dialogs.showMessage(
-      message: TextSpan(text: context.appLocalizations.resetPageChangesTip),
-      destructive: true,
-      confirmText: context.appLocalizations.reset,
-    );
-    if (!mounted || res != true) {
-      return;
-    }
-    _entries = _initialEntries;
-    setState(() {});
-  }
-
-  Widget _buildEntry({
-    required T entry,
-    required int index,
-    required int length,
-    required bool isSelected,
-    required bool isEditing,
-  }) {
-    final position = ItemPosition.get(index, length);
-    return ReorderDragStartListener(
-      key: ValueKey(idOf(entry)),
-      index: index,
-      child: ItemPositionProvider(
-        position: position,
-        child: SelectedDecorationListItem(
-          title: buildTitle(entry),
-          subtitle: buildSubtitle(entry),
-          isSelected: isSelected,
-          isEditing: isEditing,
-          onSelected: () {
-            _handleSelected(entry);
-          },
-          onPressed: () {
-            _handleEdit(entry);
-          },
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final selected = ref.watch(itemsProvider(_selectionKey));
-    final isEditing = selected.isNotEmpty;
-    final hasChanges = !sameEntries(_entries, _initialEntries);
-    return PopGuard(
-      onPop: isEditing
-          ? (_) {
-              ref.read(itemsProvider(_selectionKey).notifier).value = {};
-              return false;
-            }
-          : hasChanges
-          ? (_) {
-              _handleBack();
-              return false;
-            }
-          : null,
-      child: Scaffold(
-        title: title,
-        confirmationAction: !isEditing && hasChanges
-            ? IconButtonData(
-                glyph: AppGlyphs.check,
-                onPressed: _handleSave,
-                tooltip: appLocalizations.save,
-              )
-            : null,
-        selectionActions: [
-          if (isEditing) ...[
-            IconButtonData(
-              glyph: AppGlyphs.delete,
-              tooltip: appLocalizations.delete,
-              onPressed: _handleDelete,
-            ),
-            IconButtonData(
-              glyph: AppGlyphs.selectAll,
-              tooltip: appLocalizations.selectAll,
-              onPressed: _handleSelectAll,
-            ),
-          ],
-        ],
-        iconActions: [
-          if (!isEditing && hasChanges)
-            IconButtonData(
-              glyph: AppGlyphs.reset,
-              tooltip: appLocalizations.reset,
-              onPressed: _handleReset,
-            ),
-        ],
-        actions: [
-          if (!isEditing)
-            ListEditorAddAction(
-              onAdd: _handleAdd,
-              onQuickEdit: _handleQuickEdit,
-            ),
-        ],
-        body: NullStatusSwitcher(
-          isEmpty: _entries.isEmpty,
-          nullStatus: NullStatus(
-            label: appLocalizations.noData,
-            description: description,
-            illustration: NullStatusIllustration.data,
-          ),
-          child: PrismReorderableListView(
-            padding: context.listInsets.page(
-              top: context.contentTopPadding,
-              bottom: 16 + context.bottomInset,
-            ),
-            itemCount: _entries.length,
-            footer: description,
-            itemBuilder: (context, index) {
-              final entry = _entries[index];
-              return _buildEntry(
-                entry: entry,
-                index: index,
-                length: _entries.length,
-                isSelected: selected.contains(idOf(entry)),
-                isEditing: isEditing,
-              );
-            },
-            proxyDecorator: (child, index, animation) {
-              final entry = _entries[index];
-              return commonProxyDecorator(
-                _buildEntry(
-                  entry: entry,
-                  index: index,
-                  length: _entries.length,
-                  isSelected: selected.contains(idOf(entry)),
-                  isEditing: isEditing,
-                ),
-                index,
-                animation,
-              );
-            },
-            onReorderItem: _handleReorder,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class ConfigListEditItem extends ConsumerWidget {
   const ConfigListEditItem({
@@ -379,39 +118,106 @@ class ListEditView extends ConsumerStatefulWidget {
   ConsumerState<ListEditView> createState() => _ListEditViewState();
 }
 
-class _ListEditViewState extends EditViewState<ListEditView, String> {
-  @override
-  String get title => widget.title;
+class _ListEditViewState extends ConsumerState<ListEditView> {
+  late final _initialEntries = List.of(widget.items);
+  late List<String> _entries = _initialEntries;
+  final _selectionKey = uniqueId;
 
-  @override
-  String? get description => widget.description;
-
-  @override
-  List<String> get initialEntries => widget.items;
-
-  @override
-  String idOf(String entry) => entry;
-
-  @override
-  Widget buildTitle(String entry) => widget.titleBuilder(entry);
-
-  @override
-  Widget? buildSubtitle(String entry) {
-    if (widget.itemValidator?.call(entry) case final error?) {
-      return Text(error, style: TextStyle(color: context.colorScheme.error));
-    }
-    return widget.subtitleBuilder?.call(entry);
+  void _handleReorder(int oldIndex, int newIndex) {
+    _entries = _entries.copyAndReorder(oldIndex, newIndex);
+    setState(() {});
   }
 
-  @override
-  bool sameEntries(List<String> a, List<String> b) =>
-      stringListEquality.equals(a, b);
+  void _handleSelected(String entry) {
+    ref.read(itemsProvider(_selectionKey).notifier).update((state) {
+      final newState = Set<String>.from(state)..addOrRemove(entry);
+      return newState;
+    });
+  }
 
-  @override
-  Object popResult(List<String> entries) => entries;
+  void _handleSelectAll() {
+    final ids = _entries.toSet();
+    ref.read(itemsProvider(_selectionKey).notifier).update((selected) {
+      return selected.containsAll(ids) ? {} : ids;
+    });
+  }
 
-  @override
-  Future<String?> showEntryEditor(String? entry) async {
+  Future<void> _handleAdd() async {
+    final added = await _showEntryEditor(null);
+    if (!mounted || added == null) return;
+    _entries = [..._entries, added];
+    setState(() {});
+  }
+
+  Future<void> _handleQuickEdit() {
+    final entries = _entries;
+    return showListQuickEdit(
+      context,
+      title: widget.title,
+      items: entries,
+      itemMaxLength: widget.itemMaxLength,
+      itemValidator: widget.itemValidator,
+      onChanged: (next) => _confirmQuickEdit(entries, next),
+    );
+  }
+
+  Future<void> _handleEdit(String entry) async {
+    final next = await _showEntryEditor(entry);
+    if (!mounted || next == null) return;
+    _entries = [
+      for (final current in _entries)
+        if (current == entry) next else current,
+    ];
+    setState(() {});
+  }
+
+  Future<void> _handleDelete() async {
+    final res = await dialogs.showMessage(
+      message: TextSpan(
+        text: context.appLocalizations.deleteMultipTip(widget.title),
+      ),
+      destructive: true,
+      confirmText: context.appLocalizations.delete,
+    );
+    if (res != true || !mounted) {
+      return;
+    }
+    final selected = ref.read(itemsProvider(_selectionKey));
+    _entries = _entries.where((entry) => !selected.contains(entry)).toList();
+    ref.read(itemsProvider(_selectionKey).notifier).value = {};
+    setState(() {});
+  }
+
+  void _handleSave() {
+    Navigator.of(context).pop(_entries);
+  }
+
+  Future<void> _handleBack() async {
+    final res = await dialogs.showSaveChanges();
+    if (res == null || !mounted) {
+      return;
+    }
+    if (res) {
+      _handleSave();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _handleReset() async {
+    final res = await dialogs.showMessage(
+      message: TextSpan(text: context.appLocalizations.resetPageChangesTip),
+      destructive: true,
+      confirmText: context.appLocalizations.reset,
+    );
+    if (!mounted || res != true) {
+      return;
+    }
+    _entries = _initialEntries;
+    setState(() {});
+  }
+
+  Future<String?> _showEntryEditor(String? entry) async {
     final next = await showListEntryDialog(
       context,
       entries: _entries,
@@ -429,7 +235,6 @@ class _ListEditViewState extends EditViewState<ListEditView, String> {
   Future<void> _confirmQuickEdit(
     List<String> before,
     List<String> after,
-    ValueChanged<List<String>> onChanged,
   ) async {
     final added = [
       for (final entry in after)
@@ -437,24 +242,145 @@ class _ListEditViewState extends EditViewState<ListEditView, String> {
     ];
     final confirm = widget.confirmAdded;
     if (added.isEmpty || confirm == null || await confirm(added)) {
-      onChanged(after);
+      if (mounted) {
+        setState(() => _entries = after);
+      }
       return;
     }
     throw const QuickEditCancelled();
   }
 
+  Widget? _buildSubtitle(String entry) {
+    if (widget.itemValidator?.call(entry) case final error?) {
+      return Text(error, style: TextStyle(color: context.colorScheme.error));
+    }
+    return widget.subtitleBuilder?.call(entry);
+  }
+
+  Widget _buildEntry({
+    required String entry,
+    required int index,
+    required int length,
+    required bool isSelected,
+    required bool isEditing,
+  }) {
+    final position = ItemPosition.get(index, length);
+    return ReorderDragStartListener(
+      key: ValueKey(entry),
+      index: index,
+      child: ItemPositionProvider(
+        position: position,
+        child: SelectedDecorationListItem(
+          title: widget.titleBuilder(entry),
+          subtitle: _buildSubtitle(entry),
+          isSelected: isSelected,
+          isEditing: isEditing,
+          onSelected: () {
+            _handleSelected(entry);
+          },
+          onPressed: () {
+            _handleEdit(entry);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
-  Future<void> showQuickEdit(
-    List<String> entries,
-    ValueChanged<List<String>> onChanged,
-  ) {
-    return showListQuickEdit(
-      context,
-      title: widget.title,
-      items: entries,
-      itemMaxLength: widget.itemMaxLength,
-      itemValidator: widget.itemValidator,
-      onChanged: (next) => _confirmQuickEdit(entries, next, onChanged),
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final selected = ref.watch(itemsProvider(_selectionKey));
+    final isEditing = selected.isNotEmpty;
+    final hasChanges = !stringListEquality.equals(_entries, _initialEntries);
+    return PopGuard(
+      onPop: isEditing
+          ? (_) {
+              ref.read(itemsProvider(_selectionKey).notifier).value = {};
+              return false;
+            }
+          : hasChanges
+          ? (_) {
+              _handleBack();
+              return false;
+            }
+          : null,
+      child: Scaffold(
+        title: widget.title,
+        confirmationAction: !isEditing && hasChanges
+            ? IconButtonData(
+                glyph: AppGlyphs.check,
+                onPressed: _handleSave,
+                tooltip: appLocalizations.save,
+              )
+            : null,
+        selectionActions: [
+          if (isEditing) ...[
+            IconButtonData(
+              glyph: AppGlyphs.delete,
+              tooltip: appLocalizations.delete,
+              onPressed: _handleDelete,
+            ),
+            IconButtonData(
+              glyph: AppGlyphs.selectAll,
+              tooltip: appLocalizations.selectAll,
+              onPressed: _handleSelectAll,
+            ),
+          ],
+        ],
+        iconActions: [
+          if (!isEditing && hasChanges)
+            IconButtonData(
+              glyph: AppGlyphs.reset,
+              tooltip: appLocalizations.reset,
+              onPressed: _handleReset,
+            ),
+        ],
+        actions: [
+          if (!isEditing)
+            _AddAction(onAdd: _handleAdd, onQuickEdit: _handleQuickEdit),
+        ],
+        body: NullStatusSwitcher(
+          isEmpty: _entries.isEmpty,
+          nullStatus: NullStatus(
+            label: appLocalizations.noData,
+            description: widget.description,
+            illustration: NullStatusIllustration.data,
+          ),
+          child: PrismReorderableListView(
+            padding: context.listInsets.page(
+              top: context.contentTopPadding,
+              bottom: 16 + context.bottomInset,
+            ),
+            itemCount: _entries.length,
+            footer: widget.description,
+            itemBuilder: (context, index) {
+              final entry = _entries[index];
+              return _buildEntry(
+                entry: entry,
+                index: index,
+                length: _entries.length,
+                isSelected: selected.contains(entry),
+                isEditing: isEditing,
+              );
+            },
+            proxyDecorator: (child, index, animation) {
+              final entry = _entries[index];
+              return commonProxyDecorator(
+                _buildEntry(
+                  entry: entry,
+                  index: index,
+                  length: _entries.length,
+                  isSelected: selected.contains(entry),
+                  isEditing: isEditing,
+                ),
+                index,
+                animation,
+              );
+            },
+            onReorderItem: _handleReorder,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -495,4 +421,39 @@ Future<String?> showListEntryDialog(
       toEntry: (value) => parseListInput(value).entries.single,
     ),
   );
+}
+
+class _AddAction extends StatelessWidget {
+  final VoidCallback onAdd;
+  final VoidCallback onQuickEdit;
+
+  const _AddAction({required this.onAdd, required this.onQuickEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return PopupAnchor(
+      targetBuilder: (open) => AppBarActionButton(
+        data: IconButtonData(
+          glyph: AppGlyphs.addCircle,
+          onPressed: open,
+          tooltip: appLocalizations.add,
+        ),
+      ),
+      popupBuilder: (_) => PopupMenu(
+        items: [
+          PopupMenuItem(
+            glyph: AppGlyphs.add,
+            label: appLocalizations.add,
+            onPressed: onAdd,
+          ),
+          PopupMenuItem(
+            glyph: AppGlyphs.compose,
+            label: appLocalizations.quickEdit,
+            onPressed: onQuickEdit,
+          ),
+        ],
+      ),
+    );
+  }
 }

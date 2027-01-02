@@ -57,7 +57,6 @@ void main() {
       expect(restored.minimizeOnExit, true);
       expect(restored.restoreStrategy, RestoreStrategy.compatible);
       expect(restored.userAgents, defaultUserAgents);
-      expect(restored.filters, defaultFilters);
     });
 
     test('consent saved before the disclaimer was versioned asks again', () {
@@ -72,7 +71,6 @@ void main() {
         autoLaunch: true,
         closeConnections: false,
         userAgents: ['CustomUA/1.0'],
-        filters: [Filter(label: 'Asia', regex: 'hk`jp')],
       );
       final restored = roundTrip(
         () => props.toJson(),
@@ -83,7 +81,17 @@ void main() {
       expect(restored.autoLaunch, true);
       expect(restored.closeConnections, false);
       expect(restored.userAgents, ['CustomUA/1.0']);
-      expect(restored.filters, [const Filter(label: 'Asia', regex: 'hk`jp')]);
+    });
+
+    test('filters saved by an older build are read past', () {
+      final restored = AppSettingProps.fromJson({
+        'locale': 'zh_CN',
+        'filters': [
+          {'label': 'Asia', 'regex': 'hk`jp'},
+        ],
+      });
+      expect(restored, const AppSettingProps(locale: 'zh_CN'));
+      expect(restored.toJson(), isNot(contains('filters')));
     });
 
     test('a legacy custom user agent joins the presets', () {
@@ -1136,43 +1144,6 @@ void main() {
       );
     });
 
-    test('reads its YAML back and keeps what the YAML does not carry', () {
-      final edited = group.withDefinitionYaml(
-        group.definitionYaml.replaceFirst('interval: 300', 'interval: 600'),
-      );
-
-      expect(edited.id, 99);
-      expect(edited.profileId, 7);
-      expect(edited.order, 'a0');
-      expect(edited.definition, {...group.definition, 'interval': 600});
-    });
-
-    test('keeps the options its YAML leaves out and drops a removed line', () {
-      final added = group.copyWith(expectedStatus: '', emptyFallback: '');
-      final yaml = added.definitionYaml;
-
-      expect(
-        added.withDefinitionYaml(
-          yaml.replaceFirst('interval: 300', 'interval: 600'),
-        ),
-        added.copyWith(interval: 600),
-      );
-      expect(
-        added.withDefinitionYaml(yaml.replaceFirst('interval: 300\n', '')),
-        added.copyWith(interval: null),
-      );
-    });
-
-    test('reads a bare number where the group holds text', () {
-      final edited = group.withDefinitionYaml(
-        'name: 2024\ntype: select\nproxies: [1, A]\nexpected-status: 200\n',
-      );
-
-      expect(edited.name, '2024');
-      expect(edited.proxies, ['1', 'A']);
-      expect(edited.expectedStatus, '200');
-    });
-
     test('emits use-position only for providers placed before a proxy', () {
       final mixed = group.copyWith(
         proxies: ['A', 'B'],
@@ -1185,69 +1156,6 @@ void main() {
         group.copyWith(usePosition: {'gone': 0}).definition,
         isNot(contains('use-position')),
       );
-    });
-
-    test('reads use-position from its YAML as the core would place it', () {
-      final edited = group.withDefinitionYaml(
-        'name: Auto\ntype: select\nproxies: [A, B]\nuse: [p1, p2, p3]\n'
-        'use-position: {p1: 1, p2: x, p3: 2, gone: 0}\n',
-      );
-      final mixed = group.copyWith(
-        proxies: ['A', 'B'],
-        use: ['p1'],
-        usePosition: {'p1': 1},
-      );
-      final stale = group.copyWith(use: ['p1'], usePosition: {'p1': 5});
-
-      expect(edited.usePosition, {'p1': 1});
-      expect(
-        mixed
-            .withDefinitionYaml(
-              'name: Auto\ntype: select\nproxies: [A, B]\nuse: [p1]\n',
-            )
-            .usePosition,
-        isNull,
-      );
-      expect(
-        stale
-            .withDefinitionYaml(
-              'name: Auto\ntype: select\nproxies: [A, B, C, D, E, F]\n'
-              'use: [p1]\n',
-            )
-            .usePosition,
-        isNull,
-      );
-    });
-
-    test('reads include-all as both include-all keys', () {
-      for (final (key, keys) in [
-        ('include-all', ['include-all-proxies', 'include-all-providers']),
-        ('include-all-proxies', ['include-all-proxies']),
-        ('include-all-providers', ['include-all-providers']),
-      ]) {
-        final edited = group.withDefinitionYaml(
-          '${group.definitionYaml}$key: true\n',
-        );
-        expect(edited.definition, {
-          ...group.definition,
-          for (final key in keys) key: true,
-        }, reason: key);
-        expect(
-          edited.withDefinitionYaml(group.definitionYaml).definition,
-          group.definition,
-          reason: key,
-        );
-      }
-    });
-
-    test('rejects YAML that is not a named and typed mapping', () {
-      for (final content in ['- Auto', 'name: Auto', 'type: select', '{']) {
-        expect(
-          () => group.withDefinitionYaml(content),
-          throwsFormatException,
-          reason: content,
-        );
-      }
     });
   });
 }

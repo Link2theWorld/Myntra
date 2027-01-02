@@ -340,17 +340,3 @@ extension ProfileReferences on Profile {
     );
   }
 }
-
-Set<String> proxyNamesInUse(
-  Set<String> names, {
-  required Iterable<ProxyGroup> groups,
-  required Iterable<String> ruleTargets,
-  required Iterable<String> dialerTargets,
-  required ProfileOverrides overrides,
-}) => names.intersection({
-  for (final group in groups) ...[...?group.proxies, ?group.defaultSelected],
-  ...ruleTargets,
-  ...dialerTargets,
-  ...overrides.dnsProxies,
-  ?overrides.ntpProxy,
-});

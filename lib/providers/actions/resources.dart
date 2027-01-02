@@ -7,52 +7,32 @@ class ResourcesAction extends _$ResourcesAction {
   @override
   void build() {}
 
-  Future<void> updateIconSet(IconSet iconSet) {
-    return _track(
-      iconSet.updatingKey,
-      () => ref.read(iconSetsActionProvider.notifier).sync(iconSet),
-    );
-  }
-
-  Future<void> updateRuleProvider(ClashProvider provider) {
-    return _track(
-      provider.updatingKey,
-      () => ref
-          .read(clashProvidersActionProvider.notifier)
-          .putProvider(provider, previous: provider, refresh: true),
-    );
-  }
-
-  Future<void> _track(String key, Future<Object?> Function() task) async {
-    final updatingKeys = ref.read(updatingKeysProvider.notifier);
-    final operation = updatingKeys.start(key);
-    try {
-      await task();
-    } finally {
-      updatingKeys.stop(key, operation);
-    }
-  }
-
   Future<void> autoUpdate() async {
     if (_autoUpdating) {
       return;
     }
     _autoUpdating = true;
     try {
-      bool isDue(DateTime? lastUpdateTime) =>
-          lastUpdateTime?.add(defaultUpdateDuration).isBeforeNow ?? true;
-      for (final iconSet in await database.iconSetsDao.query().get()) {
-        if (iconSet.isRemote && isDue(iconSet.lastUpdateTime)) {
-          await _tryUpdate(iconSet.name, () => updateIconSet(iconSet));
-        }
-      }
+      final providers = ref.read(clashProvidersActionProvider.notifier);
       for (final provider in await database.clashProvidersDao.query().get()) {
-        if (ref.read(coreStatusProvider) != CoreStatus.connected) {
-          break;
+        if (!provider.isRemote ||
+            !await _isDue(provider) ||
+            (await providers.profilesReferencing(
+              ProviderKind.rule,
+              provider.label,
+            )).isEmpty) {
+          continue;
         }
-        if (provider.isRemote &&
-            isDue((await provider.fileInfo)?.lastModified)) {
-          await _tryUpdate(provider.label, () => updateRuleProvider(provider));
+        if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+          return;
+        }
+        try {
+          await providers.refresh(provider);
+        } catch (e) {
+          commonPrint.log(
+            'auto update ${provider.label}: ${compactError(e)}',
+            logLevel: LogLevel.warning,
+          );
         }
       }
     } finally {
@@ -60,14 +40,9 @@ class ResourcesAction extends _$ResourcesAction {
     }
   }
 
-  Future<void> _tryUpdate(String label, Future<void> Function() update) async {
-    try {
-      await update();
-    } catch (e) {
-      commonPrint.log(
-        'auto update $label: ${compactError(e)}',
-        logLevel: LogLevel.warning,
-      );
-    }
-  }
+  Future<bool> _isDue(ClashProvider provider) async =>
+      (await provider.fileInfo)?.lastModified
+          ?.add(defaultUpdateDuration)
+          .isBeforeNow ??
+      true;
 }

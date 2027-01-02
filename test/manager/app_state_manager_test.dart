@@ -36,7 +36,6 @@ void main() {
         locale: const Locale('en'),
         overrides: [
           isStartProvider.overrideWith((ref) => ref.watch(_running)),
-          iconSetsProvider.overrideWithBuild((_, _) => const Stream.empty()),
           systemIdentityHostProvider.overrideWithValue(
             FakeIdentityHost(identity),
           ),

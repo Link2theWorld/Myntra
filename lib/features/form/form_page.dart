@@ -3,7 +3,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 
-import 'custom_issue.dart';
+import 'error_banner.dart';
 
 /// A form [showFormSheet] opens: grouped rows under a bar whose check saves,
 /// with why the last save was refused above them.

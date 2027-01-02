@@ -6,30 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-class InfoMessageButton extends StatelessWidget {
-  final String message;
-
-  const InfoMessageButton({super.key, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return MinIconButtonTheme(
-      child: IconButton(
-        tooltip: context.appLocalizations.tip,
-        onPressed: () {
-          dialogs.showAlert(message: TextSpan(text: message));
-        },
-        icon: GlyphIcon(
-          AppGlyphs.info,
-          fill: 1,
-          size: 20.ap(context),
-          color: context.colorScheme.error,
-        ),
-      ),
-    );
-  }
-}
-
 class EntryButton extends StatelessWidget {
   final VoidCallback onPressed;
   final bool _add;

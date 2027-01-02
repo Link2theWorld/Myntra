@@ -8,7 +8,6 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/views/profiles/add_panel_server.dart';
-import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/views/profiles/deploy_panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -98,20 +97,6 @@ class AddProfileMenu extends ConsumerWidget {
         label: appLocalizations.addServerFile,
         onPressed: () => _handleAddProfileFormFile(ref),
       ),
-      if (concord)
-        PopupMenuItem(
-          glyph: AppGlyphs.edit,
-          label: appLocalizations.addServerManual,
-          onPressed: () {
-            final id = ref
-                .read(profilesActionProvider.notifier)
-                .addCustomProfile(appLocalizations.customProfile);
-            BaseNavigator.push(
-              context,
-              CustomProfileView(profileId: id, isNew: true),
-            );
-          },
-        ),
       if (canDeploy)
         PopupMenuItem(
           glyph: AppGlyphs.key,

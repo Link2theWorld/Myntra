@@ -4,6 +4,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -46,8 +47,9 @@ Future<ProviderContainer> pumpProfiles(
   bool picker = false,
   bool firstFrameOnly = false,
   List<Override> overrides = const [],
+  Size size = const Size(900, 800),
 }) async {
-  tester.view.physicalSize = const Size(900, 800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -63,7 +65,7 @@ Future<ProviderContainer> pumpProfiles(
   );
   addTearDown(container.dispose);
   globalState.container = container;
-  container.read(viewSizeProvider.notifier).value = const Size(900, 800);
+  container.read(viewSizeProvider.notifier).value = size;
 
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -196,28 +198,6 @@ void main() {
     }
   });
 
-  testWidgets('a custom card counts its groups in place of an update time', (
-    tester,
-  ) async {
-    await pumpProfiles(
-      tester,
-      profiles: [Profile.custom(label: 'mine')],
-      overrides: [
-        profileGroupsCountProvider.overrideWith((_, _) => Stream.value(6)),
-      ],
-    );
-    await tester.pump();
-
-    Finder inCard(Finder matching) =>
-        find.descendant(of: find.byType(ProfileItem), matching: matching);
-    expect(inCard(find.widgetWithText(TonalChip, '6')), findsOneWidget);
-    expect(
-      inCard(find.byTooltip(currentAppLocalizations.proxyGroupsCount(6, '6'))),
-      findsOneWidget,
-    );
-    expect(inCard(find.byType(LastUpdateTimeText)), findsNothing);
-  });
-
   Future<void> openProfileMenu(WidgetTester tester, String label) async {
     await rightClick(tester, find.text(label));
     await tester.pumpAndSettle();
@@ -238,14 +218,54 @@ void main() {
     expect(find.text(l.runtimeConfig), findsOneWidget);
   });
 
-  testWidgets('a custom profile lists its final config', (tester) async {
-    final l = currentAppLocalizations;
-    await pumpProfiles(tester, profiles: [Profile.custom(label: 'mine')]);
+  for (final (device, size) in const [
+    ('desktop', Size(900, 800)),
+    ('phone', Size(390, 844)),
+  ]) {
+    testWidgets('a manual profile on a $device is told to be fixed where its '
+        'editor was', (tester) async {
+      final l = currentAppLocalizations;
+      final manual = Profile.custom(label: 'mine');
+      final container = await pumpProfiles(
+        tester,
+        profiles: [urlProfile('url'), manual],
+        size: size,
+      );
 
-    await openProfileMenu(tester, 'mine');
-    expect(find.text(l.runtimeConfig), findsOneWidget);
-    expect(find.text(l.more), findsNothing);
-  });
+      await tester.tap(find.text('mine'));
+      await tester.pump();
+      expect(container.read(currentProfileIdProvider), manual.id);
+
+      await openProfileMenu(tester, 'mine');
+      final menu = find.byType(PopupMenu);
+      for (final gone in [l.edit, l.more, l.sync]) {
+        expect(
+          find.descendant(of: menu, matching: find.text(gone)),
+          findsNothing,
+        );
+      }
+      final note = find.text(l.customReadOnly);
+      final lines = [
+        for (final shown in [
+          note,
+          find.text(l.rename),
+          find.text(l.runtimeConfig),
+          find.text(l.delete),
+        ])
+          tester.getTopLeft(shown).dy,
+      ];
+      expect(lines, [...lines]..sort());
+      expect(
+        tester.renderObject<RenderParagraph>(note).didExceedMaxLines,
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(note);
+      await tester.pumpAndSettle();
+      expect(menu, findsOneWidget);
+    });
+  }
 
   testWidgets('a custom profile renames from its menu', (tester) async {
     final l = currentAppLocalizations;

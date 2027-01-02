@@ -553,29 +553,6 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.line),
   ], matchTextDirection: true);
 
-  static const listAdd = Glyph([
-    GlyphPolyline([
-      GlyphVertex(4, 4.4),
-      GlyphVertex(20, 4.4),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(4, 9.2),
-      GlyphVertex(20, 9.2),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(4, 14),
-      GlyphVertex(10, 14),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(17, 13.4),
-      GlyphVertex(17, 20.2),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(13.6, 16.8),
-      GlyphVertex(20.4, 16.8),
-    ], role: GlyphRole.line),
-  ], matchTextDirection: true);
-
   static const edit = Glyph([
     GlyphPolyline([
       GlyphVertex(4, 20, 1),
@@ -864,28 +841,6 @@ abstract final class AppGlyphs {
     GlyphPolyline([
       GlyphVertex(10.8, 16),
       GlyphVertex(17.2, 16),
-    ], role: GlyphRole.detail),
-  ], matchTextDirection: true);
-
-  static const rulePresets = Glyph([
-    GlyphBox(3, 9.5, 21, 21, 3),
-    GlyphPolyline([
-      GlyphVertex(5.5, 6.2),
-      GlyphVertex(18.5, 6.2),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(8, 3),
-      GlyphVertex(16, 3),
-    ], role: GlyphRole.line),
-    GlyphCircle(7, 13.4, 1.1, role: GlyphRole.detail, solid: true),
-    GlyphPolyline([
-      GlyphVertex(10.8, 13.4),
-      GlyphVertex(17.2, 13.4),
-    ], role: GlyphRole.detail),
-    GlyphCircle(7, 17.1, 1.1, role: GlyphRole.detail, solid: true),
-    GlyphPolyline([
-      GlyphVertex(10.8, 17.1),
-      GlyphVertex(17.2, 17.1),
     ], role: GlyphRole.detail),
   ], matchTextDirection: true);
 

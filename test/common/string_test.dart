@@ -129,38 +129,6 @@ void main() {
     });
   });
 
-  group('StringExtension.getBase64', () {
-    test('extracts base64 from data URI', () {
-      const data = 'data:image/png;base64,aGVsbG8=';
-      final result = data.getBase64;
-      expect(result, isNotNull);
-      expect(result!.isNotEmpty, isTrue);
-    });
-
-    test('returns null for non-base64 string', () {
-      expect('hello world'.getBase64, isNull);
-    });
-
-    test('returns null for empty match', () {
-      expect('base64,'.getBase64, isNull);
-    });
-  });
-
-  group('StringExtension.isSvg', () {
-    test('detects SVG files', () {
-      expect('icon.svg'.isSvg, isTrue);
-      expect('icon.PNG'.isSvg, isFalse);
-      expect('icon.svg.bak'.isSvg, isFalse);
-    });
-
-    test('reads the path of a url and the type of a data uri', () {
-      expect('https://example.com/icon.SVG?raw=true'.isSvg, isTrue);
-      expect('https://example.com/icon.png#.svg'.isSvg, isFalse);
-      expect('data:image/svg+xml;base64,PHN2Zy8+'.isSvg, isTrue);
-      expect('data:image/png;base64,iVBORw0KGgo='.isSvg, isFalse);
-    });
-  });
-
   group('StringExtension.toMd5', () {
     test('produces consistent hash', () {
       final hash1 = 'hello'.toMd5();
@@ -214,10 +182,6 @@ void main() {
     });
   });
 
-  test('a non-UTF-8 URL filename can fall back to a default label', () {
-    expect('https://example.org/%FF.yaml'.urlFileName, isEmpty);
-  });
-
   test('a label cut at an emoji boundary remains valid Unicode', () {
     final prefix = 'x' * 63;
     final label = uniqueLabelFor(
@@ -226,15 +190,6 @@ void main() {
       taken: (_) => false,
     );
     expect(label, prefix);
-  });
-
-  group('StringExtension.fileStem', () {
-    test('drops only the last extension', () {
-      expect('my.script.js'.fileStem, 'my.script');
-      expect('script'.fileStem, 'script');
-      expect('.hidden'.fileStem, '.hidden');
-      expect(''.fileStem, '');
-    });
   });
 
   group('StringExtension.take', () {
