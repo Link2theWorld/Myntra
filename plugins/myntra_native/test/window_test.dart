@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myntra_native/myntra_native.dart';
@@ -15,6 +16,7 @@ void main() {
 
   group('fake', () => windowContract(_FakeRig.new));
   group('real', () => windowContract(() => _RealRig(system)));
+  group('the runner', _runnersContract);
 
   test('a state older than the last one is dropped', () async {
     final window = _RealRig(system).window;
@@ -87,6 +89,95 @@ void main() {
       expect(native.window.snapshot.visible, isFalse);
     },
   );
+}
+
+/// A runner that is made anew from the template loses all of this without a word.
+void _runnersContract() {
+  String read(String path) => File('stage/$path').readAsStringSync();
+
+  /// In this order.
+  void expectIn(String path, List<String> parts) {
+    final source = read(path);
+    int from = 0;
+    for (final part in parts) {
+      final at = source.indexOf(part, from);
+      expect(at, isNonNegative, reason: '$path has lost "$part"');
+      from = at;
+    }
+  }
+
+  test('of a Mac', () {
+    expectIn('macos/Runner/Base.lproj/MainMenu.xib', [
+      'visibleAtLaunch="NO"',
+      'customClass="MainFlutterWindow"',
+    ]);
+    expectIn('macos/Runner/AppDelegate.swift', [
+      'native.early()',
+      'app_will_launch()',
+      'applicationShouldTerminateAfterLastWindowClosed',
+      'return false',
+      'applicationShouldHandleReopen',
+      'reopen()',
+      'return false',
+      '.terminateLater',
+      'applicationSupportsSecureRestorableState',
+      'return true',
+    ]);
+  });
+
+  test('of Windows', () {
+    expectIn('windows/runner/main.cpp', [
+      'LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32',
+      'native->early()',
+      'AttachConsole(ATTACH_PARENT_PROCESS)',
+      'CoInitializeEx',
+      'native->claim()',
+      'window.Create',
+    ]);
+    expect(read('windows/runner/main.cpp'), isNot(contains('FreeLibrary')));
+    expectIn('windows/runner/flutter_window.cpp', [
+      'attach_window',
+      'WM_FONTCHANGE',
+      'ReloadSystemFonts',
+    ]);
+    expect(
+      read('windows/runner/flutter_window.cpp'),
+      isNot(contains('Show()')),
+      reason: 'the library shows the window',
+    );
+    expectIn('windows/runner/win32_window.cpp', [
+      'case WM_DPICHANGED',
+      'SetWindowPos',
+      'case WM_ACTIVATE',
+      'SetFocus(child_content_)',
+    ]);
+    expectIn('windows/runner/runner.exe.manifest', [
+      'PerMonitorV2',
+      '{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}',
+    ]);
+  });
+
+  test('of Linux', () {
+    expectIn('linux/runner/main.cc', [
+      'init_x11_threads();',
+      'native->early()',
+      'my_application_new',
+    ]);
+    expectIn('linux/runner/my_application.cc', [
+      'kIconSize = 256',
+      'set_icon(window)',
+      'gtk_window_set_titlebar',
+      'gtk_widget_realize',
+      'attach_window',
+      'g_set_prgname(APPLICATION_ID)',
+      'G_APPLICATION_HANDLES_COMMAND_LINE',
+    ]);
+    expect(
+      read('linux/runner/my_application.cc'),
+      isNot(contains('first-frame')),
+      reason: 'the library shows the window',
+    );
+  });
 }
 
 final class _FakeRig implements WindowRig {
