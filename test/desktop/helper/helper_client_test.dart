@@ -292,7 +292,16 @@ void main() {
         'code': 'busy',
         'message': 'already runs $_secret',
       }, status: 409);
-      await expectLater(start(), fails(mayStartWithoutHelper: false));
+      await expectLater(
+        start(),
+        throwsA(
+          isA<CoreStartFailure>().having(
+            (it) => '$it',
+            'text',
+            contains('already runs the secret'),
+          ),
+        ),
+      );
       expect(log.single, contains('already runs the secret'));
     });
   });

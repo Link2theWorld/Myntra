@@ -148,8 +148,9 @@ final class HelperClient {
         }),
         secret,
       );
-    } on Exception catch (cause) {
-      _log('the Helper did not start the core: ${_without(secret, cause)}');
+    } on Exception catch (error) {
+      final cause = error is HelperRefusal ? error.without(secret) : error;
+      _log('the Helper did not start the core: $cause');
       await _cleanUpAfter(secret);
       throw _notStarted(
         cause,
@@ -174,7 +175,7 @@ final class HelperClient {
     try {
       await _askToStop(secret);
     } on Exception catch (error) {
-      _log('nor did it stop one: ${_without(secret, error)}');
+      _log('nor did it stop one: $error');
     }
   }
 
@@ -196,10 +197,16 @@ final class HelperClient {
     }
   }
 
-  Future<void> _askToStop(String secret) async => readStopped(
-    await _ask('POST', '/stop', _stop, {'sessionId': secret}),
-    secret,
-  );
+  Future<void> _askToStop(String secret) async {
+    try {
+      readStopped(
+        await _ask('POST', '/stop', _stop, {'sessionId': secret}),
+        secret,
+      );
+    } on HelperRefusal catch (refusal) {
+      throw refusal.without(secret);
+    }
+  }
 
   Future<Json> guardStatus() async =>
       readAnswer(await _ask('GET', '/guard/status', _guard));
@@ -232,7 +239,4 @@ final class HelperClient {
         within: within,
       )
       .reply;
-
-  String _without(String secret, Object error) =>
-      '$error'.replaceAll(secret, 'the secret');
 }

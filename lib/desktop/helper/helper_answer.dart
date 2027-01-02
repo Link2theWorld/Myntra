@@ -40,6 +40,15 @@ final class HelperRefusal implements Exception {
   final String? reason;
   final int? osError;
 
+  /// A Helper may repeat what it was asked.
+  HelperRefusal without(String secret) => HelperRefusal(
+    status,
+    code: code,
+    message: message.replaceAll(secret, 'the secret'),
+    reason: reason,
+    osError: osError,
+  );
+
   /// The Helper says so only when it is certain that no core was started.
   bool get hasStartedNothing =>
       const {'coreVerificationFailed', 'processLaunchFailed'}.contains(code);
