@@ -14,19 +14,12 @@ pub fn at_login(edition: &Edition, program: &str) -> String {
             "Comment",
             &text(&format!("Start {} at login", edition.display_name)),
         ),
-        ("Exec", &text(&at_login_command(program))),
+        ("Exec", &text(&format!("{} {AT_LOGIN}", command(program)))),
         ("TryExec", &text(program)),
         ("Icon", edition.linux_app),
         ("StartupNotify", "false"),
         ("Terminal", "false"),
     ])
-}
-
-/// What starts programs at login in systemd looks for one with `%%` in its name when
-/// the path has a percent sign, and reads it as it should only behind the program.
-fn at_login_command(program: &str) -> String {
-    let before = if program.contains('%') { "env " } else { "" };
-    format!("{before}{} {AT_LOGIN}", argument(program))
 }
 
 pub fn for_links(edition: &Edition, program: &str) -> String {
@@ -38,7 +31,7 @@ pub fn for_links(edition: &Edition, program: &str) -> String {
     entry(&[
         ("Type", "Application"),
         ("Name", &text(edition.display_name)),
-        ("Exec", &text(&format!("{} %u", argument(program)))),
+        ("Exec", &text(&format!("{} %u", command(program)))),
         ("TryExec", &text(program)),
         ("Icon", edition.linux_app),
         ("NoDisplay", "true"),
@@ -57,6 +50,13 @@ fn entry(lines: &[(&str, &str)]) -> String {
         .map(|(key, value)| format!("{key}={value}\n"))
         .collect();
     format!("{GROUP}\n{lines}")
+}
+
+/// GLib and systemd look for a program with `%%` in its name when the path has a percent
+/// sign, and read it as they should only behind the first word.
+fn command(program: &str) -> String {
+    let before = if program.contains('%') { "env " } else { "" };
+    format!("{before}{}", argument(program))
 }
 
 /// One argument of `Exec`, before it is written down with [`text`]: in quotes, with a
@@ -142,6 +142,7 @@ mod tests {
         let file = for_links(&CONCORD, "/opt/m");
         assert!(file.starts_with("[Desktop Entry]\nType=Application\n"));
         assert!(file.contains("\nExec=\"/opt/m\" %u\n"));
+        assert!(for_links(&CONCORD, "/opt/5%").contains("\nExec=env \"/opt/5%%\" %u\n"));
         assert!(file.contains("\nNoDisplay=true\n"));
         assert!(file.ends_with("\nMimeType=x-scheme-handler/myntra-concord;\n"));
     }
