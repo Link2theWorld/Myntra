@@ -115,10 +115,11 @@ fn relay(start: &str) -> Command {
     eventually("nothing of the last one", || processes().is_empty());
     std::fs::write(place.desk.join("first"), "").expect("the mark");
     let mut command = Command::new("/bin/sh");
+    // Opened for both ways, the pipe has no need to wait for the other side.
     command
         .arg("-c")
         .arg(format!(
-            "cat \"$DESK/out\" & {start} exec cat >\"$DESK/in\""
+            "cat \"$DESK/out\" & {start} exec cat 1<>\"$DESK/in\""
         ))
         .arg("relay")
         .env("DESK", &place.desk)
