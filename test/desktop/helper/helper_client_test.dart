@@ -34,20 +34,13 @@ void main() {
   late FakeHelper helper;
   late _Files files;
   late List<String> log;
-  late Set<int> running;
 
   HelperClient client([
     HelperSite site = const HelperSite.linux(
       folder: '/opt/myntra',
       core: '/opt/myntra/core',
     ),
-  ]) => HelperClient(
-    helper,
-    site,
-    isRunning: (pid) async => running.contains(pid),
-    log: log.add,
-    files: files,
-  );
+  ]) => HelperClient(helper, site, log: log.add, files: files);
 
   void answer(
     String request,
@@ -64,7 +57,6 @@ void main() {
     helper = FakeHelper();
     files = _Files();
     log = [];
-    running = {};
     answer(_ping, '/opt/myntra/MyntraConcordHelper\n');
   });
 
@@ -274,7 +266,6 @@ void main() {
         final asked = HelperClient(
           line,
           const HelperSite.linux(folder: '/opt/myntra', core: ''),
-          isRunning: (_) async => false,
           log: log.add,
           files: files,
         );
@@ -349,7 +340,7 @@ void main() {
     test('looks at the process when the Helper is gone', () async {
       helper.replies.clear();
       await client().stop(_secret, pid: 42);
-      running.add(42);
+      helper.running.add(42);
       await expectLater(
         client().stop(_secret, pid: 42),
         throwsA(isA<NativeFailure>()),
@@ -433,4 +424,7 @@ final class _Failing implements HelperLine {
   }) => path == _path
       ? FakeHelperCall(Future.error(_failure))
       : _next.send(method, path, json: json, within: within);
+
+  @override
+  Future<bool> isRunning(int pid) => _next.isRunning(pid);
 }

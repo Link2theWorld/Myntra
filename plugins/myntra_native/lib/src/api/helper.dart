@@ -15,4 +15,8 @@ abstract interface class HelperLine {
     Duration connect = const Duration(milliseconds: 300),
     required Duration within,
   });
+
+  /// Whether that process is there, whoever owns it. One that has ended and only waits
+  /// to be collected is not.
+  Future<bool> isRunning(int pid);
 }

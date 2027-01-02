@@ -281,6 +281,9 @@ final class _PhoneHelper implements HelperLine, HelperCall {
   }) => this;
 
   @override
+  Future<bool> isRunning(int pid) async => false;
+
+  @override
   Future<HelperReply> get reply async => throw _unsupported;
 
   @override

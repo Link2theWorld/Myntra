@@ -42,6 +42,37 @@ async fn reach_at(address: &str, account: u32) -> Result<UnixStream, Failure> {
     }
 }
 
+#[cfg(target_os = "macos")]
+pub fn is_running(pid: u32) -> bool {
+    const PROC_PIDT_SHORTBSDINFO: i32 = 13;
+    let mut facts = [0u8; 64];
+    // SAFETY: it writes no more than the room it is told of.
+    let read = unsafe {
+        libc::proc_pidinfo(
+            pid as i32,
+            PROC_PIDT_SHORTBSDINFO,
+            0,
+            facts.as_mut_ptr().cast(),
+            facts.len() as i32,
+        )
+    };
+    read > 0
+}
+
+#[cfg(target_os = "linux")]
+pub fn is_running(pid: u32) -> bool {
+    // SAFETY: no signal is sent, it only looks.
+    let is_there = unsafe { libc::kill(pid as i32, 0) } == 0
+        || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM);
+    // No file where others' processes are kept from us, and any character in the name.
+    let facts = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+    let state = facts
+        .rsplit(") ")
+        .next()
+        .and_then(|rest| rest.chars().next());
+    is_there && !matches!(state, Some('Z' | 'X'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,6 +7,7 @@ import 'part.dart';
 final class FakeHelper extends FakePart implements HelperLine {
   /// By `METHOD /path`.
   final Map<String, HelperReply> replies = {};
+  final Set<int> running = {};
 
   @override
   HelperCall send(
@@ -24,6 +25,9 @@ final class FakeHelper extends FakePart implements HelperLine {
       return reply;
     }),
   );
+
+  @override
+  Future<bool> isRunning(int pid) async => running.contains(pid);
 }
 
 final class FakeHelperCall implements HelperCall {

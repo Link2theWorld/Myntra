@@ -2,7 +2,7 @@ use std::sync::LazyLock;
 
 use flutter_rust_bridge::frb;
 
-use crate::base::{self, background, journal};
+use crate::base::{background, journal};
 use crate::frb_generated::StreamSink;
 use crate::start;
 
@@ -64,8 +64,4 @@ pub fn start(edition: String, safe_mode: bool) -> Result<Identity, Failure> {
 #[frb(sync)]
 pub fn logs(sink: StreamSink<LogLine>) {
     journal::listen(move |line| sink.add(line).is_ok());
-}
-
-pub(crate) fn unfinished<T>(code: &'static str) -> Result<T, Failure> {
-    Err(base::Failure::unsupported(code))
 }

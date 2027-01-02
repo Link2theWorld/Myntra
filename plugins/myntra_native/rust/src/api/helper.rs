@@ -29,3 +29,7 @@ pub async fn helper_send(request: HelperRequest) -> Result<HelperReply, Failure>
 pub fn helper_cancel(ticket: u32) {
     helper::cancel(ticket);
 }
+
+pub async fn helper_is_running(pid: u32) -> bool {
+    helper::is_running(pid)
+}

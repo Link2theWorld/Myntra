@@ -15,6 +15,9 @@ Future<HelperReply> helperSend({required HelperRequest request}) =>
 void helperCancel({required int ticket}) =>
     NativeBridge.instance.api.crateApiHelperHelperCancel(ticket: ticket);
 
+Future<bool> helperIsRunning({required int pid}) =>
+    NativeBridge.instance.api.crateApiHelperHelperIsRunning(pid: pid);
+
 class HelperReply {
   final int status;
   final String? protocol;

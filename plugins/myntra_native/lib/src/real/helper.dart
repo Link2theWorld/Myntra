@@ -25,6 +25,9 @@ final class RealHelper implements HelperLine {
       replyMs: within.inMilliseconds,
     ),
   );
+
+  @override
+  Future<bool> isRunning(int pid) => ask(() => wire.helperIsRunning(pid: pid));
 }
 
 final class _RealCall implements HelperCall {

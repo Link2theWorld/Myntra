@@ -83,6 +83,11 @@ pub async fn send(request: HelperRequest) -> Result<HelperReply, Failure> {
     }
 }
 
+/// One that has ended and only waits to be collected is not.
+pub fn is_running(pid: u32) -> bool {
+    pid != 0 && system::is_running(pid)
+}
+
 pub fn cancel(ticket: u32) {
     calls(|calls| calls.cancel(ticket));
 }
@@ -124,6 +129,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::{Command, id};
     use tokio::io::{AsyncReadExt, DuplexStream, duplex};
     use tokio::time::{Instant, sleep};
 
@@ -204,6 +210,23 @@ mod tests {
         let request = request(0, Some(secret));
         let failure = ask(&request, async { Ok(here) }).await.err().unwrap();
         assert!(!format!("{failure} {failure:?}").contains(secret));
+    }
+
+    #[test]
+    fn a_process_that_has_ended_is_not_running_before_anybody_collects_it() {
+        assert!(is_running(id()));
+        assert!(!is_running(0) && !is_running(0x7fff_fff0));
+        let of_the_administrator = if cfg!(windows) { 4 } else { 1 };
+        assert!(is_running(of_the_administrator));
+
+        let mut ended = Command::new(if cfg!(windows) { "whoami" } else { "true" });
+        let mut ended = ended.stdout(std::process::Stdio::null()).spawn().unwrap();
+        let end = std::time::Instant::now() + Duration::from_secs(10);
+        while is_running(ended.id()) {
+            assert!(std::time::Instant::now() < end);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(ended.wait().unwrap().success());
     }
 
     #[test]

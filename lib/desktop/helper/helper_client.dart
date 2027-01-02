@@ -57,11 +57,9 @@ final class HelperClient {
   HelperClient(
     this._line,
     this._site, {
-    required Future<bool> Function(int pid) isRunning,
     required void Function(String line) log,
     HelperFiles? files,
-  }) : _isRunning = isRunning,
-       _log = log,
+  }) : _log = log,
        _files = files ?? HelperFiles();
 
   static const _soon = Duration(seconds: 2);
@@ -73,9 +71,6 @@ final class HelperClient {
   final HelperLine _line;
   final HelperSite _site;
   final HelperFiles _files;
-
-  /// Whether that process is there. One that has ended and waits to be collected is not.
-  final Future<bool> Function(int pid) _isRunning;
   final void Function(String line) _log;
 
   /// [quiet] is for asking again and again. Hanging up on [until] ends it at once.
@@ -188,7 +183,7 @@ final class HelperClient {
       final isGone =
           failure.code != garbledAnswer.code &&
           pid != null &&
-          !await _isRunning(pid);
+          !await _line.isRunning(pid);
       if (!isGone) {
         rethrow;
       }
