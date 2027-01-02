@@ -321,7 +321,10 @@ final class SystemProxyRun {
 
   static Future<int?> _systemPort() async {
     final (:script, :port) = await _systemSettings();
-    return script == null ? port : _scriptPort(script);
+    if (script == null) return port;
+    if (await _scriptPort(script) case final led?) return led;
+    // A script that is gone counts only while the settings still name it.
+    return (await _systemSettings()).script == script ? port : _systemPort();
   }
 
   static Future<String?> _systemScript() async =>
