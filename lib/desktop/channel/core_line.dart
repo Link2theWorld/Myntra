@@ -21,7 +21,6 @@ final class CoreLine {
   static final _encoder = JsonUtf8Encoder();
 
   final CoreChannel _channel;
-  final _reader = MessageReader();
   final _waiting = Queue<Uint8List>();
   final _closed = Completer<NativeFailure?>();
   late final _messages = StreamController<CoreMessage>(
@@ -95,12 +94,12 @@ final class CoreLine {
       try {
         final message = bytes.length < readElsewhereFrom
             ? readMessage(bytes)
-            : await _reader.read(bytes);
+            : await readMessageElsewhere(bytes);
         if (!_isOver) {
           _waiting.removeFirst();
           _tell(message, bytes.length);
         }
-      } on Exception {
+      } on FormatException {
         _giveUp();
       }
     }
@@ -146,7 +145,6 @@ final class CoreLine {
     }
     _isOver = true;
     _waiting.clear();
-    _reader.close();
     unawaited(_finish());
   }
 
