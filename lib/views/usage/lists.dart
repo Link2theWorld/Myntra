@@ -113,6 +113,7 @@ class _LineRow extends StatelessWidget {
       child: Semantics(
         button: true,
         label: '$name $total',
+        onTap: onPressed,
         excludeSemantics: true,
         child: PressSurface(
           fill: colors.card.withValues(alpha: 0),

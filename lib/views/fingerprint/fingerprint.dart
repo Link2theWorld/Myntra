@@ -545,6 +545,7 @@ class _ExitFact extends StatelessWidget {
         : (country: null, text: value);
     final target = wording.targetOf(item);
     final style = AppTextStyle.footnote.of(context);
+    final press = onPressed ?? () => _explain(wording, item);
     return Semantics(
       button: true,
       label: [
@@ -552,13 +553,14 @@ class _ExitFact extends StatelessWidget {
         value,
         ?wording.tipOf(item),
       ].join(', '),
+      onTap: press,
       excludeSemantics: true,
       child: PressSurface(
         fill: colors.well,
         shape: AppShape.full,
         look: PressLook.tint,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        onPressed: onPressed ?? () => _explain(wording, item),
+        onPressed: press,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 6,

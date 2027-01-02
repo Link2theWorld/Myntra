@@ -202,6 +202,7 @@ class PowerButton extends ConsumerWidget {
         button: true,
         enabled: enabled,
         label: label,
+        onTap: enabled ? () => _press(ref) : null,
         excludeSemantics: true,
         child: AnimatedContainer(
           duration: context.motionDuration(_paintDuration),
@@ -268,6 +269,7 @@ class _Destination extends ConsumerWidget {
               child: Semantics(
                 button: true,
                 label: place.protocolLabel(selected.node),
+                onTap: () => pressPlace(context, ref, place),
                 excludeSemantics: true,
                 child: Builder(
                   builder: (context) => PressSurface(
@@ -349,6 +351,7 @@ class _ExitLine extends ConsumerWidget {
         : failed
         ? appLocalizations.exitUnavailable
         : appLocalizations.exitChecking;
+    final copy = info == null ? null : () => unawaited(dialogs.copy(info.ip));
     // Shrunk to fit, an IPv6 address would be too small to read.
     final address = Text(
       info?.ip ?? '',
@@ -364,10 +367,11 @@ class _ExitLine extends ConsumerWidget {
       child: Semantics(
         button: info != null,
         label: spoken,
+        onTap: copy,
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: info == null ? null : () => unawaited(dialogs.copy(info.ip)),
+          onTap: copy,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 6,

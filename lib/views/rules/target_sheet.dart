@@ -429,6 +429,7 @@ class _PlaceTile extends StatelessWidget {
       button: true,
       selected: isPicked,
       label: place.label,
+      onTap: onPressed,
       excludeSemantics: true,
       child: PressSurface(
         fill: Colors.transparent,

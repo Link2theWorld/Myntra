@@ -463,6 +463,19 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('a screen reader can pick a server', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester);
+    await type(tester, 'example.com');
+    await tester.ensureVisible(find.text('首尔'));
+    await tester.pump();
+    tester.semantics.tap(find.semantics.byLabel('首尔'));
+    await tester.pump();
+    expect(rules().rules.single.target?.name, '首尔 Naive');
+    await leave(tester);
+    semantics.dispose();
+  });
+
   testWidgets('a press on a rule changes or removes it', (tester) async {
     await show(
       tester,

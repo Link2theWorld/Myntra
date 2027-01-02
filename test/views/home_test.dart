@@ -1596,6 +1596,24 @@ void main() {
     expect(find.byType(PopupMenu), findsNothing);
   });
 
+  testWidgets('a screen reader can move to another server', (tester) async {
+    final semantics = tester.ensureSemantics();
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    final proxies = _RecordingProxiesAction();
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [proxiesActionProvider.overrideWith(() => proxies)],
+      ),
+    );
+    await tester.pump();
+    tester.semantics.tap(find.semantics.byLabel('Osaka'));
+    await tester.pumpAndSettle();
+    expect(proxies.picks, [(myntraGroup, 'Osaka')]);
+    semantics.dispose();
+  });
+
   testWidgets('checks the saved pick, though the shown groups drop the '
       "Core's", (tester) async {
     _useTallView(tester);

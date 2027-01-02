@@ -357,6 +357,7 @@ class _DockIcon extends StatelessWidget {
     return Semantics(
       button: true,
       label: app.label(context.appLocalizations),
+      onTap: onPressed,
       excludeSemantics: true,
       child: GestureDetector(
         key: anchorKey,
