@@ -1687,12 +1687,12 @@ class SetupAction extends _$SetupAction {
       md5: globalState.lastConfigMd5,
       counts: globalState.lastConfigCounts,
     );
-    // The phone's Core sends everything out directly where it has no server.
+    // Concord checks this itself. An empty set of providers is written inline.
     final losesServers =
         keepsRun &&
         (before.counts?.proxies ?? 0) > 0 &&
         realProfile?.counts.proxies == 0 &&
-        !yamlString.contains('proxy-providers');
+        !yamlString.contains('proxy-providers:\n');
     final configFile = File(await appPath.configFilePath);
     final appliedConfig = keepsRun && await configFile.exists()
         ? await configFile.readAsBytes()

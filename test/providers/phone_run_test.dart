@@ -21,6 +21,7 @@ import '../helpers/test_profiles.dart';
 class _SetupAction extends SetupAction {
   Exception? buildFailure;
   int proxies = 1;
+  String providers = '';
 
   @override
   bool get reportsServiceStart => true;
@@ -40,7 +41,7 @@ class _SetupAction extends SetupAction {
   }) async {
     if (buildFailure case final failure?) throw failure;
     return (
-      yaml: 'profile: ${setupState.profileId}',
+      yaml: 'profile: ${setupState.profileId}$providers',
       md5: '${setupState.profileId}',
       counts: (groups: 1, proxies: proxies, rules: 1),
       base: null,
@@ -347,7 +348,9 @@ void main() {
     tester,
   ) async {
     await connect(tester);
-    setup.proxies = 0;
+    setup
+      ..proxies = 0
+      ..providers = '\nproxy-providers: {}\n';
     container.read(currentProfileIdProvider.notifier).value = 2;
 
     await tester.runAsync(() => setup.applyProfile(force: true));
@@ -359,6 +362,12 @@ void main() {
     expect(container.read(currentProfileIdProvider), 1);
     expect(core.listens, [true]);
     expect(find.text('没换成，还在用原来的：这份订阅里的节点都不支持'), findsOneWidget);
+
+    setup.providers = '\nproxy-providers:\n  a:\n    type: "http"\n';
+    await tester.runAsync(() => setup.switchProfile(2));
+    await tester.runAsync(() => setup.applyProfile(force: true));
+    expect(core.configs, hasLength(2));
+    expect(container.read(currentProfileIdProvider), 2);
     await close(tester);
   });
 
