@@ -13,8 +13,10 @@ final class FakeShortcuts extends FakePart implements GlobalShortcuts {
   List<Shortcut> applied = const [];
   final Map<int, String> labels = {};
 
-  /// By [Shortcut.usbKey].
   final Map<int, ShortcutProblem> problems = {};
+
+  /// By [Shortcut.id], where the desktop has the last word on the keys.
+  final Map<String, String> shownAs = {};
 
   @override
   Future<List<ShortcutResult>> apply(List<Shortcut> wanted) =>
@@ -29,7 +31,7 @@ final class FakeShortcuts extends FakePart implements GlobalShortcuts {
               id: shortcut.id,
               problem: problems[shortcut.usbKey],
               osCode: null,
-              shownAs: null,
+              shownAs: shownAs[shortcut.id],
             ),
         ];
       });
