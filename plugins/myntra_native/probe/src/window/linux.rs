@@ -7,10 +7,10 @@ use serde_json::json;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::sync::oneshot::{Receiver, Sender, channel};
 use x11rb::connection::Connection as _;
-use x11rb::protocol::randr::{ConnectionExt as _, MonitorInfo};
+use x11rb::protocol::randr::{ConnectionExt as _, ModeFlag, ModeInfo, Rotation, SetConfig};
 use x11rb::protocol::xproto::{
     AtomEnum, ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux,
-    EventMask, ImageFormat, MapState, Window, WindowClass,
+    EventMask, ImageFormat, Window, WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
@@ -398,37 +398,23 @@ pub fn locked_by_login() {
     let _ = playing.join();
 }
 
-/// The menu comes from the window manager, as a window of its own.
+/// The menu comes from the desktop. The window manager on X11 here has none to offer,
+/// and KDE does not tell what it has open.
 pub fn window_menu() {
-    let Some(x11) = x11() else {
-        println!("  the menu cannot be told from the rest of a desktop on Wayland");
+    if Desktop::of_wayland() != Some(Desktop::Gnome) {
+        println!("  this desktop cannot be asked for it");
         return;
-    };
-    let others = || {
-        let tree = x11.connection.query_tree(x11.root).expect("asked");
-        let windows = tree.reply().expect("the windows").children;
-        windows
-            .into_iter()
-            .filter(|&window| {
-                let asked = x11.connection.get_window_attributes(window);
-                let attributes = asked.expect("asked").reply();
-                attributes.is_ok_and(|window| {
-                    window.override_redirect && window.map_state == MapState::VIEWABLE
-                })
-            })
-            .count()
-    };
-    let stage = shown(&placement(SPOT));
-    let before = others();
-    let window = seen(&stage);
-    hand::click(super::middle_of_the_bar(&window), Button::Right, 1);
-    eventually("the menu", || others() > before);
-    let middle = Place {
-        x: window.left + window.width / 2.0,
-        y: window.top + window.height - 40.0,
-    };
-    hand::click(middle, Button::Left, 1);
-    eventually("no menu", || others() <= before);
+    }
+    let menu = "Main.wm._windowMenuManager._manager.activeMenu";
+    let is_open = || evaluate_in_gnome(&format!("!!{menu}")).expect("the menu") == "true";
+    let mut stage = shown(&placement(SPOT));
+    assert!(!is_open());
+    let bar = super::middle_of_the_bar(&seen(&stage));
+    hand::click(bar, Button::Right, 1);
+    eventually("the menu", is_open);
+    evaluate_in_gnome(&format!("{menu}.close()")).expect("closed");
+    eventually("no menu", || !is_open());
+    assert_eq!(snapshot(&mut stage)["visible"], true);
 }
 
 pub fn minimizes_instead() {
@@ -473,65 +459,128 @@ pub fn hidden_change() {
     assert!((saved["width"].as_f64().unwrap() - SPOT[2]).abs() <= 1.0);
 }
 
-/// The display shrinks to its left half while the window is hidden on the right one.
-/// GTK only knows displays with an output, of which there is one here.
+/// The screen shrinks while the window is hidden on a part that is gone afterwards.
 pub fn lost_display() {
     let Some(x11) = x11() else {
         println!("  only X11 can have a display taken away here");
         return;
     };
-    let resources = x11
-        .connection
-        .randr_get_screen_resources_current(x11.root)
-        .expect("asked");
-    let outputs = resources.reply().expect("the outputs").outputs;
-    // Each has to have a new name, and takes the output of the one before.
-    let (wide, narrow) = (x11.atom("WIDE"), x11.atom("NARROW"));
-    let become_display = |name: u32, width: u16| {
-        let monitor = MonitorInfo {
-            name,
-            primary: true,
-            automatic: false,
-            x: 0,
-            y: 0,
-            width,
-            height: 800,
-            width_in_millimeters: 300,
-            height_in_millimeters: 300,
-            outputs: outputs.clone(),
-        };
-        x11.connection
-            .randr_set_monitor(x11.root, monitor)
-            .expect("asked")
-            .check()
-            .expect("a display");
-        // That alone is told to nobody, but a cable is, and so is another main display.
-        for main in [0, outputs[0]] {
-            x11.connection
-                .randr_set_output_primary(x11.root, main)
-                .expect("asked")
-                .check()
-                .expect("the main display");
-        }
-        sleep(Duration::from_secs(1));
-    };
-    become_display(wide, 1280);
-    let mut stage = shown(&placement([700.0, 100.0, 420.0, 450.0]));
-    assert!(bounds(&snapshot(&mut stage))[0] >= 699.0);
+    let screen = Screen::of(&x11);
+    let mut stage = shown(&placement([840.0, 300.0, 420.0, 450.0]));
+    assert!(bounds(&snapshot(&mut stage))[0] >= 839.0);
     stage.ask("window.hide").expect("hide");
-    become_display(narrow, 640);
+    screen.shrink();
     let displays = stage.ask("window.displays").expect("the displays");
-    println!("  {displays}");
     stage.ask("window.show").expect("show");
     sleep(Duration::from_millis(1500));
     let now = bounds(&snapshot(&mut stage));
-    x11.connection
-        .randr_delete_monitor(x11.root, narrow)
-        .expect("asked")
-        .check()
-        .expect("the one display there was");
-    println!("  came back at {now:?}");
-    assert!(now[0] + now[2] <= 641.0, "it is out of reach");
+    screen.grow();
+    println!("  {displays}, and it came back at {now:?}");
+    assert_eq!(displays[0]["area"], json!([0.0, 0.0, 800.0, 600.0]));
+    assert!(
+        now[0] + now[2] <= 801.0 && now[1] + 32.0 <= 601.0,
+        "{now:?}"
+    );
+}
+
+/// The one screen of an X11 server without a cable.
+struct Screen<'a> {
+    x11: &'a X11,
+    crtc: u32,
+    output: u32,
+    large: u32,
+    small: u32,
+}
+
+impl<'a> Screen<'a> {
+    fn of(x11: &'a X11) -> Self {
+        let asked = x11
+            .connection
+            .randr_get_screen_resources_current(x11.root)
+            .expect("asked");
+        let now = asked.reply().expect("the screen");
+        let (crtc, output) = (now.crtcs[0], now.outputs[0]);
+        let mode = ModeInfo {
+            id: 0,
+            width: 800,
+            height: 600,
+            dot_clock: 40_000_000,
+            hsync_start: 840,
+            hsync_end: 968,
+            htotal: 1056,
+            hskew: 0,
+            vsync_start: 601,
+            vsync_end: 605,
+            vtotal: 628,
+            name_len: 5,
+            mode_flags: ModeFlag::default(),
+        };
+        let made = x11
+            .connection
+            .randr_create_mode(x11.root, mode, b"small")
+            .expect("asked");
+        let small = made.reply().expect("a smaller size").mode;
+        x11.connection
+            .randr_add_output_mode(output, small)
+            .expect("asked")
+            .check()
+            .expect("the smaller size");
+        Self {
+            x11,
+            crtc,
+            output,
+            large: now.modes[0].id,
+            small,
+        }
+    }
+
+    fn take(&self, mode: u32) {
+        let asked = self
+            .x11
+            .connection
+            .randr_get_screen_resources_current(self.x11.root)
+            .expect("asked");
+        let time = asked.reply().expect("the screen").config_timestamp;
+        let set = self
+            .x11
+            .connection
+            .randr_set_crtc_config(
+                self.crtc,
+                x11rb::CURRENT_TIME,
+                time,
+                0,
+                0,
+                mode,
+                Rotation::ROTATE0,
+                &[self.output],
+            )
+            .expect("asked");
+        assert_eq!(
+            set.reply().expect("another size").status,
+            SetConfig::SUCCESS
+        );
+    }
+
+    fn resize(&self, width: u16, height: u16) {
+        self.x11
+            .connection
+            .randr_set_screen_size(self.x11.root, width, height, 300, 200)
+            .expect("asked")
+            .check()
+            .expect("another size");
+    }
+
+    fn shrink(&self) {
+        self.take(self.small);
+        self.resize(800, 600);
+        sleep(Duration::from_secs(1));
+    }
+
+    fn grow(&self) {
+        self.resize(1280, 800);
+        self.take(self.large);
+        sleep(Duration::from_secs(1));
+    }
 }
 
 pub fn runner() {
