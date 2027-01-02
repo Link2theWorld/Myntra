@@ -4359,6 +4359,78 @@ class AppLocalizationsJa extends AppLocalizations {
   String get runLostBlocked => '通信を遮断中、再接続できませんでした';
 
   @override
+  String profileNotApplied(Object reason) {
+    return '切り替えできず、元のものを使っています：$reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return '切り替えできず、復元前のものを使っています：$reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return '変更できませんでした：$reason';
+  }
+
+  @override
+  String get coreRefusedConfig => 'コアがこの設定を受け付けません';
+
+  @override
+  String portTaken(Object port) {
+    return 'ポート $port は別のプログラムが使用中です';
+  }
+
+  @override
+  String get deleteLastProfileTip =>
+      '最後のサーバーです。削除すると切断され、直接接続になり、実際の IP が見えます。';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      '最後のサーバーです。削除すると切断され、このパソコンはオフラインになります。';
+
+  @override
+  String get disconnectAndDelete => '切断して削除';
+
+  @override
+  String get keepProfile => '削除しない';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return '次のものが使えません：$reason。使えるものに切り替えるか、切断してから削除してください。';
+  }
+
+  @override
+  String get runReconnectingWeb => 'ウェブを遮断中、再接続しています…';
+
+  @override
+  String get runLostWeb => 'ウェブを遮断中、再接続できませんでした';
+
+  @override
+  String get runHeldBlockedDesc => '実際の IP を隠すため、このパソコンは今オフラインです。';
+
+  @override
+  String get runHeldWebDesc =>
+      'ブラウザーは今ページを開けません。ほかのプログラムは保護されず、直接接続して実際の IP が見えます。';
+
+  @override
+  String get runLostExposedDesc =>
+      'このパソコンは保護されていません。すべてのプログラムが直接接続し、実際の IP が見えます。';
+
+  @override
+  String get disconnectGoesDirect => '切断すると直接接続になり、実際の IP が見えます';
+
+  @override
+  String get disconnectStaysBlocked => '切断しても、管理者が許可するまでオフラインのままです';
+
+  @override
+  String get noRouteHeld => '今は遮断中です。接続してからもう一度お試しください';
+
+  @override
+  String get systemProxyNotSet =>
+      'システムプロキシを設定できませんでした。ブラウザーは直接接続のままで、実際の IP が見えます';
+
+  @override
   String get reconnectNeedsAdmin => '再接続には管理者の承認が必要です';
 
   @override

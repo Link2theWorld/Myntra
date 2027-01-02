@@ -57,6 +57,7 @@ Future<void> runApplication({
               ),
             );
           } catch (e, s) {
+            _leftHeldRun = await _readHeldRun();
             runApp(initFailureApp(e, s));
             unawaited(window?.showInitFailure(onExit: _exitAfterInitFailure));
           }
@@ -81,7 +82,40 @@ Widget initFailureApp(Object error, StackTrace stack) {
   );
 }
 
+bool _leftHeldRun = false;
+
+Future<bool> _readHeldRun() async {
+  if (!appPath.isConcord) return false;
+  try {
+    return await preferences.hasResumeAfterUpdate() ||
+        await preferences.isRunHeld() == true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// An app that cannot open has no button to disconnect with.
+Future<void> _releaseHeldRun() async {
+  if (!_leftHeldRun) return;
+  for (final release in <Future<Object?> Function()>[
+    const NativeSystemProxy().stop,
+    CoreController.concord('').stopListener,
+    () => preferences.saveRunHeld(false),
+    preferences.clearResumeAfterUpdate,
+  ]) {
+    try {
+      await release().timeout(const Duration(seconds: 5));
+    } catch (error) {
+      commonPrint.log(
+        'Letting go of the run failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+}
+
 Future<void> _exitAfterInitFailure() async {
+  await _releaseHeldRun();
   await system.exit();
   window?.forceExit();
 }

@@ -76,6 +76,7 @@ class RecoveryAction extends _$RecoveryAction {
         RecoveryPhase.gaveUp.label(
           currentAppLocalizations,
           blocked: ref.read(lostRunBlockedProvider),
+          webHeld: ref.read(lostRunWebHeldProvider),
           reason: _reason,
         ),
         level: BannerLevel.error,

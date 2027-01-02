@@ -37,7 +37,51 @@ class ProfilesAction extends _$ProfilesAction {
         .put(profile.copyWith(selectedMap: selectedMap));
   }
 
+  bool deletingEndsRun(int id) =>
+      _core.isConcord &&
+      ref.read(runHeldProvider) &&
+      ref.read(currentProfileIdProvider) == id &&
+      !ref.read(profilesProvider).any((profile) => profile.id != id);
+
+  /// Moves a run off [id] before its file goes. Answers false where it could
+  /// not, or the user would rather keep the last one.
+  Future<bool> _moveRunOff(int id) async {
+    if (!ref.read(runHeldProvider) ||
+        ref.read(currentProfileIdProvider) != id) {
+      return true;
+    }
+    final l = currentAppLocalizations;
+    final setup = ref.read(setupActionProvider.notifier);
+    if (deletingEndsRun(id)) {
+      if (await showLastDeleteConfirmation() != true) return false;
+      await setup.setRunning(false);
+      return true;
+    }
+    final next = ref
+        .read(profilesProvider)
+        .firstWhere((profile) => profile.id != id);
+    if (await setup.switchProfile(next.id)) return true;
+    dialogs.showBanner(
+      l.nextProfileRefused(ref.read(profileRefusalsProvider)[next.id] ?? ''),
+      level: BannerLevel.error,
+    );
+    return false;
+  }
+
+  @protected
+  Future<bool?> showLastDeleteConfirmation() => dialogs.showMessage(
+    message: TextSpan(
+      text: ref.read(strictHoldsProvider)
+          ? currentAppLocalizations.deleteLastProfileStrictTip
+          : currentAppLocalizations.deleteLastProfileTip,
+    ),
+    confirmText: currentAppLocalizations.disconnectAndDelete,
+    cancelText: currentAppLocalizations.keepProfile,
+    destructive: true,
+  );
+
   Future<void> deleteProfile(int id) async {
+    if (_core.isConcord && !await _moveRunOff(id)) return;
     await ref.read(profilesProvider.notifier).del(id);
     await clearEffect(id);
     final currentProfileId = ref.read(currentProfileIdProvider);
@@ -824,6 +868,7 @@ class ProfilesAction extends _$ProfilesAction {
     if (isExists) {
       await profileFile.safeDelete(recursive: true);
     }
+    await ProfileExtension.dropPrevious(profileId);
     try {
       await _core.clearEffect(profileId);
     } catch (error) {

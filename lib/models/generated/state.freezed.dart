@@ -552,7 +552,7 @@ as int?,
 /// @nodoc
 mixin _$TrayState {
 
- Mode get mode; int get port; bool get autoLaunch; bool get systemProxy; bool get tunEnable; bool get isStart; bool get suspended; List<Group> get groups; Map<String, String> get selectedMap; bool get showTrayTitle; bool get monochromeTrayIcon; GuardState get guardState; RecoveryPhase get recovery; bool get serverGone; bool get protectionPaused; bool get unprotected; bool get strict; bool get safeMode; Map<HotAction, HotKeyAction> get hotKeys;
+ Mode get mode; int get port; bool get autoLaunch; bool get systemProxy; bool get tunEnable; bool get isStart; bool get suspended; List<Group> get groups; Map<String, String> get selectedMap; bool get showTrayTitle; bool get monochromeTrayIcon; GuardState get guardState; RecoveryPhase get recovery; bool get webHeld; bool get serverGone; bool get protectionPaused; bool get unprotected; bool get strict; bool get safeMode; Map<HotAction, HotKeyAction> get hotKeys;
 /// Create a copy of TrayState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -564,20 +564,20 @@ $TrayStateCopyWith<TrayState> get copyWith => _$TrayStateCopyWithImpl<TrayState>
 @override
 bool operator ==(Object other) {
   final _this = this as TrayState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrayState&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.port, _this.port) || other.port == _this.port)&&(identical(other.autoLaunch, _this.autoLaunch) || other.autoLaunch == _this.autoLaunch)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.tunEnable, _this.tunEnable) || other.tunEnable == _this.tunEnable)&&(identical(other.isStart, _this.isStart) || other.isStart == _this.isStart)&&(identical(other.suspended, _this.suspended) || other.suspended == _this.suspended)&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.showTrayTitle, _this.showTrayTitle) || other.showTrayTitle == _this.showTrayTitle)&&(identical(other.monochromeTrayIcon, _this.monochromeTrayIcon) || other.monochromeTrayIcon == _this.monochromeTrayIcon)&&(identical(other.guardState, _this.guardState) || other.guardState == _this.guardState)&&(identical(other.recovery, _this.recovery) || other.recovery == _this.recovery)&&(identical(other.serverGone, _this.serverGone) || other.serverGone == _this.serverGone)&&(identical(other.protectionPaused, _this.protectionPaused) || other.protectionPaused == _this.protectionPaused)&&(identical(other.unprotected, _this.unprotected) || other.unprotected == _this.unprotected)&&(identical(other.strict, _this.strict) || other.strict == _this.strict)&&(identical(other.safeMode, _this.safeMode) || other.safeMode == _this.safeMode)&&const DeepCollectionEquality().equals(other.hotKeys, _this.hotKeys));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrayState&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.port, _this.port) || other.port == _this.port)&&(identical(other.autoLaunch, _this.autoLaunch) || other.autoLaunch == _this.autoLaunch)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.tunEnable, _this.tunEnable) || other.tunEnable == _this.tunEnable)&&(identical(other.isStart, _this.isStart) || other.isStart == _this.isStart)&&(identical(other.suspended, _this.suspended) || other.suspended == _this.suspended)&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.showTrayTitle, _this.showTrayTitle) || other.showTrayTitle == _this.showTrayTitle)&&(identical(other.monochromeTrayIcon, _this.monochromeTrayIcon) || other.monochromeTrayIcon == _this.monochromeTrayIcon)&&(identical(other.guardState, _this.guardState) || other.guardState == _this.guardState)&&(identical(other.recovery, _this.recovery) || other.recovery == _this.recovery)&&(identical(other.webHeld, _this.webHeld) || other.webHeld == _this.webHeld)&&(identical(other.serverGone, _this.serverGone) || other.serverGone == _this.serverGone)&&(identical(other.protectionPaused, _this.protectionPaused) || other.protectionPaused == _this.protectionPaused)&&(identical(other.unprotected, _this.unprotected) || other.unprotected == _this.unprotected)&&(identical(other.strict, _this.strict) || other.strict == _this.strict)&&(identical(other.safeMode, _this.safeMode) || other.safeMode == _this.safeMode)&&const DeepCollectionEquality().equals(other.hotKeys, _this.hotKeys));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TrayState;
-  return Object.hashAll([runtimeType,_this.mode,_this.port,_this.autoLaunch,_this.systemProxy,_this.tunEnable,_this.isStart,_this.suspended,const DeepCollectionEquality().hash(_this.groups),const DeepCollectionEquality().hash(_this.selectedMap),_this.showTrayTitle,_this.monochromeTrayIcon,_this.guardState,_this.recovery,_this.serverGone,_this.protectionPaused,_this.unprotected,_this.strict,_this.safeMode,const DeepCollectionEquality().hash(_this.hotKeys)]);
+  return Object.hashAll([runtimeType,_this.mode,_this.port,_this.autoLaunch,_this.systemProxy,_this.tunEnable,_this.isStart,_this.suspended,const DeepCollectionEquality().hash(_this.groups),const DeepCollectionEquality().hash(_this.selectedMap),_this.showTrayTitle,_this.monochromeTrayIcon,_this.guardState,_this.recovery,_this.webHeld,_this.serverGone,_this.protectionPaused,_this.unprotected,_this.strict,_this.safeMode,const DeepCollectionEquality().hash(_this.hotKeys)]);
 }
 
 @override
 String toString() {
   final _this = this as TrayState;
-  return 'TrayState(mode: ${_this.mode}, port: ${_this.port}, autoLaunch: ${_this.autoLaunch}, systemProxy: ${_this.systemProxy}, tunEnable: ${_this.tunEnable}, isStart: ${_this.isStart}, suspended: ${_this.suspended}, groups: ${_this.groups}, selectedMap: ${_this.selectedMap}, showTrayTitle: ${_this.showTrayTitle}, monochromeTrayIcon: ${_this.monochromeTrayIcon}, guardState: ${_this.guardState}, recovery: ${_this.recovery}, serverGone: ${_this.serverGone}, protectionPaused: ${_this.protectionPaused}, unprotected: ${_this.unprotected}, strict: ${_this.strict}, safeMode: ${_this.safeMode}, hotKeys: ${_this.hotKeys})';
+  return 'TrayState(mode: ${_this.mode}, port: ${_this.port}, autoLaunch: ${_this.autoLaunch}, systemProxy: ${_this.systemProxy}, tunEnable: ${_this.tunEnable}, isStart: ${_this.isStart}, suspended: ${_this.suspended}, groups: ${_this.groups}, selectedMap: ${_this.selectedMap}, showTrayTitle: ${_this.showTrayTitle}, monochromeTrayIcon: ${_this.monochromeTrayIcon}, guardState: ${_this.guardState}, recovery: ${_this.recovery}, webHeld: ${_this.webHeld}, serverGone: ${_this.serverGone}, protectionPaused: ${_this.protectionPaused}, unprotected: ${_this.unprotected}, strict: ${_this.strict}, safeMode: ${_this.safeMode}, hotKeys: ${_this.hotKeys})';
 }
 
 
@@ -588,7 +588,7 @@ abstract mixin class $TrayStateCopyWith<$Res>  {
   factory $TrayStateCopyWith(TrayState value, $Res Function(TrayState) _then) = _$TrayStateCopyWithImpl;
 @useResult
 $Res call({
- Mode mode, int port, bool autoLaunch, bool systemProxy, bool tunEnable, bool isStart, bool suspended, List<Group> groups, Map<String, String> selectedMap, bool showTrayTitle, bool monochromeTrayIcon, GuardState guardState, RecoveryPhase recovery, bool serverGone, bool protectionPaused, bool unprotected, bool strict, bool safeMode, Map<HotAction, HotKeyAction> hotKeys
+ Mode mode, int port, bool autoLaunch, bool systemProxy, bool tunEnable, bool isStart, bool suspended, List<Group> groups, Map<String, String> selectedMap, bool showTrayTitle, bool monochromeTrayIcon, GuardState guardState, RecoveryPhase recovery, bool webHeld, bool serverGone, bool protectionPaused, bool unprotected, bool strict, bool safeMode, Map<HotAction, HotKeyAction> hotKeys
 });
 
 
@@ -605,7 +605,7 @@ class _$TrayStateCopyWithImpl<$Res>
 
 /// Create a copy of TrayState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? port = null,Object? autoLaunch = null,Object? systemProxy = null,Object? tunEnable = null,Object? isStart = null,Object? suspended = null,Object? groups = null,Object? selectedMap = null,Object? showTrayTitle = null,Object? monochromeTrayIcon = null,Object? guardState = null,Object? recovery = null,Object? serverGone = null,Object? protectionPaused = null,Object? unprotected = null,Object? strict = null,Object? safeMode = null,Object? hotKeys = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? port = null,Object? autoLaunch = null,Object? systemProxy = null,Object? tunEnable = null,Object? isStart = null,Object? suspended = null,Object? groups = null,Object? selectedMap = null,Object? showTrayTitle = null,Object? monochromeTrayIcon = null,Object? guardState = null,Object? recovery = null,Object? webHeld = null,Object? serverGone = null,Object? protectionPaused = null,Object? unprotected = null,Object? strict = null,Object? safeMode = null,Object? hotKeys = null,}) {
   return _then(TrayState(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as Mode,port: null == port ? _self.port : port // ignore: cast_nullable_to_non_nullable
@@ -620,7 +620,8 @@ as Map<String, String>,showTrayTitle: null == showTrayTitle ? _self.showTrayTitl
 as bool,monochromeTrayIcon: null == monochromeTrayIcon ? _self.monochromeTrayIcon : monochromeTrayIcon // ignore: cast_nullable_to_non_nullable
 as bool,guardState: null == guardState ? _self.guardState : guardState // ignore: cast_nullable_to_non_nullable
 as GuardState,recovery: null == recovery ? _self.recovery : recovery // ignore: cast_nullable_to_non_nullable
-as RecoveryPhase,serverGone: null == serverGone ? _self.serverGone : serverGone // ignore: cast_nullable_to_non_nullable
+as RecoveryPhase,webHeld: null == webHeld ? _self.webHeld : webHeld // ignore: cast_nullable_to_non_nullable
+as bool,serverGone: null == serverGone ? _self.serverGone : serverGone // ignore: cast_nullable_to_non_nullable
 as bool,protectionPaused: null == protectionPaused ? _self.protectionPaused : protectionPaused // ignore: cast_nullable_to_non_nullable
 as bool,unprotected: null == unprotected ? _self.unprotected : unprotected // ignore: cast_nullable_to_non_nullable
 as bool,strict: null == strict ? _self.strict : strict // ignore: cast_nullable_to_non_nullable
@@ -711,10 +712,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Mode mode,  int port,  bool autoLaunch,  bool systemProxy,  bool tunEnable,  bool isStart,  bool suspended,  List<Group> groups,  Map<String, String> selectedMap,  bool showTrayTitle,  bool monochromeTrayIcon,  GuardState guardState,  RecoveryPhase recovery,  bool serverGone,  bool protectionPaused,  bool unprotected,  bool strict,  bool safeMode,  Map<HotAction, HotKeyAction> hotKeys)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Mode mode,  int port,  bool autoLaunch,  bool systemProxy,  bool tunEnable,  bool isStart,  bool suspended,  List<Group> groups,  Map<String, String> selectedMap,  bool showTrayTitle,  bool monochromeTrayIcon,  GuardState guardState,  RecoveryPhase recovery,  bool webHeld,  bool serverGone,  bool protectionPaused,  bool unprotected,  bool strict,  bool safeMode,  Map<HotAction, HotKeyAction> hotKeys)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrayState() when $default != null:
-return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.tunEnable,_that.isStart,_that.suspended,_that.groups,_that.selectedMap,_that.showTrayTitle,_that.monochromeTrayIcon,_that.guardState,_that.recovery,_that.serverGone,_that.protectionPaused,_that.unprotected,_that.strict,_that.safeMode,_that.hotKeys);case _:
+return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.tunEnable,_that.isStart,_that.suspended,_that.groups,_that.selectedMap,_that.showTrayTitle,_that.monochromeTrayIcon,_that.guardState,_that.recovery,_that.webHeld,_that.serverGone,_that.protectionPaused,_that.unprotected,_that.strict,_that.safeMode,_that.hotKeys);case _:
   return orElse();
 
 }
@@ -732,10 +733,10 @@ return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Mode mode,  int port,  bool autoLaunch,  bool systemProxy,  bool tunEnable,  bool isStart,  bool suspended,  List<Group> groups,  Map<String, String> selectedMap,  bool showTrayTitle,  bool monochromeTrayIcon,  GuardState guardState,  RecoveryPhase recovery,  bool serverGone,  bool protectionPaused,  bool unprotected,  bool strict,  bool safeMode,  Map<HotAction, HotKeyAction> hotKeys)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Mode mode,  int port,  bool autoLaunch,  bool systemProxy,  bool tunEnable,  bool isStart,  bool suspended,  List<Group> groups,  Map<String, String> selectedMap,  bool showTrayTitle,  bool monochromeTrayIcon,  GuardState guardState,  RecoveryPhase recovery,  bool webHeld,  bool serverGone,  bool protectionPaused,  bool unprotected,  bool strict,  bool safeMode,  Map<HotAction, HotKeyAction> hotKeys)  $default,) {final _that = this;
 switch (_that) {
 case _TrayState():
-return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.tunEnable,_that.isStart,_that.suspended,_that.groups,_that.selectedMap,_that.showTrayTitle,_that.monochromeTrayIcon,_that.guardState,_that.recovery,_that.serverGone,_that.protectionPaused,_that.unprotected,_that.strict,_that.safeMode,_that.hotKeys);case _:
+return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.tunEnable,_that.isStart,_that.suspended,_that.groups,_that.selectedMap,_that.showTrayTitle,_that.monochromeTrayIcon,_that.guardState,_that.recovery,_that.webHeld,_that.serverGone,_that.protectionPaused,_that.unprotected,_that.strict,_that.safeMode,_that.hotKeys);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -752,10 +753,10 @@ return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Mode mode,  int port,  bool autoLaunch,  bool systemProxy,  bool tunEnable,  bool isStart,  bool suspended,  List<Group> groups,  Map<String, String> selectedMap,  bool showTrayTitle,  bool monochromeTrayIcon,  GuardState guardState,  RecoveryPhase recovery,  bool serverGone,  bool protectionPaused,  bool unprotected,  bool strict,  bool safeMode,  Map<HotAction, HotKeyAction> hotKeys)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Mode mode,  int port,  bool autoLaunch,  bool systemProxy,  bool tunEnable,  bool isStart,  bool suspended,  List<Group> groups,  Map<String, String> selectedMap,  bool showTrayTitle,  bool monochromeTrayIcon,  GuardState guardState,  RecoveryPhase recovery,  bool webHeld,  bool serverGone,  bool protectionPaused,  bool unprotected,  bool strict,  bool safeMode,  Map<HotAction, HotKeyAction> hotKeys)?  $default,) {final _that = this;
 switch (_that) {
 case _TrayState() when $default != null:
-return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.tunEnable,_that.isStart,_that.suspended,_that.groups,_that.selectedMap,_that.showTrayTitle,_that.monochromeTrayIcon,_that.guardState,_that.recovery,_that.serverGone,_that.protectionPaused,_that.unprotected,_that.strict,_that.safeMode,_that.hotKeys);case _:
+return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.tunEnable,_that.isStart,_that.suspended,_that.groups,_that.selectedMap,_that.showTrayTitle,_that.monochromeTrayIcon,_that.guardState,_that.recovery,_that.webHeld,_that.serverGone,_that.protectionPaused,_that.unprotected,_that.strict,_that.safeMode,_that.hotKeys);case _:
   return null;
 
 }
@@ -767,7 +768,7 @@ return $default(_that.mode,_that.port,_that.autoLaunch,_that.systemProxy,_that.t
 
 
 class _TrayState implements TrayState {
-  const _TrayState({required this.mode, required this.port, required this.autoLaunch, required this.systemProxy, required this.tunEnable, required this.isStart, this.suspended = false, required  List<Group> groups, required  Map<String, String> selectedMap, required this.showTrayTitle, this.monochromeTrayIcon = true, this.guardState = GuardState.off, this.recovery = RecoveryPhase.none, this.serverGone = false, this.protectionPaused = false, this.unprotected = false, this.strict = false, required this.safeMode,  Map<HotAction, HotKeyAction> hotKeys = const {}}): _groups = groups,_selectedMap = selectedMap,_hotKeys = hotKeys;
+  const _TrayState({required this.mode, required this.port, required this.autoLaunch, required this.systemProxy, required this.tunEnable, required this.isStart, this.suspended = false, required  List<Group> groups, required  Map<String, String> selectedMap, required this.showTrayTitle, this.monochromeTrayIcon = true, this.guardState = GuardState.off, this.recovery = RecoveryPhase.none, this.webHeld = false, this.serverGone = false, this.protectionPaused = false, this.unprotected = false, this.strict = false, required this.safeMode,  Map<HotAction, HotKeyAction> hotKeys = const {}}): _groups = groups,_selectedMap = selectedMap,_hotKeys = hotKeys;
   
 
 @override final  Mode mode;
@@ -795,6 +796,7 @@ class _TrayState implements TrayState {
 @override@JsonKey() final  bool monochromeTrayIcon;
 @override@JsonKey() final  GuardState guardState;
 @override@JsonKey() final  RecoveryPhase recovery;
+@override@JsonKey() final  bool webHeld;
 @override@JsonKey() final  bool serverGone;
 @override@JsonKey() final  bool protectionPaused;
 @override@JsonKey() final  bool unprotected;
@@ -818,18 +820,18 @@ _$TrayStateCopyWith<_TrayState> get copyWith => __$TrayStateCopyWithImpl<_TraySt
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrayState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.port, port) || other.port == port)&&(identical(other.autoLaunch, autoLaunch) || other.autoLaunch == autoLaunch)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.tunEnable, tunEnable) || other.tunEnable == tunEnable)&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.suspended, suspended) || other.suspended == suspended)&&const DeepCollectionEquality().equals(other.groups, _groups)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.showTrayTitle, showTrayTitle) || other.showTrayTitle == showTrayTitle)&&(identical(other.monochromeTrayIcon, monochromeTrayIcon) || other.monochromeTrayIcon == monochromeTrayIcon)&&(identical(other.guardState, guardState) || other.guardState == guardState)&&(identical(other.recovery, recovery) || other.recovery == recovery)&&(identical(other.serverGone, serverGone) || other.serverGone == serverGone)&&(identical(other.protectionPaused, protectionPaused) || other.protectionPaused == protectionPaused)&&(identical(other.unprotected, unprotected) || other.unprotected == unprotected)&&(identical(other.strict, strict) || other.strict == strict)&&(identical(other.safeMode, safeMode) || other.safeMode == safeMode)&&const DeepCollectionEquality().equals(other.hotKeys, _hotKeys));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrayState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.port, port) || other.port == port)&&(identical(other.autoLaunch, autoLaunch) || other.autoLaunch == autoLaunch)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.tunEnable, tunEnable) || other.tunEnable == tunEnable)&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.suspended, suspended) || other.suspended == suspended)&&const DeepCollectionEquality().equals(other.groups, _groups)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.showTrayTitle, showTrayTitle) || other.showTrayTitle == showTrayTitle)&&(identical(other.monochromeTrayIcon, monochromeTrayIcon) || other.monochromeTrayIcon == monochromeTrayIcon)&&(identical(other.guardState, guardState) || other.guardState == guardState)&&(identical(other.recovery, recovery) || other.recovery == recovery)&&(identical(other.webHeld, webHeld) || other.webHeld == webHeld)&&(identical(other.serverGone, serverGone) || other.serverGone == serverGone)&&(identical(other.protectionPaused, protectionPaused) || other.protectionPaused == protectionPaused)&&(identical(other.unprotected, unprotected) || other.unprotected == unprotected)&&(identical(other.strict, strict) || other.strict == strict)&&(identical(other.safeMode, safeMode) || other.safeMode == safeMode)&&const DeepCollectionEquality().equals(other.hotKeys, _hotKeys));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,mode,port,autoLaunch,systemProxy,tunEnable,isStart,suspended,const DeepCollectionEquality().hash(_groups),const DeepCollectionEquality().hash(_selectedMap),showTrayTitle,monochromeTrayIcon,guardState,recovery,serverGone,protectionPaused,unprotected,strict,safeMode,const DeepCollectionEquality().hash(_hotKeys)]);
+    return Object.hashAll([runtimeType,mode,port,autoLaunch,systemProxy,tunEnable,isStart,suspended,const DeepCollectionEquality().hash(_groups),const DeepCollectionEquality().hash(_selectedMap),showTrayTitle,monochromeTrayIcon,guardState,recovery,webHeld,serverGone,protectionPaused,unprotected,strict,safeMode,const DeepCollectionEquality().hash(_hotKeys)]);
 }
 
 @override
 String toString() {
-    return 'TrayState(mode: $mode, port: $port, autoLaunch: $autoLaunch, systemProxy: $systemProxy, tunEnable: $tunEnable, isStart: $isStart, suspended: $suspended, groups: $groups, selectedMap: $selectedMap, showTrayTitle: $showTrayTitle, monochromeTrayIcon: $monochromeTrayIcon, guardState: $guardState, recovery: $recovery, serverGone: $serverGone, protectionPaused: $protectionPaused, unprotected: $unprotected, strict: $strict, safeMode: $safeMode, hotKeys: $hotKeys)';
+    return 'TrayState(mode: $mode, port: $port, autoLaunch: $autoLaunch, systemProxy: $systemProxy, tunEnable: $tunEnable, isStart: $isStart, suspended: $suspended, groups: $groups, selectedMap: $selectedMap, showTrayTitle: $showTrayTitle, monochromeTrayIcon: $monochromeTrayIcon, guardState: $guardState, recovery: $recovery, webHeld: $webHeld, serverGone: $serverGone, protectionPaused: $protectionPaused, unprotected: $unprotected, strict: $strict, safeMode: $safeMode, hotKeys: $hotKeys)';
 }
 
 
@@ -840,7 +842,7 @@ abstract mixin class _$TrayStateCopyWith<$Res> implements $TrayStateCopyWith<$Re
   factory _$TrayStateCopyWith(_TrayState value, $Res Function(_TrayState) _then) = __$TrayStateCopyWithImpl;
 @override @useResult
 $Res call({
- Mode mode, int port, bool autoLaunch, bool systemProxy, bool tunEnable, bool isStart, bool suspended, List<Group> groups, Map<String, String> selectedMap, bool showTrayTitle, bool monochromeTrayIcon, GuardState guardState, RecoveryPhase recovery, bool serverGone, bool protectionPaused, bool unprotected, bool strict, bool safeMode, Map<HotAction, HotKeyAction> hotKeys
+ Mode mode, int port, bool autoLaunch, bool systemProxy, bool tunEnable, bool isStart, bool suspended, List<Group> groups, Map<String, String> selectedMap, bool showTrayTitle, bool monochromeTrayIcon, GuardState guardState, RecoveryPhase recovery, bool webHeld, bool serverGone, bool protectionPaused, bool unprotected, bool strict, bool safeMode, Map<HotAction, HotKeyAction> hotKeys
 });
 
 
@@ -857,7 +859,7 @@ class __$TrayStateCopyWithImpl<$Res>
 
 /// Create a copy of TrayState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? port = null,Object? autoLaunch = null,Object? systemProxy = null,Object? tunEnable = null,Object? isStart = null,Object? suspended = null,Object? groups = null,Object? selectedMap = null,Object? showTrayTitle = null,Object? monochromeTrayIcon = null,Object? guardState = null,Object? recovery = null,Object? serverGone = null,Object? protectionPaused = null,Object? unprotected = null,Object? strict = null,Object? safeMode = null,Object? hotKeys = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? port = null,Object? autoLaunch = null,Object? systemProxy = null,Object? tunEnable = null,Object? isStart = null,Object? suspended = null,Object? groups = null,Object? selectedMap = null,Object? showTrayTitle = null,Object? monochromeTrayIcon = null,Object? guardState = null,Object? recovery = null,Object? webHeld = null,Object? serverGone = null,Object? protectionPaused = null,Object? unprotected = null,Object? strict = null,Object? safeMode = null,Object? hotKeys = null,}) {
   return _then(_TrayState(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as Mode,port: null == port ? _self.port : port // ignore: cast_nullable_to_non_nullable
@@ -872,7 +874,8 @@ as Map<String, String>,showTrayTitle: null == showTrayTitle ? _self.showTrayTitl
 as bool,monochromeTrayIcon: null == monochromeTrayIcon ? _self.monochromeTrayIcon : monochromeTrayIcon // ignore: cast_nullable_to_non_nullable
 as bool,guardState: null == guardState ? _self.guardState : guardState // ignore: cast_nullable_to_non_nullable
 as GuardState,recovery: null == recovery ? _self.recovery : recovery // ignore: cast_nullable_to_non_nullable
-as RecoveryPhase,serverGone: null == serverGone ? _self.serverGone : serverGone // ignore: cast_nullable_to_non_nullable
+as RecoveryPhase,webHeld: null == webHeld ? _self.webHeld : webHeld // ignore: cast_nullable_to_non_nullable
+as bool,serverGone: null == serverGone ? _self.serverGone : serverGone // ignore: cast_nullable_to_non_nullable
 as bool,protectionPaused: null == protectionPaused ? _self.protectionPaused : protectionPaused // ignore: cast_nullable_to_non_nullable
 as bool,unprotected: null == unprotected ? _self.unprotected : unprotected // ignore: cast_nullable_to_non_nullable
 as bool,strict: null == strict ? _self.strict : strict // ignore: cast_nullable_to_non_nullable
@@ -3096,7 +3099,7 @@ as List<NavigationItem>,
 /// @nodoc
 mixin _$ProxyState {
 
- bool get isStart; bool get systemProxy; List<String> get bassDomain; int get port; String? get pacScript;
+ bool get isStart; bool get held; bool get systemProxy; List<String> get bassDomain; int get port; String? get pacScript;
 /// Create a copy of ProxyState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3108,20 +3111,20 @@ $ProxyStateCopyWith<ProxyState> get copyWith => _$ProxyStateCopyWithImpl<ProxySt
 @override
 bool operator ==(Object other) {
   final _this = this as ProxyState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxyState&&(identical(other.isStart, _this.isStart) || other.isStart == _this.isStart)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, _this.bassDomain)&&(identical(other.port, _this.port) || other.port == _this.port)&&(identical(other.pacScript, _this.pacScript) || other.pacScript == _this.pacScript));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxyState&&(identical(other.isStart, _this.isStart) || other.isStart == _this.isStart)&&(identical(other.held, _this.held) || other.held == _this.held)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, _this.bassDomain)&&(identical(other.port, _this.port) || other.port == _this.port)&&(identical(other.pacScript, _this.pacScript) || other.pacScript == _this.pacScript));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ProxyState;
-  return Object.hash(runtimeType,_this.isStart,_this.systemProxy,const DeepCollectionEquality().hash(_this.bassDomain),_this.port,_this.pacScript);
+  return Object.hash(runtimeType,_this.isStart,_this.held,_this.systemProxy,const DeepCollectionEquality().hash(_this.bassDomain),_this.port,_this.pacScript);
 }
 
 @override
 String toString() {
   final _this = this as ProxyState;
-  return 'ProxyState(isStart: ${_this.isStart}, systemProxy: ${_this.systemProxy}, bassDomain: ${_this.bassDomain}, port: ${_this.port}, pacScript: ${_this.pacScript})';
+  return 'ProxyState(isStart: ${_this.isStart}, held: ${_this.held}, systemProxy: ${_this.systemProxy}, bassDomain: ${_this.bassDomain}, port: ${_this.port}, pacScript: ${_this.pacScript})';
 }
 
 
@@ -3132,7 +3135,7 @@ abstract mixin class $ProxyStateCopyWith<$Res>  {
   factory $ProxyStateCopyWith(ProxyState value, $Res Function(ProxyState) _then) = _$ProxyStateCopyWithImpl;
 @useResult
 $Res call({
- bool isStart, bool systemProxy, List<String> bassDomain, int port, String? pacScript
+ bool isStart, bool held, bool systemProxy, List<String> bassDomain, int port, String? pacScript
 });
 
 
@@ -3149,9 +3152,10 @@ class _$ProxyStateCopyWithImpl<$Res>
 
 /// Create a copy of ProxyState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? isStart = null,Object? systemProxy = null,Object? bassDomain = null,Object? port = null,Object? pacScript = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? isStart = null,Object? held = null,Object? systemProxy = null,Object? bassDomain = null,Object? port = null,Object? pacScript = freezed,}) {
   return _then(ProxyState(
 isStart: null == isStart ? _self.isStart : isStart // ignore: cast_nullable_to_non_nullable
+as bool,held: null == held ? _self.held : held // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bassDomain: null == bassDomain ? _self.bassDomain : bassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,port: null == port ? _self.port : port // ignore: cast_nullable_to_non_nullable
@@ -3241,10 +3245,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isStart,  bool systemProxy,  List<String> bassDomain,  int port,  String? pacScript)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isStart,  bool held,  bool systemProxy,  List<String> bassDomain,  int port,  String? pacScript)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProxyState() when $default != null:
-return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port,_that.pacScript);case _:
+return $default(_that.isStart,_that.held,_that.systemProxy,_that.bassDomain,_that.port,_that.pacScript);case _:
   return orElse();
 
 }
@@ -3262,10 +3266,10 @@ return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isStart,  bool systemProxy,  List<String> bassDomain,  int port,  String? pacScript)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isStart,  bool held,  bool systemProxy,  List<String> bassDomain,  int port,  String? pacScript)  $default,) {final _that = this;
 switch (_that) {
 case _ProxyState():
-return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port,_that.pacScript);case _:
+return $default(_that.isStart,_that.held,_that.systemProxy,_that.bassDomain,_that.port,_that.pacScript);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3282,10 +3286,10 @@ return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isStart,  bool systemProxy,  List<String> bassDomain,  int port,  String? pacScript)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isStart,  bool held,  bool systemProxy,  List<String> bassDomain,  int port,  String? pacScript)?  $default,) {final _that = this;
 switch (_that) {
 case _ProxyState() when $default != null:
-return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port,_that.pacScript);case _:
+return $default(_that.isStart,_that.held,_that.systemProxy,_that.bassDomain,_that.port,_that.pacScript);case _:
   return null;
 
 }
@@ -3297,10 +3301,11 @@ return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port,_tha
 
 
 class _ProxyState implements ProxyState {
-  const _ProxyState({required this.isStart, required this.systemProxy, required  List<String> bassDomain, required this.port, this.pacScript}): _bassDomain = bassDomain;
+  const _ProxyState({required this.isStart, this.held = false, required this.systemProxy, required  List<String> bassDomain, required this.port, this.pacScript}): _bassDomain = bassDomain;
   
 
 @override final  bool isStart;
+@override@JsonKey() final  bool held;
 @override final  bool systemProxy;
  final  List<String> _bassDomain;
 @override List<String> get bassDomain {
@@ -3322,18 +3327,18 @@ _$ProxyStateCopyWith<_ProxyState> get copyWith => __$ProxyStateCopyWithImpl<_Pro
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxyState&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, _bassDomain)&&(identical(other.port, port) || other.port == port)&&(identical(other.pacScript, pacScript) || other.pacScript == pacScript));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxyState&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.held, held) || other.held == held)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, _bassDomain)&&(identical(other.port, port) || other.port == port)&&(identical(other.pacScript, pacScript) || other.pacScript == pacScript));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,isStart,systemProxy,const DeepCollectionEquality().hash(_bassDomain),port,pacScript);
+    return Object.hash(runtimeType,isStart,held,systemProxy,const DeepCollectionEquality().hash(_bassDomain),port,pacScript);
 }
 
 @override
 String toString() {
-    return 'ProxyState(isStart: $isStart, systemProxy: $systemProxy, bassDomain: $bassDomain, port: $port, pacScript: $pacScript)';
+    return 'ProxyState(isStart: $isStart, held: $held, systemProxy: $systemProxy, bassDomain: $bassDomain, port: $port, pacScript: $pacScript)';
 }
 
 
@@ -3344,7 +3349,7 @@ abstract mixin class _$ProxyStateCopyWith<$Res> implements $ProxyStateCopyWith<$
   factory _$ProxyStateCopyWith(_ProxyState value, $Res Function(_ProxyState) _then) = __$ProxyStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool isStart, bool systemProxy, List<String> bassDomain, int port, String? pacScript
+ bool isStart, bool held, bool systemProxy, List<String> bassDomain, int port, String? pacScript
 });
 
 
@@ -3361,9 +3366,10 @@ class __$ProxyStateCopyWithImpl<$Res>
 
 /// Create a copy of ProxyState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? isStart = null,Object? systemProxy = null,Object? bassDomain = null,Object? port = null,Object? pacScript = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? isStart = null,Object? held = null,Object? systemProxy = null,Object? bassDomain = null,Object? port = null,Object? pacScript = freezed,}) {
   return _then(_ProxyState(
 isStart: null == isStart ? _self.isStart : isStart // ignore: cast_nullable_to_non_nullable
+as bool,held: null == held ? _self.held : held // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bassDomain: null == bassDomain ? _self._bassDomain : bassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,port: null == port ? _self.port : port // ignore: cast_nullable_to_non_nullable

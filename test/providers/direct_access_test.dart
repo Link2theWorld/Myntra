@@ -22,6 +22,20 @@ import '../helpers/test_profiles.dart';
 class _CommonAction extends CommonAction {
   bool? agrees = true;
   final asked = <String>[];
+  bool? triesAgain;
+  final held = <String>[];
+
+  @override
+  Future<bool?> showHeldChoice() async {
+    held.add('asked');
+    return triesAgain;
+  }
+
+  @override
+  void reconnect() => held.add('reconnect');
+
+  @override
+  void abandonRun() => held.add('disconnect');
 
   @override
   Future<bool?> showDirectConfirmation(String message) async {
@@ -260,6 +274,34 @@ void main() {
       concord.helper!.state = 'blocked';
       await expectRefused(NoRoute.guarded, '断网保护拦住了网络，请重新连接后再试');
     });
+
+    for (final guarded in [true, false]) {
+      test(
+        'or a proxy left on for a lost run, never goes direct, but tries '
+        'again or disconnects${guarded ? ', behind the block' : ''}',
+        () async {
+          await open(guarded: guarded);
+          if (guarded) concord.helper!.state = 'blocked';
+          container.read(runHeldProvider.notifier).value = true;
+          container.read(runRecoveryProvider.notifier).value = (
+            phase: RecoveryPhase.gaveUp,
+            reason: '',
+          );
+          for (final (answer, done) in [
+            (true, 'reconnect'),
+            (false, 'disconnect'),
+            (null, 'asked'),
+          ]) {
+            common.held.clear();
+            common.triesAgain = answer;
+            expect(await common.confirmDirect('check'), isNull);
+            expect(common.held.last, done);
+          }
+          expect(common.asked, isEmpty);
+          expect(network.connections, isEmpty);
+        },
+      );
+    }
 
     test(
       'that an administrator opened for now leaves it to the user',

@@ -27,10 +27,7 @@ class CommonAction extends _$CommonAction {
 
   void toggleRunning() {
     final recovery = ref.read(recoveryActionProvider.notifier);
-    if (recovery.active && !recovery.reconnecting) {
-      recovery.reconnect(mayAsk: true);
-      return;
-    }
+    if (recovery.active && !recovery.reconnecting) return reconnect();
     final running = !ref.read(isStartProvider) && !recovery.reconnecting;
     if (!running && ref.read(strictHoldsProvider)) {
       unawaited(globalState.safeRun(disconnectInStrictMode));
@@ -55,10 +52,15 @@ class CommonAction extends _$CommonAction {
     );
   }
 
+  void reconnect() =>
+      ref.read(recoveryActionProvider.notifier).reconnect(mayAsk: true);
+
   /// Opens the block of a run that did not come back.
   void abandonRun() => unawaited(
     globalState.safeRun(
-      () => ref.read(setupActionProvider.notifier).setRunning(false),
+      ref.read(strictHoldsProvider)
+          ? disconnectInStrictMode
+          : () => ref.read(setupActionProvider.notifier).setRunning(false),
     ),
   );
 
@@ -356,9 +358,43 @@ class CommonAction extends _$CommonAction {
         } finally {
           _askingDirect = false;
         }
+      case NoRoute.held || NoRoute.guarded
+          when ref.read(recoveryActionProvider.notifier).active:
+        if (_askingDirect) return null;
+        _askingDirect = true;
+        try {
+          switch (await showHeldChoice()) {
+            case true:
+              reconnect();
+            case false:
+              abandonRun();
+            case null:
+          }
+          return null;
+        } finally {
+          _askingDirect = false;
+        }
       case final reason:
         throw NoRouteException(reason);
     }
+  }
+
+  /// True tries again, false disconnects.
+  @protected
+  Future<bool?> showHeldChoice() async {
+    await windowPort?.show();
+    return dialogs.showChoices(
+      title: currentAppLocalizations.noRouteHeld,
+      message: TextSpan(
+        text: ref.read(strictHoldsProvider)
+            ? currentAppLocalizations.disconnectStaysBlocked
+            : currentAppLocalizations.disconnectGoesDirect,
+      ),
+      choices: [
+        (false, currentAppLocalizations.disconnect),
+        (true, currentAppLocalizations.reconnect),
+      ],
+    );
   }
 
   @protected

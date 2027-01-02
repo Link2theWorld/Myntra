@@ -56,8 +56,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         unawaited(ref.read(systemActionProvider.notifier).offerWslRestart());
       }
     });
-    // A rejected profile stays selected on purpose: silently reverting to
-    // the previous one hides the error and looks like the switch was lost.
     ref.listenManual(currentProfileIdProvider, (prev, next) {
       if (prev == next) return;
       runAfterFrame(() {

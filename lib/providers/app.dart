@@ -366,6 +366,38 @@ class RunStarting extends _$RunStarting with AutoDisposeNotifierMixin {
   }
 }
 
+/// Whether a run that came up is still wanted, which only the user ends.
+@Riverpod(keepAlive: true)
+class RunHeld extends _$RunHeld with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return false;
+  }
+}
+
+@Riverpod(keepAlive: true)
+SystemProxyQueue? systemProxyQueue(Ref ref) =>
+    system.isDesktop && !ref.watch(safeModeProvider)
+    ? SystemProxyQueue(const NativeSystemProxy())
+    : null;
+
+@Riverpod(keepAlive: true)
+class SystemProxyFailed extends _$SystemProxyFailed
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return false;
+  }
+}
+
+@Riverpod(keepAlive: true)
+class ProfileRefusals extends _$ProfileRefusals with AutoDisposeNotifierMixin {
+  @override
+  Map<int, String> build() {
+    return const {};
+  }
+}
+
 /// A run its Core lost, until it is back or the user ends it.
 @Riverpod(keepAlive: true)
 class RunRecovery extends _$RunRecovery with AutoDisposeNotifierMixin {

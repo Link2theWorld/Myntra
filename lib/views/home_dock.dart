@@ -657,10 +657,21 @@ class _Footnote extends ConsumerWidget {
           label: appLocalizations.reauthorizeCore,
           onPressed: ref.read(setupActionProvider.notifier).reauthorizeCore,
         ),
-      if (protection.canAbandon)
+      if (protection.recovery == RecoveryPhase.reconnecting)
+        SkyIconButton(
+          glyph: AppGlyphs.refresh,
+          label: appLocalizations.reconnect,
+          onPressed: ref.read(commonActionProvider.notifier).reconnect,
+        ),
+      if (protection.recovery == RecoveryPhase.gaveUp)
         SkyIconButton(
           glyph: AppGlyphs.power,
-          label: appLocalizations.disconnect,
+          label: [
+            appLocalizations.disconnect,
+            protection.strict
+                ? appLocalizations.disconnectStaysBlocked
+                : appLocalizations.disconnectGoesDirect,
+          ].join('\n'),
           onPressed: ref.read(commonActionProvider.notifier).abandonRun,
         ),
       if (protection.canAllowDirect)

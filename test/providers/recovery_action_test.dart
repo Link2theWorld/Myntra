@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../core/desktop/fakes.dart';
+import '../helpers/preferences.dart';
 import '../helpers/test_profiles.dart';
 
 /// Restarts at the times it is asked to, each ending the way [outcome] says.
@@ -59,7 +60,10 @@ void main() {
   late RecoveryAction recovery;
   late DateTime lostAt;
 
-  setUp(() => loadAppLocalizations(const Locale('en')));
+  setUp(() {
+    loadAppLocalizations(const Locale('en'));
+    return mockPreferences();
+  });
 
   RecoveryPhase phase() => container.read(runRecoveryProvider).phase;
 

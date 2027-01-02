@@ -9,6 +9,7 @@ import 'package:fl_clash/common/profile_content.dart';
 import 'package:fl_clash/common/webdav.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
+import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -106,6 +107,7 @@ void main() {
       final expected = {
         NoRoute.stopped: l.noRouteStopped,
         NoRoute.starting: l.noRouteStarting,
+        NoRoute.held: l.noRouteHeld,
         NoRoute.guarded: l.noRouteGuarded,
         NoRoute.strict: l.noRouteStrict,
         NoRoute.redirected: l.noRouteRedirected,
@@ -235,6 +237,41 @@ void main() {
     expect(said('zh'), '这份订阅里的节点都不支持');
     for (final Locale(:languageCode) in AppLocalizations.supportedLocales) {
       expect(said(languageCode), isNot('none'));
+    }
+  });
+
+  test('says that the Core cannot read a profile, not which call failed', () {
+    final error = ConcordRpcError('profile.inspect', const {
+      'code': -32011,
+      'data': {'kind': 'rejected'},
+    });
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l = lookupAppLocalizations(locale);
+      expect(userFacingErrorMessage(error, l), l.coreRefusedConfig);
+    }
+  });
+
+  test('names the port another program has', () {
+    final error = CoreMethodException(
+      code: 'concord_service_fault',
+      message: 'Concord did not start all requested services',
+      details: ConcordEngineStatus.fromJson(const {
+        'state': 'running',
+        'faults': [
+          {
+            'service': 'mixed',
+            'address': '127.0.0.1:7890',
+            'reason': 'address_in_use',
+            'message': 'taken',
+          },
+        ],
+      }),
+    );
+    for (final locale in AppLocalizations.supportedLocales) {
+      expect(
+        userFacingErrorMessage(error, lookupAppLocalizations(locale)),
+        contains('7890'),
+      );
     }
   });
 

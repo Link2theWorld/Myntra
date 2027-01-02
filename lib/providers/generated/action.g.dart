@@ -40,7 +40,7 @@ final class CommonActionProvider extends $NotifierProvider<CommonAction, void> {
   }
 }
 
-String _$commonActionHash() => r'dfc4b5b0c09e9aaa264f8bfa92387df7c72b7809';
+String _$commonActionHash() => r'709a0d09484118e2060324621a313cbce5df4168';
 
 abstract class _$CommonAction extends $Notifier<void> {
   void build();
@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'66a4cb6cf531d79a87eed09e3a62faf5aa1ab4b3';
+String _$setupActionHash() => r'0fd11bba1e9bc868daff140ac45e247559c8c145';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -283,7 +283,7 @@ final class CoreActionProvider extends $NotifierProvider<CoreAction, void> {
   }
 }
 
-String _$coreActionHash() => r'2fec0b87ac3d668c2e3aea9362bdc02b893f514c';
+String _$coreActionHash() => r'4ce3a50aefdb563c70c814e0f2dfdb18765300e1';
 
 abstract class _$CoreAction extends $Notifier<void> {
   void build();
@@ -342,7 +342,7 @@ final class RecoveryActionProvider
   }
 }
 
-String _$recoveryActionHash() => r'c87fda9cbd2ef0f09cf76246c24173ffe920fbe9';
+String _$recoveryActionHash() => r'bf0093170edb904cb2772641ced88aef21934310';
 
 /// Brings a Concord run back once its Core dies. It only asks for restarts:
 /// `DesktopCoreLifecycle` owns the process.
@@ -396,7 +396,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'49fa975f566425e038ab92d9a7a34ac15ed4bd89';
+String _$systemActionHash() => r'a69733c923984e6928a87d4077204ee6f9c184ae';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();
@@ -602,7 +602,7 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'9d9cfe4976a817d127509c95d2a6b96b2b6e7eab';
+String _$profilesActionHash() => r'0e4a73779e82f5eb2245f7bc96f71a787bcbd6ec';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
   void build();

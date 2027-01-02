@@ -4643,6 +4643,82 @@ class AppLocalizationsFr extends AppLocalizations {
   String get runLostBlocked => 'Réseau bloqué, reconnexion impossible';
 
   @override
+  String profileNotApplied(Object reason) {
+    return 'Pas de changement, l’ancien reste utilisé : $reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return 'Pas de changement, celui d’avant la restauration reste utilisé : $reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return 'Non modifié : $reason';
+  }
+
+  @override
+  String get coreRefusedConfig => 'Le cœur refuse ce profil';
+
+  @override
+  String portTaken(Object port) {
+    return 'Un autre programme utilise le port $port';
+  }
+
+  @override
+  String get deleteLastProfileTip =>
+      'C’est le dernier serveur. Le supprimer vous déconnecte : le trafic passe en direct et votre IP réelle est visible.';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      'C’est le dernier serveur. Le supprimer vous déconnecte et cet ordinateur n’a plus de réseau.';
+
+  @override
+  String get disconnectAndDelete => 'Déconnecter et supprimer';
+
+  @override
+  String get keepProfile => 'Ne pas supprimer';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return 'Le suivant ne marche pas : $reason. Passez à un autre qui marche, ou déconnectez-vous avant de supprimer.';
+  }
+
+  @override
+  String get runReconnectingWeb => 'Pages web retenues, reconnexion…';
+
+  @override
+  String get runLostWeb => 'Pages web retenues, reconnexion impossible';
+
+  @override
+  String get runHeldBlockedDesc =>
+      'Cet ordinateur est hors ligne pour l’instant, afin de cacher votre IP réelle.';
+
+  @override
+  String get runHeldWebDesc =>
+      'Les navigateurs n’ouvrent pas de page pour l’instant. Les autres programmes ne sont pas protégés : ils passent en direct et montrent votre IP réelle.';
+
+  @override
+  String get runLostExposedDesc =>
+      'Cet ordinateur n’est pas protégé. Tous les programmes passent en direct et montrent votre IP réelle.';
+
+  @override
+  String get disconnectGoesDirect =>
+      'Une fois déconnecté, le trafic passe en direct et votre IP réelle est visible';
+
+  @override
+  String get disconnectStaysBlocked =>
+      'Une fois déconnecté, l’ordinateur reste hors ligne sauf si un administrateur autorise l’accès direct';
+
+  @override
+  String get noRouteHeld =>
+      'Retenu pour l’instant. Réessayez une fois connecté';
+
+  @override
+  String get systemProxyNotSet =>
+      'Le proxy système n’a pas été défini. Les navigateurs passent en direct et montrent votre IP réelle';
+
+  @override
   String get reconnectNeedsAdmin =>
       'La reconnexion demande l’accord d’un administrateur';
 

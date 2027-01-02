@@ -8004,6 +8004,120 @@ abstract class AppLocalizations {
   /// **'Network blocked, couldn\'t reconnect'**
   String get runLostBlocked;
 
+  /// No description provided for @profileNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not switched, still using the one before: {reason}'**
+  String profileNotApplied(Object reason);
+
+  /// No description provided for @restoreNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not switched, still using the one from before the restore: {reason}'**
+  String restoreNotApplied(Object reason);
+
+  /// No description provided for @settingNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not changed: {reason}'**
+  String settingNotChanged(Object reason);
+
+  /// No description provided for @coreRefusedConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'The core won\'t take this profile'**
+  String get coreRefusedConfig;
+
+  /// No description provided for @portTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program is using port {port}'**
+  String portTaken(Object port);
+
+  /// No description provided for @deleteLastProfileTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last server. Deleting it disconnects you, traffic goes out directly and your real IP shows.'**
+  String get deleteLastProfileTip;
+
+  /// No description provided for @deleteLastProfileStrictTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last server. Deleting it disconnects you, and this computer goes offline.'**
+  String get deleteLastProfileStrictTip;
+
+  /// No description provided for @disconnectAndDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect and delete'**
+  String get disconnectAndDelete;
+
+  /// No description provided for @keepProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t delete'**
+  String get keepProfile;
+
+  /// No description provided for @nextProfileRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The next one doesn\'t work: {reason}. Switch to one that does, or disconnect before deleting.'**
+  String nextProfileRefused(Object reason);
+
+  /// No description provided for @runReconnectingWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web pages held back, reconnecting…'**
+  String get runReconnectingWeb;
+
+  /// No description provided for @runLostWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web pages held back, couldn\'t reconnect'**
+  String get runLostWeb;
+
+  /// No description provided for @runHeldBlockedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer is offline for now, so your real IP stays hidden.'**
+  String get runHeldBlockedDesc;
+
+  /// No description provided for @runHeldWebDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsers can\'t open pages for now. Other programs aren\'t protected: they still go out directly and show your real IP.'**
+  String get runHeldWebDesc;
+
+  /// No description provided for @runLostExposedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer isn\'t protected. Every program goes out directly and shows your real IP.'**
+  String get runLostExposedDesc;
+
+  /// No description provided for @disconnectGoesDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Once disconnected, traffic goes out directly and shows your real IP'**
+  String get disconnectGoesDirect;
+
+  /// No description provided for @disconnectStaysBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Once disconnected, this computer stays offline unless an administrator allows direct access'**
+  String get disconnectStaysBlocked;
+
+  /// No description provided for @noRouteHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held back for now. Try again once connected'**
+  String get noRouteHeld;
+
+  /// No description provided for @systemProxyNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The system proxy wasn\'t set. Browsers still go out directly and show your real IP'**
+  String get systemProxyNotSet;
+
   /// No description provided for @reconnectNeedsAdmin.
   ///
   /// In en, this message translates to:

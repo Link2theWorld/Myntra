@@ -96,7 +96,10 @@ class FlClashHttpOverrides extends HttpOverrides {
     if (read(strictHoldsProvider) && !read(strictOpenedProvider)) {
       return NoRoute.strict;
     }
-    return guard == GuardState.off ? NoRoute.stopped : NoRoute.guarded;
+    if (guard != GuardState.off) return NoRoute.guarded;
+    return read(runHeldProvider) && !read(suspendProvider)
+        ? NoRoute.held
+        : NoRoute.stopped;
   }
 
   static bool _isServedBy(Uri server, Uri url) {

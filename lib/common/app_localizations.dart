@@ -6,6 +6,8 @@ import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/profile_content.dart';
 import 'package:fl_clash/common/secret_store.dart';
+import 'package:fl_clash/core/desktop/concord_session_rpc.dart'
+    show ConcordEngineStatus, ConcordRpcError;
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/method.dart';
@@ -159,6 +161,11 @@ String? _busyPort(String message) {
       : null;
 }
 
+String? _takenPort(ConcordEngineStatus status) => status.faults
+    .where((fault) => fault.reason == 'address_in_use')
+    .map((fault) => fault.address?.split(':').last)
+    .firstWhere((port) => port != null, orElse: () => null);
+
 String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
   return networkErrorMessage(error, appLocalizations) ??
       coreLaunchBlockedMessage(error, appLocalizations) ??
@@ -179,6 +186,14 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.ruleSetInvalidTip,
         CoreMethodException(code: 'no_supported_nodes') =>
           appLocalizations.noSupportedNodes,
+        CoreMethodException(code: 'config_rejected') ||
+        ConcordRpcError(
+          code: 'rejected',
+          method: 'profile.inspect' || 'profile.preview',
+        ) => appLocalizations.coreRefusedConfig,
+        CoreMethodException(details: final ConcordEngineStatus status)
+            when _takenPort(status) != null =>
+          appLocalizations.portTaken(_takenPort(status)!),
         CoreMethodException(:final message) ||
         DesktopCoreFailure(
           cause: CoreMethodException(:final message),

@@ -40,6 +40,7 @@ abstract class TrayState with _$TrayState {
     @Default(true) bool monochromeTrayIcon,
     @Default(GuardState.off) GuardState guardState,
     @Default(RecoveryPhase.none) RecoveryPhase recovery,
+    @Default(false) bool webHeld,
     @Default(false) bool serverGone,
     @Default(false) bool protectionPaused,
     @Default(false) bool unprotected,
@@ -119,6 +120,7 @@ abstract class MoreToolsSelectorState with _$MoreToolsSelectorState {
 abstract class ProxyState with _$ProxyState {
   const factory ProxyState({
     required bool isStart,
+    @Default(false) bool held,
     required bool systemProxy,
     required List<String> bassDomain,
     required int port,

@@ -385,6 +385,10 @@ class ProfileItem extends ConsumerWidget {
     final profilesAction = ref.read(profilesActionProvider.notifier);
     final appLocalizations = context.appLocalizations;
     final users = await profilesAction.providerUsers(profile);
+    if (users.isEmpty && profilesAction.deletingEndsRun(profile.id)) {
+      await profilesAction.deleteProfile(profile.id);
+      return;
+    }
     final res = await dialogs.showMessage(
       title: appLocalizations.tip,
       message: TextSpan(
@@ -602,6 +606,9 @@ class ProfileItem extends ConsumerWidget {
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final subscriptionInfo = _subscriptionInfo;
     final isSelected = profile.id == groupValue;
+    final refusal = ref.watch(
+      profileRefusalsProvider.select((refusals) => refusals[profile.id]),
+    );
     return ContextMenuRegion(
       menuItems: isUpdating ? null : _menuItems(context, ref),
       child: Card(
@@ -640,9 +647,15 @@ class ProfileItem extends ConsumerWidget {
             style: AppTextStyle.headline.of(context),
           ),
           subtitle: Text(
-            _subtitle(context),
-            style: AppTextStyle.footnote.of(context).toLighter,
-            maxLines: 1,
+            refusal == null
+                ? _subtitle(context)
+                : context.appLocalizations.profileNotApplied(refusal),
+            style: refusal == null
+                ? AppTextStyle.footnote.of(context).toLighter
+                : AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: context.colorScheme.error),
+            maxLines: refusal == null ? 1 : 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),

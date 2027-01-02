@@ -1,6 +1,4 @@
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/print.dart';
-import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart' show ProxyState;
 import 'package:rust_api/rust_api.dart' as rust_api;
@@ -11,8 +9,8 @@ abstract interface class SystemProxy {
   Future<bool> stop();
 }
 
-class _NativeSystemProxy implements SystemProxy {
-  const _NativeSystemProxy();
+class NativeSystemProxy implements SystemProxy {
+  const NativeSystemProxy();
 
   @override
   Future<bool> start(int port, List<String> bypassDomain, String? pacScript) {
@@ -27,46 +25,57 @@ class _NativeSystemProxy implements SystemProxy {
   Future<bool> stop() => rust_api.stopSystemProxy();
 }
 
-final systemProxyQueue = system.isDesktop && !safeModeBuild
-    ? SystemProxyQueue(const _NativeSystemProxy())
-    : null;
-
 /// Exit's stop goes through the same queue as every other change, so a start
 /// still waiting behind a slow call cannot turn the proxy back on after it.
 /// A stop also clears settings someone else made, so it only undoes a start
-/// of this run.
+/// of this app. A held run keeps the proxy, whose closed port then refuses.
 class SystemProxyQueue {
   final SystemProxy _proxy;
   Future<void> _tail = Future.value();
   bool _closed = false;
   bool _applied = false;
+  ProxyState? _last;
 
   SystemProxyQueue(this._proxy);
 
-  Future<void> apply(ProxyState state) {
-    return _enqueue(() async {
+  Future<bool?> apply(ProxyState state) async {
+    bool? taken;
+    await _enqueue(() async {
       if (_closed) {
         return;
       }
-      if (state.isStart && state.systemProxy) {
-        _applied = true;
-        if (!await _proxy.start(
-          state.port,
-          state.bassDomain,
-          state.pacScript,
-        )) {
-          _logFailure();
-        }
-      } else {
+      _last = state;
+      if (!state.systemProxy || !state.isStart && !state.held) {
         await _stop();
+        return;
+      }
+      if (!state.isStart && _applied && state.pacScript == null) {
+        return;
+      }
+      _applied = true;
+      taken = false;
+      taken = state.isStart
+          ? await _proxy.start(state.port, state.bassDomain, state.pacScript)
+          : await _refuse(state);
+      if (taken == false) {
+        _logFailure();
+      }
+    });
+    return taken;
+  }
+
+  Future<void> close({bool keep = false}) {
+    _closed = true;
+    return _enqueue(() async {
+      if (!keep) return _stop();
+      if (_last case final last? when _applied && last.pacScript != null) {
+        await _refuse(last);
       }
     });
   }
 
-  Future<void> close() {
-    _closed = true;
-    return _enqueue(_stop);
-  }
+  Future<bool> _refuse(ProxyState state) =>
+      _proxy.start(state.port, state.bassDomain, null);
 
   Future<void> _stop() async {
     if (!_applied) {

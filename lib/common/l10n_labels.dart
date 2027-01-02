@@ -20,16 +20,19 @@ extension RecoveryPhaseL10n on RecoveryPhase {
   String label(
     AppLocalizations appLocalizations, {
     required bool blocked,
+    bool webHeld = false,
     String reason = '',
   }) {
     final label = switch (this) {
       RecoveryPhase.none => '',
-      RecoveryPhase.reconnecting =>
-        blocked
-            ? appLocalizations.runReconnectingBlocked
-            : appLocalizations.runReconnecting,
-      RecoveryPhase.gaveUp =>
-        blocked ? appLocalizations.runLostBlocked : appLocalizations.runLost,
+      RecoveryPhase.reconnecting when blocked =>
+        appLocalizations.runReconnectingBlocked,
+      RecoveryPhase.reconnecting when webHeld =>
+        appLocalizations.runReconnectingWeb,
+      RecoveryPhase.reconnecting => appLocalizations.runReconnecting,
+      RecoveryPhase.gaveUp when blocked => appLocalizations.runLostBlocked,
+      RecoveryPhase.gaveUp when webHeld => appLocalizations.runLostWeb,
+      RecoveryPhase.gaveUp => appLocalizations.runLost,
     };
     return reason.isEmpty ? label : '$label\n$reason';
   }

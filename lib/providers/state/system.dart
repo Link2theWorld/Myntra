@@ -125,6 +125,7 @@ TrayState trayState(Ref ref) {
         ? GuardState.blocked
         : ref.watch(coreGuardStateProvider),
     recovery: ref.watch(runRecoveryProvider.select((state) => state.phase)),
+    webHeld: ref.watch(lostRunWebHeldProvider),
     serverGone: ref.watch(serverGoneProvider),
     protectionPaused: appSetting.protectionPaused,
     unprotected: ref.watch(unprotectedProvider),
@@ -153,6 +154,18 @@ bool lostRunBlocked(Ref ref) =>
       GuardState.protected,
       GuardState.blocked,
     }.contains(ref.watch(coreGuardStateProvider));
+
+/// Whether the system proxy, left on a closed port, is what holds a lost run's
+/// traffic: a browser's, and no other program's.
+@riverpod
+bool lostRunWebHeld(Ref ref) =>
+    ref.watch(
+      runRecoveryProvider.select((state) => state.phase != RecoveryPhase.none),
+    ) &&
+    !ref.watch(lostRunBlockedProvider) &&
+    !ref.watch(suspendProvider) &&
+    !ref.watch(systemProxyFailedProvider) &&
+    ref.watch(networkSettingProvider.select((state) => state.systemProxy));
 
 /// Off the TUN without the pause the user chose. A strict block holding a
 /// stopped run lets nothing out, and before init the start-up run is undecided.

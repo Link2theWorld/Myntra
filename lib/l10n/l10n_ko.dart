@@ -4436,6 +4436,78 @@ class AppLocalizationsKo extends AppLocalizations {
   String get runLostBlocked => '네트워크 차단됨, 다시 연결하지 못했습니다';
 
   @override
+  String profileNotApplied(Object reason) {
+    return '바꾸지 못해 원래 것을 계속 씁니다: $reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return '바꾸지 못해 복원 전 것을 계속 씁니다: $reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return '바꾸지 못했습니다: $reason';
+  }
+
+  @override
+  String get coreRefusedConfig => '코어가 이 설정을 받지 않습니다';
+
+  @override
+  String portTaken(Object port) {
+    return '다른 프로그램이 포트 $port을(를) 쓰고 있습니다';
+  }
+
+  @override
+  String get deleteLastProfileTip =>
+      '마지막 서버입니다. 삭제하면 연결이 끊기고 직접 연결되어 실제 IP가 보입니다.';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      '마지막 서버입니다. 삭제하면 연결이 끊기고 이 컴퓨터는 오프라인이 됩니다.';
+
+  @override
+  String get disconnectAndDelete => '연결 끊고 삭제';
+
+  @override
+  String get keepProfile => '삭제 안 함';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return '다음 것을 쓸 수 없습니다: $reason. 쓸 수 있는 것으로 바꾸거나 연결을 끊은 뒤 삭제하세요.';
+  }
+
+  @override
+  String get runReconnectingWeb => '웹을 막아 두고 다시 연결하는 중…';
+
+  @override
+  String get runLostWeb => '웹을 막아 두었고 다시 연결하지 못했습니다';
+
+  @override
+  String get runHeldBlockedDesc => '실제 IP가 보이지 않도록 이 컴퓨터는 지금 오프라인입니다.';
+
+  @override
+  String get runHeldWebDesc =>
+      '지금은 브라우저가 페이지를 열 수 없습니다. 다른 프로그램은 보호되지 않아 직접 연결되고 실제 IP가 보입니다.';
+
+  @override
+  String get runLostExposedDesc =>
+      '이 컴퓨터는 보호되지 않습니다. 모든 프로그램이 직접 연결되고 실제 IP가 보입니다.';
+
+  @override
+  String get disconnectGoesDirect => '연결을 끊으면 직접 연결되어 실제 IP가 보입니다';
+
+  @override
+  String get disconnectStaysBlocked => '연결을 끊어도 관리자가 허용하기 전까지 오프라인입니다';
+
+  @override
+  String get noRouteHeld => '지금은 막혀 있습니다. 연결된 뒤 다시 시도하세요';
+
+  @override
+  String get systemProxyNotSet =>
+      '시스템 프록시를 설정하지 못했습니다. 브라우저가 직접 연결되어 실제 IP가 보입니다';
+
+  @override
   String get reconnectNeedsAdmin => '다시 연결하려면 관리자 승인이 필요합니다';
 
   @override
