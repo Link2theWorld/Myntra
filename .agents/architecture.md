@@ -683,17 +683,16 @@ The Core has no block of its own, so its edition's Helper keeps one:
   before the Core takes that, so a live change never passes through another server, and it counts only from that apply
   on, so a profile that fails leaves the picks as they were. The Go core has none of this.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
-  the keys that open another way in or out. Mynthe turns IPv6 away with routes that refuse it, which macOS takes only for
-  a TUN that has an IPv6 address (0.1.1 fails to start there without one). So the TUN gets a local one there, drawn for
-  each process, and the first rule of every guarded run refuses what comes in by it.
+  the keys that open another way in or out. Mynthe turns IPv6 away with routes that refuse it, and the first rule of
+  every guarded run refuses an IPv6 address asked for at the local port.
 - A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
   `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
-  having no server left, and over a group that would go out directly without them. A subscription it cannot
-  use comes back below a warning, so `skippedListsOf` picks those out for the banner that counts the skipped nodes.
-- What the Core says below a warning goes by its `code` too: lists it left out or could not fetch reach the same banner,
-  and a code the app does not know is only logged. Its words serve 0.1.1 alone, which has no codes for them;
-  `mynthe_0_1_1.dart` holds all of that and goes once `tool/mynthe_pin.json` moves on. The reasons a certificate was
-  refused and `filter_service_off` come as codes as well (`_parseFailure`, `ConcordServiceFault`).
+  having no server left, and over a group that would go out directly without them.
+- What the Core says below a warning goes by its `code` too: lists it left out, and lists and nameservers it refuses to
+  reach for want of the server they name, join the banner that counts the skipped nodes. A code the app does not know is
+  only logged, and the Core's words are never read for what they mean. The reasons a certificate was refused and
+  `filter_service_off` come as codes as well (`_parseFailure`, `isFilterServiceOff`), the second in the `issues` of a
+  config the Core turned down too.
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run
@@ -702,23 +701,23 @@ The Core has no block of its own, so its edition's Helper keeps one:
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
 - One more thing leaves a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
   the group's own `url`.
-- Mynthe 0.1.1 does some things directly without a server to do them by, so the app keeps it from having to. It fetches a
-  rule list directly where it misses the one named, and asks the system for names where it misses every one a nameserver
-  goes by: both go through hidden groups it cannot miss (`inner_groups.dart`), and a profile whose apply still reports a
-  direct fetch is refused. It sends a listener by the rules of everyone, so `settleConcordListeners` says each `proxy`
-  and `rule` as a rule and refuses what neither takes. It leaves `ech-opts` out without a word, so `withholdPlainNames` keeps
-  those nodes from it; what a downloaded list holds the app cannot see.
-- Mynthe tells programs apart by case and refuses a profile over a rule it has no word for, such as `DSCP`, or a pattern
-  with a comma in it. `concordRuleHead` puts the rules the app adds in its words, and one it cannot is left out and shown
-  as not in effect. Those a subscription brings itself go to the Core as they are.
+- Mynthe refuses what names a server it cannot use, be it a listener, a list or a nameserver, so the app passes those
+  names on as they are. What names none goes by the rules, which may end at `DIRECT`, so `routeConcordProfile` sends a
+  rule list without a `proxy` through the group the profile ends at, or else `Myntra`. So it does for a nameserver that
+  goes by `#RULES`, which the Core has no word for, and, where the app's rules take the place of the profile's, for a
+  listener that goes by a sub-rule.
+- Mynthe reads a key in lower case alone and says nothing of any other: a listener's `Proxy` would leave directly, and a
+  node's `ECH-Opts` would say in the clear the name it hides. `_foldKeys` keeps that from listeners, groups and nodes,
+  but what a downloaded list holds the app cannot see.
+- Mynthe leaves out a rule it has no word for, and then refuses what that rule might have covered wherever a later one
+  says `DIRECT`. `concordRuleHead` puts the rules the app adds in its words, and one it cannot is left out and shown as
+  not in effect. Those a subscription brings itself go to the Core as they are.
 - A profile without a server it can run gets its first server list directly in an unguarded run, through a group the app
   turns to `Myntra` once a server is there, so no later update goes that way. A guarded run has no such group: the list
   waits, and the banner says so (`ConcordShortfalls.waitingLists`).
-- Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
-  cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
-  hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole
-  process, since configs are compared, and lists, connections and logs never show it. `MATCH,REJECT` stays last, because
-  the target of the last `MATCH` is read as Home's group.
+- The groups only the Core is to see (`inner_groups.dart`) have a random name, which stays for the whole process, since
+  configs are compared, and lists, connections and logs never show it. `MATCH,REJECT` stays last in a guarded run,
+  because the target of the last `MATCH` is read as Home's group.
 - The Core looks a name up in `hosts` once for the rules and again to dial, each time taking one of its addresses, so an
   entry could match a direct rule and go elsewhere. A guarded run keeps only the addresses of its servers' own names,
   which the Core needs to dial them, and sends all other traffic to those names to Home's group or refuses it. Servers
