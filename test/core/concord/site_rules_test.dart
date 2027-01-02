@@ -6,6 +6,7 @@ import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
 import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
+import 'package:fl_clash/core/concord/provider_compat.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -713,6 +714,63 @@ void main() {
               reason: 'seed $seed, guarded $guarded, $rule',
             );
           }
+        }
+      }
+    }
+  });
+
+  test('sites keep to their rules beside ways in, lists and first lists', () {
+    const ways = ['S0', 'Plain', 'G0', 'G1', 'DIRECT', 'Gone'];
+    for (var seed = 0; seed < 1000; seed++) {
+      final random = Random(seed);
+      final (profile, picks) = _anyProfile(random);
+      String way() => ways[random.nextInt(ways.length)];
+      final config = {
+        ...profile,
+        'listeners': [
+          for (final name in ['one', 'two'])
+            {'name': name, 'type': 'mixed', 'port': 1, 'proxy': way()},
+        ],
+        'rule-providers': {
+          for (final name in ['one', 'two'])
+            name: {'type': 'http', 'url': 'https://a.test/', 'proxy': way()},
+        },
+      };
+      final plan = _planFor(config, [
+        const SiteRule(id: 1, site: 'a.example', to: SiteRoute.home),
+        _to('b.example', way(), id: 2),
+        _to('c.example', 'Osaka', id: 3),
+      ]);
+      for (final guarded in [true, false]) {
+        final reason = 'seed $seed, guarded $guarded';
+        var held = _held(config, plan, picks, guarded: guarded);
+        if (!guarded && held['proxy-providers'] != null) {
+          held = settleConcordFirstLists(held, const ['sub']);
+        }
+        final rules = _rulesOf(held);
+        final doors = [
+          for (final rule in rules)
+            if (rule.startsWith('IN-NAME,')) rule,
+        ];
+        expect(doors, guarded ? isEmpty : hasLength(2), reason: reason);
+        expect(rules.take(doors.length), doors, reason: reason);
+        for (final rule in rules.where((r) => r.startsWith('DOMAIN-SUFFIX,'))) {
+          final target = rule.split(',')[2];
+          expect(target, isNot(concordFirstListGroup), reason: reason);
+          expect(
+            _exitsOf(held, target, picks),
+            isNot(contains('direct')),
+            reason: '$reason, $rule',
+          );
+        }
+        for (final list in (held['rule-providers'] as Map).values) {
+          if ((list as Map)['type'] != 'http') continue;
+          final proxy = list['proxy'] as String;
+          expect(
+            _exitsOf(held, proxy, picks),
+            isNot(contains('missing')),
+            reason: '$reason, $proxy',
+          );
         }
       }
     }
