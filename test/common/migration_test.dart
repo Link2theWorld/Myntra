@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -80,6 +82,7 @@ void main() {
 
         expect(store.events, [
           'getConfigMap',
+          'noteRetired',
           'getVersion',
           'getClashConfigMap',
           'migrateV0',
@@ -87,7 +90,9 @@ void main() {
           'saveConfig',
           'clearClashConfig',
           'setVersion',
+          'saveConfig',
         ]);
+        expect(store.retired, {RetiredFeature.webdav});
         expect(jsonEncode(store.savedConfig), isNot(contains('dav')));
         expect(store.didClearClashConfig, isTrue);
         expect(store.version, Migration.currentVersion);
@@ -225,6 +230,7 @@ void main() {
         expect(store.savedConfig, config);
         expect(store.events, [
           'getConfigMap',
+          'noteRetired',
           'getVersion',
           'saveConfig',
           'setUpgradeVersion',
@@ -365,6 +371,160 @@ void main() {
         );
       });
 
+      test('has nothing to tell a new install', () async {
+        final store = _FakeMigrationStore(
+          configMap: null,
+          version: 0,
+          upgradeVersion: 0,
+        );
+        await Migration(store: store).run();
+        expect(store.events, isNot(contains('noteRetired')));
+        expect(store.events, isNot(contains('forgetAppliedConfig')));
+      });
+
+      test('has nothing to tell who left the settings alone', () async {
+        for (final from in [7, 8]) {
+          final store = _FakeMigrationStore(
+            configMap: _createConfigMap(),
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          await Migration(store: store).run();
+          expect(store.events, [
+            'getConfigMap',
+            'getVersion',
+            'setUpgradeVersion',
+          ]);
+          expect(store.retired, isEmpty);
+        }
+      });
+
+      for (final (release, isWindows) in [
+        ('concord-5.2.0', false),
+        ('concord-5.2.0', true),
+        ('android-1.0.3', false),
+      ]) {
+        test('has nothing to tell of the defaults of $release'
+            '${isWindows ? ' on Windows' : ''}', () async {
+          final stored =
+              jsonDecode(
+                    File(
+                      'test/fixtures/settings/$release.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map<String, Object?>;
+          // Windows has none of its own.
+          if (isWindows) stored['hotKeyActions'] = <Object?>[];
+          for (final from in [7, 8]) {
+            expect(
+              retiredFeaturesIn(
+                stored,
+                upgradedFrom: from,
+                isWindows: isWindows,
+              ),
+              isEmpty,
+            );
+            final store = _FakeMigrationStore(
+              configMap: stored,
+              version: Migration.currentVersion,
+              upgradeVersion: from,
+            );
+            final config = await Migration(store: store).run();
+            expect(config.currentProfileId, 7);
+            expect(store.retired, isEmpty);
+            expect(hasRetiredKeys(stored), isTrue);
+            expect(
+              hasRetiredKeys(
+                jsonDecode(jsonEncode(store.savedConfig))
+                    as Map<String, Object?>,
+              ),
+              isFalse,
+            );
+          }
+        });
+      }
+
+      test('gets rid of a password an older version wrote again', () async {
+        for (final from in [8, Migration.upgradeVersion]) {
+          final store = _FakeMigrationStore(
+            configMap: _createConfigMap()
+              ..['currentProfileId'] = 7
+              ..['davProps'] = {..._dav, 'password': 'secret'},
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          final config = await Migration(store: store).run();
+          expect(config.currentProfileId, 7);
+          expect(store.savedConfig, config);
+          expect(jsonEncode(store.savedConfig), isNot(contains('secret')));
+          expect(store.retired, {RetiredFeature.webdav});
+          expect(store.upgradeVersion, Migration.upgradeVersion);
+        }
+      });
+
+      test('starts with the settings it has whatever fails', () async {
+        for (final step in [
+          'getUpgradeVersion',
+          'noteRetired',
+          'saveConfig',
+          'setUpgradeVersion',
+        ]) {
+          final store = _FakeMigrationStore(
+            configMap: customized()..['currentProfileId'] = 7,
+            version: Migration.currentVersion,
+            upgradeVersion: 8,
+            failing: step,
+          );
+          final config = await Migration(store: store).run();
+          expect(config.currentProfileId, 7, reason: step);
+          expect(store.upgradeVersion, 8, reason: step);
+        }
+      });
+
+      test('comes to the same however often the power goes', () async {
+        Map<String, Object?> before() => customized()
+          ..['excludeSSIDs'] = ['Office']
+          ..['davProps'] = {..._dav, 'password': 'secret'};
+        final whole = _FakeMigrationStore(
+          configMap: before(),
+          version: Migration.currentVersion,
+          upgradeVersion: 7,
+        );
+        final expected = await Migration(store: whole).run();
+        expect(whole.retired, {
+          RetiredFeature.onDemand,
+          RetiredFeature.webdav,
+          RetiredFeature.appearance,
+        });
+        const writes = ['noteRetired', 'saveConfig', 'setUpgradeVersion'];
+        expect(whole.events.where(writes.contains), writes);
+
+        for (final lastWrite in writes) {
+          final cut = _FakeMigrationStore(
+            configMap: before(),
+            version: Migration.currentVersion,
+            upgradeVersion: 7,
+            failing: lastWrite,
+          );
+          await Migration(store: cut).run();
+          final next = _FakeMigrationStore(
+            configMap: cut.savedConfig == null
+                ? before()
+                : jsonDecode(jsonEncode(cut.savedConfig))
+                      as Map<String, Object?>,
+            version: cut.version,
+            upgradeVersion: cut.upgradeVersion,
+          )..retired.addAll(cut.retired);
+          expect(await Migration(store: next).run(), expected);
+          expect(next.retired, whole.retired, reason: lastWrite);
+          expect(next.upgradeVersion, whole.upgradeVersion);
+          expect(
+            jsonEncode(next.savedConfig ?? cut.savedConfig),
+            isNot(contains('secret')),
+          );
+        }
+      });
+
       test('waits for the next launch when saving fails', () async {
         final store = _FakeMigrationStore(
           configMap: customized()
@@ -417,7 +577,11 @@ class _FakeMigrationStore implements MigrationStore {
   final Map<String, Object?>? clashConfigMap;
   final bool configSaveResult;
   final bool available;
+
+  /// The call that throws.
+  final String? failing;
   final List<String> events = [];
+  final Set<RetiredFeature> retired = {};
 
   int version;
   int upgradeVersion;
@@ -432,7 +596,13 @@ class _FakeMigrationStore implements MigrationStore {
     this.clashConfigMap,
     this.configSaveResult = true,
     this.available = true,
+    this.failing,
   });
+
+  void _call(String event) {
+    if (event == failing) throw StateError(event);
+    events.add(event);
+  }
 
   @override
   Future<bool> get isAvailable async {
@@ -472,7 +642,7 @@ class _FakeMigrationStore implements MigrationStore {
 
   @override
   Future<bool> saveConfig(Config config) async {
-    events.add('saveConfig');
+    _call('saveConfig');
     savedConfig = config;
     return configSaveResult;
   }
@@ -484,11 +654,21 @@ class _FakeMigrationStore implements MigrationStore {
   }
 
   @override
-  Future<int> getUpgradeVersion() async => upgradeVersion;
+  Future<int> getUpgradeVersion() async =>
+      failing == 'getUpgradeVersion' ? throw StateError('') : upgradeVersion;
 
   @override
   Future<void> setUpgradeVersion(int version) async {
-    events.add('setUpgradeVersion');
+    _call('setUpgradeVersion');
     upgradeVersion = version;
   }
+
+  @override
+  Future<void> noteRetired(Set<RetiredFeature> features) async {
+    _call('noteRetired');
+    retired.addAll(features);
+  }
+
+  @override
+  Future<void> forgetAppliedConfig() async => _call('forgetAppliedConfig');
 }

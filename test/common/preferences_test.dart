@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +37,37 @@ void main() {
 
       await preferences.saveAppliedConfigMd5(null);
       expect(store.containsKey(appliedConfigMd5Key), isFalse);
+    });
+  });
+
+  group('retired features', () {
+    test('are kept until somebody has seen them', () async {
+      await preferences.addRetiredFeatures({RetiredFeature.webdav});
+      await preferences.addRetiredFeatures({RetiredFeature.script});
+      await preferences.addRetiredSeen({RetiredFeature.webdav});
+
+      final (:pending, :seen) = await preferences.getRetiredFeatures();
+      expect(pending, {RetiredFeature.webdav, RetiredFeature.script});
+      expect(seen, {RetiredFeature.webdav});
+
+      await preferences.addRetiredFeatures({RetiredFeature.webdav});
+      expect((await preferences.getRetiredFeatures()).seen, {
+        RetiredFeature.webdav,
+      });
+
+      await preferences.addRetiredFeatures({
+        RetiredFeature.webdav,
+      }, again: true);
+      expect((await preferences.getRetiredFeatures()).seen, isEmpty);
+    });
+
+    test('leave out what they cannot read', () async {
+      await store.setStringList(retiredPendingKey, ['webdav', 'future']);
+      await store.setString(retiredSeenKey, 'webdav');
+
+      final (:pending, :seen) = await preferences.getRetiredFeatures();
+      expect(pending, {RetiredFeature.webdav});
+      expect(seen, isEmpty);
     });
   });
 

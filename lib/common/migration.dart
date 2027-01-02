@@ -1,7 +1,10 @@
 import 'package:fl_clash/database/database.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 
 import 'preferences.dart';
+import 'print.dart';
+import 'retired_settings.dart';
 import 'system.dart';
 import 'task.dart';
 
@@ -30,6 +33,10 @@ abstract interface class MigrationStore {
   Future<int> getUpgradeVersion();
 
   Future<void> setUpgradeVersion(int version);
+
+  Future<void> noteRetired(Set<RetiredFeature> features);
+
+  Future<void> forgetAppliedConfig();
 }
 
 class _AppMigrationStore implements MigrationStore {
@@ -75,6 +82,13 @@ class _AppMigrationStore implements MigrationStore {
   @override
   Future<void> setUpgradeVersion(int version) =>
       preferences.setUpgradeVersion(version);
+
+  @override
+  Future<void> noteRetired(Set<RetiredFeature> features) =>
+      preferences.addRetiredFeatures(features);
+
+  @override
+  Future<void> forgetAppliedConfig() => preferences.saveAppliedConfigMd5(null);
 }
 
 class Migration {
@@ -89,7 +103,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 8;
+  static const upgradeVersion = 9;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _changeNothing,
@@ -100,6 +114,7 @@ class Migration {
     6: _replayTipsForTheLanBlock,
     7: _changeNothing,
     8: _dropFormerChinaBypassDefaults,
+    9: _changeNothing,
   };
 
   static const _unset = Object();
@@ -108,28 +123,64 @@ class Migration {
     final resolvedMap = identical(configMap, _unset)
         ? await _store.getConfigMap()
         : configMap as Map<String, Object?>?;
+    final from = await _orNull(() => _noteRetired(resolvedMap));
     final config = await _migrate(resolvedMap);
-    return _upgrade(config, stored: resolvedMap);
+    return from == null
+        ? config
+        : await _orNull(
+                () => _upgrade(config, stored: resolvedMap, from: from),
+              ) ??
+              config;
+  }
+
+  /// What fails is tried again on the next start, which it does not prevent.
+  Future<T?> _orNull<T>(Future<T> Function() step) async {
+    try {
+      return await step();
+    } catch (error) {
+      commonPrint.log(
+        'upgrading failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  /// Before any save, which leaves out what somebody used.
+  Future<int> _noteRetired(Map<String, Object?>? stored) async {
+    final from = await _store.getUpgradeVersion();
+    if (stored != null && (from < upgradeVersion || hasRetiredKeys(stored))) {
+      final used = retiredFeaturesIn(
+        stored,
+        upgradedFrom: from,
+        isWindows: system.isWindows,
+      );
+      if (used.isNotEmpty) await _store.noteRetired(used);
+    }
+    return from;
   }
 
   Future<Config> _upgrade(
     Config config, {
     required Map<String, Object?>? stored,
+    required int from,
   }) async {
-    final from = await _store.getUpgradeVersion();
-    if (from >= upgradeVersion) {
-      return config;
-    }
     var upgraded = config;
     if (stored != null) {
       for (var version = from + 1; version <= upgradeVersion; version++) {
         upgraded = _upgrades[version]!(upgraded);
       }
+      if ((upgraded != config || hasRetiredKeys(stored)) &&
+          !await _store.saveConfig(upgraded)) {
+        return config;
+      }
     }
-    if (upgraded != config && !await _store.saveConfig(upgraded)) {
-      return config;
+    if (from < upgradeVersion) {
+      if (stored != null && !system.isDesktop) {
+        await _store.forgetAppliedConfig();
+      }
+      await _store.setUpgradeVersion(upgradeVersion);
     }
-    await _store.setUpgradeVersion(upgradeVersion);
     return upgraded;
   }
 

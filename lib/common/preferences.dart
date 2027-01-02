@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -343,6 +344,44 @@ class Preferences {
     } else {
       await preferences?.setString(appliedConfigMd5Key, md5);
     }
+  }
+
+  Future<({Set<RetiredFeature> pending, Set<RetiredFeature> seen})>
+  getRetiredFeatures() async => (
+    pending: await _retiredFeatures(retiredPendingKey),
+    seen: await _retiredFeatures(retiredSeenKey),
+  );
+
+  Future<Set<RetiredFeature>> _retiredFeatures(String key) async {
+    final names = (await _store.value)?.get(key);
+    return {
+      for (final feature in RetiredFeature.values)
+        if (names is List && names.contains(feature.name)) feature,
+    };
+  }
+
+  /// Has somebody told of [features], even those told before if [again].
+  Future<void> addRetiredFeatures(
+    Set<RetiredFeature> features, {
+    bool again = false,
+  }) async {
+    final (:pending, :seen) = await getRetiredFeatures();
+    await _saveRetired(retiredPendingKey, {...pending, ...features});
+    if (again) {
+      await _saveRetired(retiredSeenKey, seen.difference(features));
+    }
+  }
+
+  Future<void> addRetiredSeen(Set<RetiredFeature> features) async {
+    final seen = await _retiredFeatures(retiredSeenKey);
+    await _saveRetired(retiredSeenKey, {...seen, ...features});
+  }
+
+  Future<void> _saveRetired(String key, Set<RetiredFeature> features) async {
+    final preferences = await _store.value;
+    await preferences?.setStringList(key, [
+      for (final feature in features) feature.name,
+    ]);
   }
 
   Future<void> saveResumeAfterUpdate() async {
