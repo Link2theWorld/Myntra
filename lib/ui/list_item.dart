@@ -5,6 +5,13 @@ import 'package:prism_ui/prism_ui.dart';
 
 import 'nested_sheet.dart';
 
+const _roomyWidth = 480.0;
+
+/// Whether the title of a row [width] wide keeps a line of its own beside a
+/// button or a row of keys, which go below it otherwise.
+bool isRoomyRow(BuildContext context, double width) =>
+    width >= MediaQuery.textScalerOf(context).scale(_roomyWidth);
+
 sealed class _ListItemAction {
   const _ListItemAction();
 }

@@ -1,9 +1,11 @@
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -17,6 +19,7 @@ import 'package:fl_clash/views/rules/target_sheet.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/views/usage/request_log.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,11 +141,15 @@ void main() {
     SiteRules rules = const SiteRules(),
     Map<int, SiteRuleState> states = const {},
     bool running = false,
+    Locale locale = const Locale('en'),
+    double textScale = 1,
   }) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    loadAppLocalizations(const Locale('en'));
+    loadAppLocalizations(locale);
     globalState.container = container;
     kept.rules = rules;
     container.read(viewSizeProvider.notifier).value = size;
@@ -154,7 +161,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(locale: const Locale('en'), child: page),
+        child: TestApp(locale: locale, child: page),
       ),
     );
     await settle(tester);
@@ -548,6 +555,78 @@ void main() {
       expect(rules().rules.single.confirmed, isTrue);
       await leave(tester);
     });
+  });
+
+  group('a site is shown in full and nothing runs over', () {
+    const sites = [
+      'mybank3.online.citi.com',
+      'pbsz.ebank.cmbchina.com',
+      'jd.com',
+    ];
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final textScale in [1.0, maxTextScale]) {
+        testWidgets('in $locale at $textScale', (tester) async {
+          final hits = container.read(siteRuleHitsProvider);
+          for (final (size, running) in [
+            (const Size(360, 3000), false),
+            (const Size(360, 3000), true),
+            (const Size(1100, 3000), true),
+          ]) {
+            await show(
+              tester,
+              size: size,
+              locale: locale,
+              textScale: textScale,
+              rules: SiteRules(
+                rules: [
+                  for (final (index, site) in sites.indexed) ...[
+                    SiteRule(
+                      id: index * 2 + 1,
+                      site: site,
+                      exact: true,
+                      to: SiteRoute.direct,
+                      confirmed: false,
+                    ),
+                    SiteRule(
+                      id: index * 2 + 2,
+                      site: 'www.$site',
+                      exact: true,
+                      to: SiteRoute.home,
+                    ),
+                  ],
+                ],
+              ),
+              states: {
+                for (var id = 1; id <= sites.length * 2; id++)
+                  id: _state(
+                    id.isOdd
+                        ? SiteRuleStatus.needsConfirm
+                        : SiteRuleStatus.active,
+                  ),
+              },
+              running: running,
+            );
+            hits.add(_request(1, 'www.${sites.first}'));
+            await tester.pump(const Duration(seconds: 1));
+            for (final site in sites) {
+              for (final name in [site, 'www.$site']) {
+                final paragraph = tester.renderObject<RenderParagraph>(
+                  find.text(name),
+                );
+                expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+                expect(paragraph.maxLines, isNull);
+                expect(
+                  tester.getRect(find.text(name)).right,
+                  lessThanOrEqualTo(size.width),
+                );
+              }
+            }
+            await leave(tester);
+            container.read(runTimeProvider.notifier).value = null;
+          }
+        });
+      }
+    }
   });
 
   testWidgets('a server that leaves while the page is open is told', (
