@@ -3231,16 +3231,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String withheldNodes(Object names) {
-    return '$names : ces nœuds demandent de masquer le nom du site (ECH), ce que le cœur ne sait pas encore faire. Ils sont désactivés pour que ce nom ne circule pas en clair.';
-  }
-
-  @override
-  String checkedNodes(Object names) {
-    return '$names : ces nœuds demandent d’ignorer la vérification du certificat, mais elle est faite quand même. Un serveur à certificat auto-signé ne se connectera pas. Demandez à votre fournisseur l’empreinte du certificat et ajoutez-la au nœud.';
-  }
-
-  @override
   String waitingLists(Object names) {
     return '$names : pas encore téléchargé. Le coupe-circuit empêche de télécharger les fournisseurs de proxys avec votre adresse réelle, il n’y a donc aucun nœud à utiliser. Vous pouvez ajouter son URL directement comme abonnement.';
   }
@@ -3253,6 +3243,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String droppedLists(Object names) {
     return '$names : inutilisable, ignoré.';
+  }
+
+  @override
+  String refusedResolvers(Object names) {
+    return '$names : le nœud prévu pour un serveur DNS n’existe pas. Ses requêtes échouent et certains sites peuvent ne pas s’ouvrir.';
   }
 
   @override

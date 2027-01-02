@@ -48,8 +48,6 @@ import 'transport.dart';
 /// Concord adds its own `GLOBAL`, which no mode here routes through.
 const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup, concordBlockedGroup};
 
-typedef _BuiltProfile = ({String yaml, List<String> withheld});
-
 final class ConcordService extends CoreHandlerInterface {
   final DesktopCoreLifecycleController _lifecycle;
   final DesktopCoreTransport _transport;
@@ -470,7 +468,7 @@ final class ConcordService extends CoreHandlerInterface {
     ConcordRunProfile profile,
   ) async {
     final report = ConcordApplyReport.read(result)
-      ..requireServer(profile.config, withheld: profile.withheldNodes);
+      ..requireServer(profile.config);
     if (report.thinnedGroups.isNotEmpty) {
       report.requireNoDirect(
         await call('proxy.groups'),
@@ -483,11 +481,9 @@ final class ConcordService extends CoreHandlerInterface {
     }
     _shortfalls = ConcordShortfalls(
       skippedNodes: report.skippedNodes,
-      withheldNodes: profile.withheldNodes,
-      checkedNodes: report.checkedNodes,
-      skippedLists: report.skippedListsOf(profile.config),
       droppedLists: report.droppedLists,
       unfetchedLists: report.unfetchedLists,
+      refusedResolvers: report.refusedResolvers,
     );
   }
 
@@ -662,7 +658,7 @@ final class ConcordService extends CoreHandlerInterface {
     SetupBase base,
     SetupParams setup,
   ) async {
-    var (:yaml, :withheld) = await _buildProfile(base);
+    var yaml = await _buildProfile(base);
     final built = loadPlainYaml(yaml) as Map<String, dynamic>;
     final picks = await _picked.prepare(
       _home,
@@ -703,7 +699,6 @@ final class ConcordService extends CoreHandlerInterface {
         tunDevice: device,
         selection: picks,
         options: _options(setup.options),
-        withheldNodes: withheld,
         missingLists: _missingListsOf(config),
       );
     } finally {
@@ -827,7 +822,7 @@ final class ConcordService extends CoreHandlerInterface {
     null => const SitePlan(),
   };
 
-  Future<_BuiltProfile> _buildProfile(SetupBase base) async {
+  Future<String> _buildProfile(SetupBase base) async {
     final sites = _sitesOf(base);
     if (base.generated == true) {
       final stage = await Directory(_home).createTemp('profile-build-');
@@ -864,13 +859,14 @@ final class ConcordService extends CoreHandlerInterface {
         as Map<String, dynamic>;
   }
 
-  Future<_BuiltProfile> _buildSavedProfile(
+  Future<String> _buildSavedProfile(
     String path,
     Map<String, dynamic> overlay,
     SitePlan sites,
   ) async {
-    final (:config, :withheld) = withholdPlainNames(
-      mergeConcordOverlay(await _readProfile({'path': path}), overlay),
+    final config = mergeConcordOverlay(
+      await _readProfile({'path': path}),
+      overlay,
     );
     final rules = (config['rules'] as List? ?? const []).cast<String>();
     final guarded = guardsTraffic && hasConcordTun(config);
@@ -888,13 +884,10 @@ final class ConcordService extends CoreHandlerInterface {
     );
     final settled = settleConcordFiles(routed, home: _home);
     final missing = guarded ? const <String>[] : _missingListsOf(settled);
-    return (
-      yaml: await encodeYamlTask(
-        missing.isEmpty || await _hasUsableServer(settled)
-            ? settled
-            : settleConcordFirstLists(settled, missing),
-      ),
-      withheld: withheld,
+    return encodeYamlTask(
+      missing.isEmpty || await _hasUsableServer(settled)
+          ? settled
+          : settleConcordFirstLists(settled, missing),
     );
   }
 
@@ -1063,9 +1056,7 @@ final class ConcordService extends CoreHandlerInterface {
       case CoreMethod.profileOutbounds:
         return profileOutboundsOf(await _readProfile(arguments!));
       case CoreMethod.profileBuild:
-        return (await _buildProfile(
-          SetupBase.fromJson(arguments! as ConcordJson),
-        )).yaml;
+        return _buildProfile(SetupBase.fromJson(arguments! as ConcordJson));
       case CoreMethod.profileClearEffect:
         await call('profile.clearEffect', {
           'profileId': (arguments! as ConcordJson)['profile-id'],

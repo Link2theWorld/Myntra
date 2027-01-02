@@ -1423,24 +1423,18 @@ class SetupAction extends _$SetupAction {
     final told = [
       if (shortfalls.skippedNodes case final names when names.isNotEmpty)
         localizations.skippedNodes(names.length),
-      if (shortfalls.withheldNodes case final names when names.isNotEmpty)
-        localizations.withheldNodes(named(names)),
-      if (shortfalls.checkedNodes case final names when names.isNotEmpty)
-        localizations.checkedNodes(named(names)),
       if (shortfalls.waitingLists case final names when names.isNotEmpty)
         localizations.waitingLists(named(names)),
       if (shortfalls.unfetchedLists case final names when names.isNotEmpty)
         localizations.unfetchedLists(named(names)),
       if (shortfalls.droppedLists case final names when names.isNotEmpty)
         localizations.droppedLists(named(names)),
-      for (final list in shortfalls.skippedLists)
-        localizations.coreRefused(list),
+      if (shortfalls.refusedResolvers case final names when names.isNotEmpty)
+        localizations.refusedResolvers(named(names)),
     ].join('\n');
     final set = [
       profileId,
       ...shortfalls.skippedNodes,
-      ...shortfalls.withheldNodes,
-      ...shortfalls.checkedNodes,
       ...shortfalls.unfetchedLists,
       ...shortfalls.droppedLists,
       told,

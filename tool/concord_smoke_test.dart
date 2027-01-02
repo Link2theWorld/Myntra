@@ -74,7 +74,7 @@ void main() {
   test('a rule list is not fetched around the server', _listDownload);
   for (final guarded in [false, true]) {
     test(
-      'a rule list is not fetched directly for want of the server it names, '
+      'a rule list is not fetched for want of the server it names, '
       '${guarded ? 'guarded' : 'unguarded'}',
       () => _namedListDownload(guarded: guarded),
     );
@@ -97,7 +97,11 @@ void main() {
     });
   }
   test('a listener leaves by what it names, or not at all', _listenerExits);
-  test('a node that hides its name is kept from the Core', _hiddenNames);
+  test('a node that hides its name never says it', _hiddenNames);
+  test(
+    'names go to no other server for want of the one named',
+    _lostNameServer,
+  );
   test('shared Concord controller decodes a node share link', () async {
     final home = await Directory.systemTemp.createTemp('concord-links-');
     addTearDown(() => home.delete(recursive: true));
@@ -333,7 +337,7 @@ rules: ['MATCH,unsupported']
 ''');
       await backend.setupConfig(params);
       expect(backend.shortfalls.skippedNodes, ['unsupported']);
-      await File(path).writeAsString('rules: ["NO-SUCH-RULE,a,DIRECT"]');
+      await File(path).writeAsString('rules: ["DOMAIN,example.test"]');
       await expectLater(
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),
@@ -662,13 +666,13 @@ rules:
           'proxies': nodes.map((node) => node['name']).toList(),
         },
       ]);
-      const unsupportedYaml = '''
+      const brokenYaml = '''
 proxies: []
-rules: ['NO-SUCH-RULE,a,DIRECT']
+rules: ['DOMAIN,example.test']
 ''';
-      await file.writeAsString(unsupportedYaml);
+      await file.writeAsString(brokenYaml);
       expect(await core.validateProfile(file.path), isNotNull);
-      expect(await file.readAsString(), unsupportedYaml);
+      expect(await file.readAsString(), brokenYaml);
     },
   );
   test('imports profiles for one session without writing app data', () async {
@@ -1068,7 +1072,7 @@ rules: ['DOMAIN-SUFFIX,example,DIRECT', 'MATCH,Pick']
   expect(listed.all, ['Myntra', 'Pick', 'Abroad']);
 
   const broken = (
-    head: 'IP-CIDR,999.0.0.0/8',
+    head: 'SUB-RULE,(NETWORK,TCP)',
     end: SiteEnd.refuse,
     tail: '',
     exposedOnly: false,
@@ -1087,7 +1091,7 @@ Future<String> _askThrough(int port, String host, int to) async {
   final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:$port';
   try {
     final request = await client.get(host, to, '/');
-    final response = await request.close().timeout(const Duration(seconds: 5));
+    final response = await request.close().timeout(const Duration(seconds: 8));
     return response.statusCode == HttpStatus.ok
         ? await utf8.decoder.bind(response).join()
         : 'refused';
@@ -1176,7 +1180,7 @@ rules: ['MATCH,Myntra']
   Future<Object?> now() async =>
       ((await backend.getProxies()).proxies['Myntra'] as Map)['now'];
   await backend.setupConfig(params);
-  expect(backend.shortfalls.skippedLists, isEmpty);
+  expect(backend.shortfalls.droppedLists, isEmpty);
   expect(await now(), 'P2');
   await listed(1);
   await backend.setupConfig(params);
@@ -1453,10 +1457,11 @@ Future<void> _namedListDownload({required bool guarded}) async {
           'rule-providers: ${jsonEncode(lists)}',
     );
     expect(backend.shortfalls.skippedNodes, ['Odd']);
+    expect(backend.shortfalls.unfetchedLists, ['named', 'relayed']);
   }
-  await _until(() async => hits.length >= lists.length);
+  await _until(() async => hits.length >= (guarded ? lists.length : 1));
   await Future<void>.delayed(const Duration(milliseconds: 500));
-  expect(hits, everyElement('A'));
+  expect(hits, List.filled(guarded ? lists.length : 1, 'A'));
 }
 
 /// A host the run of a test sends directly to a server on this machine, so that
@@ -1930,7 +1935,7 @@ mixed-port: 0
 listeners:
   - {name: same, type: mixed, port: ${ports[0]}, proxy: A}
   - {name: same, type: mixed, port: ${ports[1]}}
-  - {type: mixed, port: ${ports[2]}, rule: only}
+  - {name: sub, type: mixed, port: ${ports[2]}, rule: only}
   - {name: 'a,b', type: mixed, port: ${ports[3]}, rule: other}
   - {name: odd, type: mixed, port: ${ports[4]}, proxy: Odd}
   - {name: gone, type: mixed, port: ${ports[5]}, rule: gone}
@@ -1955,62 +1960,143 @@ listeners:
   );
 }
 
+/// Answers no query, and notes the names asked for.
+Future<int> _nameServer(List<String> asked) async {
+  final server = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(server.close);
+  server.listen((_) {
+    final query = server.receive();
+    if (query == null) return;
+    final labels = <String>[];
+    for (var at = 12; query.data[at] != 0; at += query.data[at] + 1) {
+      labels.add(
+        ascii.decode(query.data.sublist(at + 1, at + 1 + query.data[at])),
+      );
+    }
+    asked.add(labels.join('.'));
+    server.send(
+      [...query.data.take(2), 0x81, 0x80, ...query.data.skip(4)],
+      query.address,
+      query.port,
+    );
+  });
+  return server.port;
+}
+
+/// For `cover.test`. Nobody has the key, and what opens a connection tells.
+const _echKeys =
+    'AEX+DQBBCQAgACAv/51SJiM9xx2baL8Z1OatMIaKoSa5uJj/u6gq75YOaAAMAAEAAQABAAIA'
+    'AQADAApjb3Zlci50ZXN0AAA=';
+
 Future<void> _hiddenNames() async {
   final home = await _tempHome();
-  final backend = await _started(home);
-  const ech = {
-    'name': 'Hidden',
+  final said = <List<int>>[];
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(server.close);
+  server.listen((socket) {
+    final hello = <int>[];
+    said.add(hello);
+    socket.listen((bytes) {
+      hello.addAll(bytes);
+      if (hello.length >= 5 && hello.length >= 5 + hello[3] * 256 + hello[4]) {
+        socket.destroy();
+      }
+    }, onError: (_) {});
+  });
+  final asked = <String>[];
+  final names = '127.0.0.1:${await _nameServer(asked)}';
+  final port = await reserveLoopbackPort();
+  Map<String, Object> node(String name, Map<String, Object> ech) => {
+    'name': name,
     'type': 'trojan',
     'server': '127.0.0.1',
-    'port': 1,
+    'port': server.port,
     'password': 'x',
     'sni': 'hidden.test',
-    'ech-opts': {'enable': true},
-  };
-  final trusting = {
     ...ech,
-    'name': 'Trusting',
-    'skip-cert-verify': true,
-    'port': 2,
-  }..remove('ech-opts');
+  };
+  final keyed = node('Keyed', {
+    'ech-opts': {'enable': true, 'config': _echKeys},
+  });
+  final backend = await _started(home);
   await _runProfile(
     backend,
     home,
     jsonEncode({
-      'proxies': [ech, trusting],
+      'proxies': [
+        keyed,
+        node('Written', {
+          'ECH-Opts': {'Enable': true, 'Config': _echKeys},
+        }),
+        node('Keyless', {
+          'ech-opts': {'enable': true},
+        }),
+        {...keyed, 'name': 'Unable', 'type': 'hysteria2'},
+      ],
       'proxy-groups': [
         {
           'name': 'Mine',
           'type': 'select',
-          'proxies': ['Hidden', 'Trusting'],
+          'proxies': ['Keyed', 'Written', 'Nested', 'Keyless'],
+          'use': ['list'],
         },
       ],
       'rules': ['MATCH,Mine'],
     }),
-    overlay: 'mixed-port: 0',
+    overlay:
+        'mixed-port: $port\n'
+        'dns: {enable: true, nameserver: ["$names"], '
+        'proxy-server-nameserver: ["$names"]}\n'
+        'proxy-providers: {list: {type: inline, payload: '
+        '[${jsonEncode({...keyed, 'name': 'Nested'})}]}}',
   );
-  expect(backend.shortfalls.withheldNodes, ['Hidden']);
-  expect(backend.shortfalls.checkedNodes, ['Trusting']);
-  final nodes = (await backend.getProxies()).proxies.keys;
-  expect(nodes, contains('Trusting'));
-  expect(nodes, isNot(contains('Hidden')));
-  await expectLater(
-    _runProfile(
-      backend,
-      home,
-      jsonEncode({
-        'proxies': [ech],
-        'rules': ['MATCH,Hidden'],
-      }),
-    ),
-    throwsA(
-      isA<CoreMethodException>().having(
-        (error) => error.code,
-        'code',
-        'no_supported_nodes',
-      ),
-    ),
+  expect(backend.shortfalls.skippedNodes, ['Unable']);
+  for (final name in ['Keyed', 'Written', 'Nested', 'Keyless']) {
+    said.clear();
+    asked.clear();
+    await backend.selectProfileProxy(
+      p.join(home.path, 'saved.yaml'),
+      ChangeProxyParams(groupName: 'Mine', proxyName: name),
+    );
+    expect(await _askThrough(port, '192.0.2.1', 80), 'refused', reason: name);
+    if (name == 'Keyless') {
+      expect(said, isEmpty);
+      expect(asked, contains('hidden.test'));
+      continue;
+    }
+    final hello = latin1.decode([for (final bytes in said) ...bytes]);
+    expect(hello, contains('cover.test'), reason: name);
+    expect(hello, isNot(contains('hidden.test')), reason: name);
+    expect(asked, isEmpty, reason: name);
+  }
+}
+
+Future<void> _lostNameServer() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final asked = <String>[];
+  final names = '127.0.0.1:${await _nameServer(asked)}';
+  final port = await reserveLoopbackPort();
+  final backend = await _started(home);
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      'proxies': [loadPlainYaml(_node('A', a.port)), _unsupported],
+      'rules': ['DOMAIN,sent.test,A', 'MATCH,DIRECT'],
+    }),
+    overlay:
+        'mixed-port: $port\n'
+        'dns: {enable: true, nameserver: ["$names#Odd"], '
+        'fallback: ["$names#Gone"], default-nameserver: ["$names"]}',
   );
+  expect(backend.shortfalls.refusedResolvers, ['nameserver', 'fallback']);
+  expect(await _askThrough(port, 'localtest.me', origin.port), 'refused');
+  expect(hits, isEmpty);
+  expect(asked, isEmpty);
+  expect(await _askThrough(port, 'sent.test', origin.port), 'A');
 }
 
 Future<void> _telemetry() async {

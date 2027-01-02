@@ -21,9 +21,6 @@ final class ConcordRunProfile {
   final Map<String, String> selection;
   final ConcordJson options;
 
-  /// The nodes kept from the Core, which would say in the clear what they hide.
-  final List<String> withheldNodes;
-
   /// The server lists the Core had no file of when this was built.
   final List<String> missingLists;
 
@@ -40,7 +37,6 @@ final class ConcordRunProfile {
     required this.tunDevice,
     required this.selection,
     required this.options,
-    this.withheldNodes = const [],
     this.missingLists = const [],
   });
 

@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import '../method.dart';
 import 'concord_rpc.dart';
 import 'concord_transport.dart';
-import 'mynthe_0_1_1.dart';
 import 'transport.dart';
 
 typedef ConcordJson = Map<String, Object?>;
@@ -62,6 +61,10 @@ enum ConcordEnginePhase {
       values.asNameMap()[state] ?? initialized;
 }
 
+/// Why the TUN could not open, in a fault or an issue of a refused profile.
+bool isFilterServiceOff(Object? json) =>
+    json is Map && json['code'] == 'filter_service_off';
+
 final class ConcordServiceFault {
   final String service;
   final String? name;
@@ -77,9 +80,7 @@ final class ConcordServiceFault {
       address = json['address'] as String?,
       reason = json['reason'] as String,
       message = json['message'] as String,
-      lacksFilterService =
-          json['code'] == 'filter_service_off' ||
-          mynthe011LacksFilterService('${json['message']}');
+      lacksFilterService = isFilterServiceOff(json);
 }
 
 final class ConcordEngineStatus {

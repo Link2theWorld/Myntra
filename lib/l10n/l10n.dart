@@ -5592,18 +5592,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 node isn\'t supported and was skipped} other{{count} nodes aren\'t supported and were skipped}}'**
   String skippedNodes(int count);
 
-  /// No description provided for @withheldNodes.
-  ///
-  /// In en, this message translates to:
-  /// **'{names}: these nodes ask to hide the site name (ECH), which the core cannot do yet. They are turned off so that the name does not go out in the clear.'**
-  String withheldNodes(Object names);
-
-  /// No description provided for @checkedNodes.
-  ///
-  /// In en, this message translates to:
-  /// **'{names}: these nodes ask to skip the certificate check, but it is done all the same. A server with a self-signed certificate will not connect. Ask your provider for the certificate fingerprint and add it to the node.'**
-  String checkedNodes(Object names);
-
   /// No description provided for @waitingLists.
   ///
   /// In en, this message translates to:
@@ -5621,6 +5609,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{names}: could not be used and was skipped.'**
   String droppedLists(Object names);
+
+  /// No description provided for @refusedResolvers.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: the node set for a DNS server does not exist, so its lookups fail and some sites may not open.'**
+  String refusedResolvers(Object names);
 
   /// No description provided for @mintyxDeploy.
   ///

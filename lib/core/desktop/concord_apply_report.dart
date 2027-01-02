@@ -2,7 +2,6 @@ import '../concord/outbound_compat.dart';
 import '../concord/policy_builder.dart';
 import '../method.dart';
 import 'concord_session_rpc.dart';
-import 'mynthe_0_1_1.dart';
 
 /// The Core takes a node it cannot run out of every group and refuses what
 /// still names it. `code` is stable across its releases, unlike the message.
@@ -18,43 +17,36 @@ const _unfetchedLists = {
   'rule_set_download_refused',
   'proxy_list_download_refused',
 };
+const _refusedResolver = 'resolver_refused';
 
 const _providerSources = {'http', 'file'};
 
 final class ConcordShortfalls {
   final List<String> skippedNodes;
 
-  /// The nodes kept from it, whose ECH it would leave out without a word.
-  final List<String> withheldNodes;
-
-  final List<String> checkedNodes;
-
-  final List<String> skippedLists;
-
   final List<String> droppedLists;
 
   /// The lists whose download goes through a server that is not there.
   final List<String> unfetchedLists;
 
+  /// The settings whose DNS servers go through a server that is not there.
+  final List<String> refusedResolvers;
+
   final List<String> waitingLists;
 
   const ConcordShortfalls({
     this.skippedNodes = const [],
-    this.withheldNodes = const [],
-    this.checkedNodes = const [],
-    this.skippedLists = const [],
     this.droppedLists = const [],
     this.unfetchedLists = const [],
+    this.refusedResolvers = const [],
     this.waitingLists = const [],
   });
 
   ConcordShortfalls waitingFor(List<String> lists) => ConcordShortfalls(
     skippedNodes: skippedNodes,
-    withheldNodes: withheldNodes,
-    checkedNodes: checkedNodes,
-    skippedLists: skippedLists,
     droppedLists: droppedLists,
     unfetchedLists: unfetchedLists,
+    refusedResolvers: refusedResolvers,
     waitingLists: lists,
   );
 }
@@ -62,46 +54,33 @@ final class ConcordShortfalls {
 final class ConcordApplyReport {
   final List<String> skippedNodes;
 
-  final List<String> checkedNodes;
-
   final List<String> droppedLists;
 
   final List<String> unfetchedLists;
 
-  final Set<String> thinnedGroups;
+  final List<String> refusedResolvers;
 
-  /// What else the Core changed or left out, and the server list it says so of.
-  final List<({String? list, String message})> _changes;
+  final Set<String> thinnedGroups;
 
   final List<String> notes;
 
   const ConcordApplyReport._({
     required this.skippedNodes,
-    required this.checkedNodes,
     required this.droppedLists,
     required this.unfetchedLists,
+    required this.refusedResolvers,
     required this.thinnedGroups,
     required this.notes,
-    required List<({String? list, String message})> changes,
-  }) : _changes = changes;
-
-  List<String> skippedListsOf(Map<String, dynamic> config) {
-    final lists = config['proxy-providers'] as Map? ?? const {};
-    return [
-      for (final (:list, :message) in _changes)
-        if (lists.containsKey(list)) message,
-    ];
-  }
+  });
 
   factory ConcordApplyReport.read(ConcordJson result) {
     final skipped = <String>[];
-    final checked = <String>[];
     final dropped = <String>[];
     final unfetched = <String>[];
+    final resolvers = <String>{};
     final thinned = <String>{};
     final refused = <String>[];
     final notes = <String>[];
-    final changes = <({String? list, String message})>[];
     for (final warning in (result['warnings'] as List).cast<ConcordJson>()) {
       final path = '${warning['path']}';
       final message = '${warning['message']}';
@@ -109,19 +88,15 @@ final class ConcordApplyReport {
         {'name': final String name} => name,
         _ => path.substring(path.indexOf('.') + 1),
       };
-      final code = mynthe011WarningCode(warning) ?? warning['code'];
+      final code = warning['code'];
       if (warning['level'] != 'warning') {
         notes.add(message);
-        if (code == checkedNodeCode) {
-          checked.add(name);
-        } else if (code == directRuleSetCode) {
-          refused.add(message);
-        } else if (_droppedLists.contains(code)) {
+        if (_droppedLists.contains(code)) {
           dropped.add(name);
         } else if (_unfetchedLists.contains(code)) {
           unfetched.add(name);
-        } else if (_serverListOf(warning) case final list?) {
-          changes.add((list: list, message: message));
+        } else if (code == _refusedResolver) {
+          resolvers.add(name);
         }
         continue;
       }
@@ -136,32 +111,16 @@ final class ConcordApplyReport {
     if (refused.isNotEmpty) throw _unsupported(refused.join('\n'));
     return ConcordApplyReport._(
       skippedNodes: List.unmodifiable(skipped),
-      checkedNodes: List.unmodifiable(checked),
       droppedLists: List.unmodifiable(dropped),
       unfetchedLists: List.unmodifiable(unfetched),
+      refusedResolvers: List.unmodifiable(resolvers),
       thinnedGroups: Set.unmodifiable(thinned),
       notes: List.unmodifiable(notes),
-      changes: List.unmodifiable(changes),
     );
   }
 
-  /// 0.1.1 calls a server list a `config`, later releases a `provider`.
-  static String? _serverListOf(ConcordJson warning) => switch (warning) {
-    {'subject': {'kind': 'config', 'name': final String name}} => name,
-    {
-      'subject': {'kind': 'provider', 'name': final String name},
-      'path': final String path,
-    }
-        when path.startsWith('proxy-providers.') =>
-      name,
-    _ => null,
-  };
-
-  void requireServer(
-    Map<String, dynamic> config, {
-    List<String> withheld = const [],
-  }) {
-    if (skippedNodes.isEmpty && withheld.isEmpty) return;
+  void requireServer(Map<String, dynamic> config) {
+    if (skippedNodes.isEmpty) return;
     final providers = config['proxy-providers'] as Map? ?? const {};
     final servers = [
       for (final nodes in [

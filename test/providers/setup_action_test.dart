@@ -2735,29 +2735,6 @@ void main() {
       expect(scoped.read(noSupportedNodesProvider), isFalse);
 
       banners.clear();
-      results['profile.inspect'] = {
-        ...results['profile.inspect']!,
-        'config': {
-          'proxy-providers': {
-            'sub': {'type': 'inline', 'payload': <Object?>[]},
-          },
-        },
-      };
-      results['config.apply'] = {
-        'warnings': [
-          {
-            'level': 'info',
-            'code': 'config_changed',
-            'path': 'config.sub',
-            'message': 'sub：读不出来',
-            'subject': {'kind': 'config', 'name': 'sub'},
-          },
-        ],
-      };
-      expect(await apply(), isTrue);
-      expect(banners, ['核心没有接受：sub：读不出来']);
-
-      banners.clear();
       results['config.apply'] = {
         'warnings': [
           for (final (code, name) in [
@@ -2765,6 +2742,7 @@ void main() {
             ('proxy_list_download_refused', 'sub'),
             ('rule_set_download_refused', 'cn'),
             ('proxy_list_dropped', 'old'),
+            ('resolver_refused', 'nameserver'),
           ])
             {
               'level': 'info',
@@ -2777,37 +2755,13 @@ void main() {
       };
       expect(await apply(), isTrue);
       expect(await apply(), isTrue);
-      expect(banners, ['sub, cn 指定的下载节点不存在，先不下载。\nads, old 整份用不了，已跳过。']);
-
-      banners.clear();
-      results['config.apply'] = {
-        'warnings': [
-          for (final name in ['n1', 'n2', 'n3', 'n4'])
-            {
-              'level': 'info',
-              'code': 'config_changed',
-              'path': 'proxies.$name',
-              'message': '$name：订阅要求不核对证书，我们照样核对',
-              'subject': {'kind': 'node', 'name': name},
-            },
-        ],
-      };
-      expect(await apply(), isTrue);
-      expect(await apply(), isTrue);
-      expect(banners, [startsWith('n1, n2, n3… 要求不核对证书')]);
-
-      banners.clear();
-      final preview = results['profile.preview']!;
-      results['profile.preview'] = {
-        'document':
-            'proxies: [{name: a, type: ss}, '
-            '{name: h, type: trojan, ech-opts: {enable: true}}]\n'
-            'rules: [MATCH,Myntra]\n',
-      };
-      results['config.apply'] = skipping(const []);
-      expect(await apply(), isTrue);
-      expect(banners, [startsWith('h 要求隐藏网站名（ECH）')]);
-      results['profile.preview'] = preview;
+      expect(banners, [
+        [
+          'sub, cn 指定的下载节点不存在，先不下载。',
+          'ads, old 整份用不了，已跳过。',
+          'nameserver 的 DNS 服务器指定的节点不存在，查询会失败，有些网站可能打不开。',
+        ].join('\n'),
+      ]);
 
       banners.clear();
       results['config.apply'] = skipping(['a', 'k']);

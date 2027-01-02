@@ -3021,16 +3021,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String withheldNodes(Object names) {
-    return '$names はサイト名を隠す設定（ECH）が必要ですが、コアがまだ対応していません。サイト名が平文で送られないよう、無効にしました。';
-  }
-
-  @override
-  String checkedNodes(Object names) {
-    return '$names は証明書を確認しない設定ですが、確認は行われます。自己署名証明書のサーバーには接続できません。提供元に証明書のフィンガープリントを聞いて、ノードに入力してください。';
-  }
-
-  @override
   String waitingLists(Object names) {
     return '$names はまだダウンロードされていません。キルスイッチが有効な間は、実際のアドレスでプロキシプロバイダーをダウンロードしないため、使えるノードがありません。URL をそのままサブスクリプションとして追加できます。';
   }
@@ -3043,6 +3033,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String droppedLists(Object names) {
     return '$names は使用できないため、スキップしました。';
+  }
+
+  @override
+  String refusedResolvers(Object names) {
+    return '$names の DNS サーバーに指定されたノードが存在しないため、問い合わせは失敗し、一部のサイトが開けないことがあります。';
   }
 
   @override

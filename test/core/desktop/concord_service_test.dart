@@ -676,58 +676,6 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       expect(guarded.shortfalls.skippedNodes, isEmpty);
     });
 
-    test('names the server lists the Core left out', () async {
-      mixProfile();
-      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
-        {
-          'level': 'info',
-          'code': 'config_changed',
-          'path': 'config.sub',
-          'message': 'sub: no such file',
-          'subject': {'kind': 'config', 'name': 'sub'},
-        },
-        {
-          'level': 'info',
-          'code': 'config_changed',
-          'path': 'dns.listen',
-          'message': 'dns.listen: not opened',
-        },
-      ]);
-      await guarded.setupConfig(
-        setup.copyWith(
-          base: setup.base!.copyWith(
-            overlay:
-                '${setup.base!.overlay}'
-                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
-          ),
-        ),
-      );
-      expect(guarded.shortfalls.skippedLists, ['sub: no such file']);
-      expect(guarded.shortfalls.skippedNodes, ['k', 't']);
-
-      mixProfile();
-      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
-        for (final path in ['proxy-providers.sub', 'rule-providers.sub'])
-          {
-            'level': 'info',
-            'code': 'config_changed',
-            'path': path,
-            'message': '$path changed',
-            'subject': {'kind': 'provider', 'name': 'sub'},
-          },
-      ]);
-      await guarded.setupConfig(
-        setup.copyWith(
-          base: setup.base!.copyWith(
-            overlay:
-                '${setup.base!.overlay}'
-                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
-          ),
-        ),
-      );
-      expect(guarded.shortfalls.skippedLists, ['proxy-providers.sub changed']);
-    });
-
     test('goes by the code the Core gives, whatever its words', () async {
       mixProfile();
       (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
@@ -737,6 +685,7 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
           ('rule_set_download_refused', 'rule-providers.set'),
           ('proxy_list_download_refused', 'proxy-providers.list'),
           ('resolver_certificate_checked', 'dns.nameserver'),
+          ('resolver_refused', 'dns.fallback'),
           ('resolver_refused', 'dns.fallback'),
         ])
           {
@@ -751,8 +700,7 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       final shortfalls = guarded.shortfalls;
       expect(shortfalls.droppedLists, ['gone', 'lost']);
       expect(shortfalls.unfetchedLists, ['set', 'list']);
-      expect(shortfalls.checkedNodes, isEmpty);
-      expect(shortfalls.skippedLists, isEmpty);
+      expect(shortfalls.refusedResolvers, ['fallback']);
       await guarded.startListener();
       expect(helper.state, 'protected');
     });
@@ -781,42 +729,9 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       await guarded.setupConfig(setup);
       expect(guarded.shortfalls.droppedLists, ['a.b']);
       expect(guarded.shortfalls.unfetchedLists, isEmpty);
-      expect(guarded.shortfalls.skippedLists, isEmpty);
+      expect(guarded.shortfalls.refusedResolvers, isEmpty);
       await guarded.startListener();
       expect(helper.state, 'protected');
-    });
-
-    test('keeps from the Core a node whose name it would not hide', () async {
-      const hidden =
-          '{name: H, type: trojan, server: 192.0.2.4, port: 1, password: p, '
-          'ech-opts: {enable: true}}';
-      const shown =
-          '{name: S, type: trojan, server: 192.0.2.5, port: 1, password: p, '
-          'ech-opts: {enable: false}}';
-      results['profile.preview'] = {
-        'document': 'proxies: [$hidden, $shown]\nrules: ["MATCH,H"]\n',
-      };
-      await guarded.setupConfig(
-        setup.copyWith(
-          base: setup.base!.copyWith(
-            overlay:
-                '${setup.base!.overlay}'
-                'proxy-providers: {sub: {type: inline, payload: [$hidden]}}\n',
-          ),
-        ),
-      );
-      expect(guarded.shortfalls.withheldNodes, ['H', 'H']);
-      final config = await File(p.join(home, 'config.yaml')).readAsString();
-      expect(config, contains('192.0.2.5'));
-      expect(config, isNot(contains('192.0.2.4')));
-
-      results['profile.preview'] = {
-        'document': 'proxies: [$hidden]\nrules: ["MATCH,H"]\n',
-      };
-      await expectLater(
-        guarded.setupConfig(setup),
-        throwsA(_failure('no_supported_nodes')),
-      );
     });
 
     test('tells of a server list a guarded run has no way to fetch', () async {
@@ -843,44 +758,6 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       await guarded.setupConfig(listed);
       expect(guarded.shortfalls.waitingLists, isEmpty);
     });
-
-    test('names the nodes whose certificate is checked all the same', () async {
-      mixProfile();
-      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
-        for (final (kind, name, why) in [
-          ('node', 'A', '订阅要求不核对证书，我们照样核对'),
-          ('node', 'B', '已忽略订阅指定的浏览器指纹'),
-          ('dns', 'nameserver', '要求不核对证书'),
-        ])
-          {
-            'level': 'info',
-            'code': 'config_changed',
-            'path': '$kind.$name',
-            'message': '$name：$why',
-            'subject': {'kind': kind, 'name': name},
-          },
-      ]);
-      await guarded.setupConfig(setup);
-      expect(guarded.shortfalls.checkedNodes, ['A']);
-    });
-
-    test(
-      'refuses a profile whose rule list the Core fetches directly',
-      () async {
-        mixProfile();
-        (results['config.apply']!['warnings']! as List).add({
-          'level': 'info',
-          'code': 'config_changed',
-          'path': 'rule-providers.set',
-          'message': 'set：规则集指定的下载代理不存在，已改为直连下载',
-          'subject': {'kind': 'provider', 'name': 'set'},
-        });
-        await expectLater(
-          guarded.setupConfig(setup),
-          throwsA(_failure('unsupported_profile')),
-        );
-      },
-    );
 
     test('refuses a profile over anything but a skipped node', () async {
       for (final code in [
@@ -1137,8 +1014,8 @@ rules: [MATCH,REJECT]
         {
           'name': concordDownloadGroup,
           'type': 'Selector',
-          'now': 'REJECT',
-          'all': ['REJECT'],
+          'now': 'Myntra',
+          'all': ['Myntra'],
         },
         {
           'name': site,
