@@ -102,6 +102,8 @@ fn processes() -> Vec<u32> {
 /// Carries the orders and the answers, once somebody has started the app.
 fn relay(start: &str) -> Command {
     let place = place();
+    // The system has started the last one, so it is no child that goes with its stage.
+    run("pkill", &["-KILL", "-f", RUNNING]);
     eventually("nothing of the last one", || processes().is_empty());
     std::fs::write(place.desk.join("first"), "").expect("the mark");
     let mut command = Command::new("/bin/sh");
@@ -165,9 +167,7 @@ pub fn assert_selected(_manager: &FileManager, file: &Path) {
     let script =
         "tell application \"Finder\" to get POSIX path of ((item 1 of (get selection)) as alias)";
     eventually("the file is selected", || {
-        let selected = run("osascript", &["-e", script]);
-        // A Mac has a folder for everything temporary that is a link to another.
-        std::fs::canonicalize(selected).ok() == std::fs::canonicalize(file).ok()
+        Path::new(&run("osascript", &["-e", script])) == file
     });
 }
 

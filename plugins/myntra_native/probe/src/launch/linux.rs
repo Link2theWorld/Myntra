@@ -121,7 +121,7 @@ fn unit_of(entry: &Path) -> String {
     let unit = run("sh", &["-c", &format!("cat '{out_name}'/app-*.service")]);
     let start = unit
         .lines()
-        .find(|line| line.starts_with("ExecStart="))
+        .find(|line| line.starts_with("ExecStart=") && line.contains("yntra"))
         .unwrap_or_else(|| panic!("no unit for {}: {unit}", entry.display()));
     assert!(start.contains("--started-at-login"), "{start}");
     assert!(start.contains("50%"), "{start}");

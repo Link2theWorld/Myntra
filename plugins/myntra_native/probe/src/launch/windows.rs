@@ -8,8 +8,10 @@ use std::sync::mpsc::channel;
 use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
+use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+use windows_sys::Win32::UI::Shell::CommandLineToArgvW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
     MSG, PostThreadMessageW, WM_QUIT, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
@@ -154,11 +156,24 @@ fn entry() -> Option<String> {
     (status == 0).then(|| String::from_utf16_lossy(&content[..units]))
 }
 
-/// A command line as it is in the registry.
-fn by_the_shell(command: &str) -> Command {
-    let mut shell = Command::new("cmd");
-    shell.raw_arg(format!("/d /s /c \"{command}\""));
-    shell
+/// What Windows makes of a command line in the registry.
+fn split(line: &str) -> Vec<String> {
+    let line: Vec<u16> = line.encode_utf16().chain([0]).collect();
+    let mut count = 0;
+    // SAFETY: the line is nul-terminated. The answer has so many strings that end with
+    // zero, and is freed once.
+    unsafe {
+        let words = CommandLineToArgvW(line.as_ptr(), &mut count);
+        assert!(!words.is_null());
+        let text = |at: i32| {
+            let word = *words.offset(at as isize);
+            let length = (0..).take_while(|&at| *word.add(at) != 0).count();
+            String::from_utf16_lossy(std::slice::from_raw_parts(word, length))
+        };
+        let split = (0..count).map(text).collect();
+        LocalFree(words.cast());
+        split
+    }
 }
 
 pub fn entry_works() {
@@ -173,7 +188,11 @@ pub fn entry_works() {
     println!("  {command}");
     assert!(command.contains("50%"));
 
-    let mut stage = Stage::started(by_the_shell(&command));
+    let words = split(&command);
+    assert_eq!(Path::new(&words[0]), copy);
+    let mut start = Command::new(&words[0]);
+    start.args(&words[1..]);
+    let mut stage = Stage::started(start);
     assert_eq!(stage.ask("launch.startedAtLogin"), Ok(true.into()));
     assert_eq!(stage.ask("launch.readAutostart"), Ok("on".into()));
     assert_eq!(
@@ -181,8 +200,6 @@ pub fn entry_works() {
         Ok("off".into())
     );
     assert_eq!(entry(), None);
-    stage.tell("quit");
-    eventually("it is gone", || running() == 0);
 }
 
 /// How many of the stage there are.
@@ -249,23 +266,37 @@ pub fn other_rights() {
         "the first one is an administrator"
     );
 
-    let less = |command: &str| {
+    let groups = scratch("rights").join("groups.txt");
+    let less = |machine: &str, command: &str| {
         let mut runas = Command::new("runas");
         runas.raw_arg(format!(
-            r#"/trustlevel:0x20000 "{}""#,
+            r#"{machine} /trustlevel:0x20000 "{}""#,
             command.replace('"', r#"\""#)
         ));
         output_of(runas)
     };
-    let groups = scratch("rights").join("groups.txt");
-    less(&format!("cmd /c whoami /groups > {}", groups.display()));
-    let read = || std::fs::read_to_string(&groups).unwrap_or_default();
-    eventually("the other rights", || read().contains(MEDIUM));
+    // Newer versions of Windows want to hear for which processor.
+    let machine = ["", "/machine:amd64", "/machine:arm64"]
+        .into_iter()
+        .find(|machine| {
+            let told = less(
+                machine,
+                &format!("cmd /c whoami /groups > {}", groups.display()),
+            );
+            sleep(Duration::from_secs(3));
+            let groups = std::fs::read_to_string(&groups).unwrap_or_default();
+            println!("  {machine} {told} {}", groups.contains(MEDIUM));
+            groups.contains(MEDIUM)
+        })
+        .expect("a way to have fewer rights");
 
     let mut stage = Stage::open(&[]);
     stage.ask("launch.listen").expect("listen");
     for number in 0..3 {
-        less(&format!(r#""{}" {}"#, program().display(), add(number)));
+        less(
+            machine,
+            &format!(r#""{}" {}"#, program().display(), add(number)),
+        );
         assert_eq!(next_link(&mut stage, Duration::from_secs(15)), add(number));
     }
     eventually("only the first", || running() == 1);

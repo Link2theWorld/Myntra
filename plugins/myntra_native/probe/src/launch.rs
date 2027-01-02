@@ -284,12 +284,14 @@ fn shown_in_its_folder() {
     desk::close(manager);
 }
 
-/// An empty folder of this name.
+/// An empty folder of this name, and where it really is: Windows may give a short form.
 fn scratch(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("myntra-probe-{name}"));
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("a folder");
-    folder
+    let folder = std::fs::canonicalize(folder).expect("a folder");
+    let text = folder.to_str().expect("a name that is text");
+    text.strip_prefix(r"\\?\").unwrap_or(text).into()
 }
 
 /// The whole program once more, in a folder with an odd name.
