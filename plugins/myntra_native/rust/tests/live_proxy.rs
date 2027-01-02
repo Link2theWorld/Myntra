@@ -525,6 +525,10 @@ mod mac {
         nothing();
         let before = look();
         let core = Core::open();
+        // To tell this computer from another.
+        let begun = Instant::now();
+        (0..40).for_each(|_| drop(proxy("Ethernet", "webproxy")));
+        println!("  only to read 40 times takes {:.1?}", begun.elapsed());
         let begun = Instant::now();
         assert_eq!(core.take_over().await.outcome, ProxyOutcome::Done);
         let on = begun.elapsed();

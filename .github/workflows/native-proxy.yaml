@@ -96,6 +96,11 @@ jobs:
         run: |
           flutter build "$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')" \
             --release --target lib/scenes/proxy.dart
+          if [ "$RUNNER_OS" = macOS ]; then
+            # Without the sandbox of the stage, which Myntra does not have either. In it
+            # nobody may take orders at a port, or change a setting.
+            codesign --force --sign - "${STAGE_APP%/Contents/*}"
+          fi
 
       - name: Have a desktop that keeps settings
         if: runner.os == 'Linux'
