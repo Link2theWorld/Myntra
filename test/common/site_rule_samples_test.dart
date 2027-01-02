@@ -25,8 +25,7 @@ String? _nameOf(String run, String end, {required String home}) {
   final isOwn = run == 'own';
   final isMobile = run == 'mobile';
   return switch (end) {
-    SiteEnd.refuse => run == 'guarded' ? 'Myntra REFUSAL' : 'REJECT',
-    SiteEnd.reject => 'REJECT',
+    SiteEnd.refuse || SiteEnd.reject => 'REJECT',
     SiteEnd.home => isOwn ? home : concordLockdownGroup,
     SiteEnd.udp => isOwn ? null : 'Myntra UDP',
     SiteEnd.guard =>
@@ -39,7 +38,7 @@ String? _nameOf(String run, String end, {required String home}) {
     _ =>
       isMobile
           ? 'Myntra Site ${end.substring(1)}'
-          : 'Myntra REFUSAL ${end.substring(1)}',
+          : 'Myntra INNER ${end.substring(1)}',
   };
 }
 

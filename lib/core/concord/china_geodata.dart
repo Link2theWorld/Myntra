@@ -85,14 +85,9 @@ Map<String, Map<String, dynamic>> buildChinaDirectRuleProviders({
 List<String> buildChinaDirectRuleLines({
   required bool hasCnDomain,
   required bool hasCnIp,
-  String refusal = 'REJECT',
 }) {
   return [
-    ..._buildBrowserUdpRuleLines(
-      hasCnDomain: hasCnDomain,
-      hasCnIp: hasCnIp,
-      refusal: refusal,
-    ),
+    ..._buildBrowserUdpRuleLines(hasCnDomain: hasCnDomain, hasCnIp: hasCnIp),
     if (hasCnDomain) 'RULE-SET,$concordCnDomainProvider,DIRECT',
     if (hasCnIp) 'RULE-SET,$concordCnIpProvider,DIRECT,no-resolve',
     'RULE-SET,$concordTencentProvider,DIRECT,no-resolve',
@@ -105,7 +100,6 @@ List<String> buildChinaDirectRuleLines({
 List<String> _buildBrowserUdpRuleLines({
   required bool hasCnDomain,
   required bool hasCnIp,
-  required String refusal,
 }) {
   final china = [
     if (hasCnDomain) '(RULE-SET,$concordCnDomainProvider)',
@@ -115,9 +109,9 @@ List<String> _buildBrowserUdpRuleLines({
   final browsers = concordProgramsNamed(concordBrowserProcesses);
   final udp = '(NETWORK,UDP),(OR,($china)),($browsers)';
   return [
-    'AND,((DST-PORT,443),$udp),$refusal',
+    'AND,((DST-PORT,443),$udp),REJECT',
     'AND,($udp),$concordUdpCarrierGroup',
-    'AND,($udp),$refusal',
+    'AND,($udp),REJECT',
   ];
 }
 

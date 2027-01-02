@@ -8,6 +8,7 @@ import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/concord/provider_compat.dart';
 import 'package:fl_clash/models/site_rule.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/site_rules.dart';
@@ -283,10 +284,8 @@ void main() {
           for (final line in (lines! as List).cast<String>())
             line
                 .replaceAllMapped(
-                  RegExp(r'Myntra REFUSAL(?: (\d+))?'),
-                  (match) => match[1] == null
-                      ? concordRefusalGroup
-                      : nameOf(plan.groups[int.parse(match[1]!) - 1]),
+                  RegExp(r'Myntra INNER (\d+)'),
+                  (match) => nameOf(plan.groups[int.parse(match[1]!) - 1]),
                 )
                 .replaceFirst(
                   RegExp(',$match\$'),
@@ -311,7 +310,7 @@ void main() {
           for (final MapEntry(key: name, value: group) in _groupsOf(
             routed,
           ).entries) {
-            if (isConcordInnerGroup(name) && name != concordRefusalGroup) {
+            if (isConcordInnerGroup(name)) {
               expect(group['empty-fallback'], 'REJECT');
               expect(group['proxies'], isNot(contains('DIRECT')));
             }
@@ -348,7 +347,7 @@ void main() {
 
       final order = [
         at('DOMAIN-SUFFIX,a.example,'),
-        rules.indexOf('DOMAIN-SUFFIX,a.example,$concordRefusalGroup'),
+        rules.indexOf('DOMAIN-SUFFIX,a.example,REJECT'),
         at('DOMAIN-SUFFIX,fpcdn.io,Myntra'),
         at('RULE-SET,$concordCnDomainProvider'),
         at('DOMAIN-KEYWORD,tracker,REJECT'),
@@ -747,13 +746,8 @@ void main() {
         if (!guarded && held['proxy-providers'] != null) {
           held = settleConcordFirstLists(held, const ['sub']);
         }
+        expect(held['listeners'], config['listeners'], reason: reason);
         final rules = _rulesOf(held);
-        final doors = [
-          for (final rule in rules)
-            if (rule.startsWith('IN-NAME,')) rule,
-        ];
-        expect(doors, guarded ? isEmpty : hasLength(2), reason: reason);
-        expect(rules.take(doors.length), doors, reason: reason);
         for (final rule in rules.where((r) => r.startsWith('DOMAIN-SUFFIX,'))) {
           final target = rule.split(',')[2];
           expect(target, isNot(concordFirstListGroup), reason: reason);
@@ -763,8 +757,12 @@ void main() {
             reason: '$reason, $rule',
           );
         }
-        for (final list in (held['rule-providers'] as Map).values) {
-          if ((list as Map)['type'] != 'http') continue;
+        final given = config['rule-providers'] as Map;
+        for (final MapEntry(:key, value: list as Map)
+            in (held['rule-providers'] as Map).entries) {
+          if (list['type'] != 'http') continue;
+          // The Core of an open run goes by the one named, or not at all.
+          if (!guarded && mapEquals(list, given[key] as Map?)) continue;
           final proxy = list['proxy'] as String;
           expect(
             _exitsOf(held, proxy, picks),
@@ -785,10 +783,7 @@ void main() {
         to: SiteRoute.direct,
       ),
     ]);
-    for (final (guarded, refusal) in [
-      (true, concordRefusalGroup),
-      (false, 'REJECT'),
-    ]) {
+    for (final guarded in [true, false]) {
       final rules = _rulesOf(
         _route(_profile, plan, guarded: guarded),
       ).map(withoutBrowsers).where((rule) => rule.contains('www.bank.example'));
@@ -796,7 +791,7 @@ void main() {
       const page = '(OR,((DST-PORT,80),(DST-PORT,443)))';
       expect(rules, [
         'AND,($site,(NETWORK,TCP),$page,(browsers)),DIRECT',
-        'AND,($site,(NETWORK,UDP),(DST-PORT,443),(browsers)),$refusal',
+        'AND,($site,(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT',
       ]);
     }
   });

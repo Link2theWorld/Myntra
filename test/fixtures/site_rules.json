@@ -110,7 +110,7 @@
         "site": [
           "DOMAIN-SUFFIX,a.example,Myntra",
           "DOMAIN-SUFFIX,a.example,Myntra UDP",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [],
         "states": {
@@ -274,8 +274,8 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,REJECT"
         ],
         "frozen": [],
         "states": {
@@ -428,9 +428,9 @@
         "site": [
           "DOMAIN-SUFFIX,b.example,Myntra",
           "DOMAIN-SUFFIX,b.example,Myntra UDP",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 1",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [],
         "states": {
@@ -490,7 +490,7 @@
         "site": [
           "DOMAIN-SUFFIX,b.example,节点选择",
           "DOMAIN-SUFFIX,b.example,REJECT",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,a.example,REJECT",
           "DOMAIN-SUFFIX,c.example,节点选择",
           "DOMAIN-SUFFIX,c.example,REJECT"
@@ -664,10 +664,10 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL",
+          "DOMAIN-SUFFIX,c.example,REJECT",
           "DOMAIN-SUFFIX,a.example,Myntra",
           "DOMAIN-SUFFIX,a.example,Myntra UDP",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [],
         "states": {
@@ -876,13 +876,13 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 1",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 2",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [
-          "DOMAIN-KEYWORD,tube,Myntra REFUSAL 2"
+          "DOMAIN-KEYWORD,tube,Myntra INNER 2"
         ],
         "states": {
           "1": "active",
@@ -930,13 +930,13 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,b.example,REJECT",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 2",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
           "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [
-          "DOMAIN-KEYWORD,tube,Myntra REFUSAL 2"
+          "DOMAIN-KEYWORD,tube,Myntra INNER 2"
         ],
         "states": {
           "1": "active",
@@ -1157,13 +1157,13 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,left.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 1",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,ads.example,Myntra REFUSAL",
+          "DOMAIN-SUFFIX,left.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,ads.example,REJECT",
           "DOMAIN-SUFFIX,home.example,Myntra",
           "DOMAIN-SUFFIX,home.example,Myntra UDP",
-          "DOMAIN-SUFFIX,home.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,home.example,REJECT"
         ],
         "frozen": [
           "IP-CIDR,203.0.113.0/24,REJECT,src"
@@ -1247,7 +1247,7 @@
         },
         "site": [
           "DOMAIN-SUFFIX,left.example,REJECT",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,b.example,REJECT",
           "DOMAIN-SUFFIX,ads.example,REJECT",
           "DOMAIN-SUFFIX,home.example,节点选择",
@@ -1464,11 +1464,11 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL 1",
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,c.example,REJECT"
         ],
         "frozen": [
-          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra REFUSAL 1"
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra INNER 1"
         ],
         "states": {
           "1": "followsDefault",
@@ -1529,15 +1529,15 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,c.example,REJECT",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 2",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 2",
           "DOMAIN-SUFFIX,b.example,REJECT",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [
-          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra REFUSAL 1"
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra INNER 1"
         ],
         "states": {
           "1": "followsDefault",
@@ -1731,12 +1731,12 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL 1",
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 2",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 2",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL"
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,b.example,REJECT"
         ],
         "frozen": [],
         "states": {
@@ -1803,13 +1803,13 @@
           ]
         },
         "site": [
-          "DOMAIN-SUFFIX,c.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,c.example,REJECT",
-          "DOMAIN-SUFFIX,a.example,Myntra REFUSAL 2",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
           "DOMAIN-SUFFIX,a.example,REJECT",
           "DOMAIN-SUFFIX,d.example,节点选择",
           "DOMAIN-SUFFIX,d.example,REJECT",
-          "DOMAIN-SUFFIX,b.example,Myntra REFUSAL 2",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 2",
           "DOMAIN-SUFFIX,b.example,REJECT"
         ],
         "frozen": [],
@@ -2062,24 +2062,24 @@
         },
         "site": [
           "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
-          "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers)),Myntra REFUSAL",
-          "DOMAIN-SUFFIX,pay.bank.example,Myntra REFUSAL 1",
-          "DOMAIN-SUFFIX,pay.bank.example,Myntra REFUSAL",
+          "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
+          "DOMAIN-SUFFIX,pay.bank.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,pay.bank.example,REJECT",
           "DOMAIN-SUFFIX,challenges.cloudflare.com,Myntra",
           "DOMAIN-SUFFIX,challenges.cloudflare.com,Myntra UDP",
-          "DOMAIN-SUFFIX,challenges.cloudflare.com,Myntra REFUSAL",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,REJECT",
           "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra",
           "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra UDP",
-          "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra REFUSAL",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,REJECT",
           "DOMAIN-SUFFIX,claude.ai,Myntra",
           "DOMAIN-SUFFIX,claude.ai,Myntra UDP",
-          "DOMAIN-SUFFIX,claude.ai,Myntra REFUSAL",
+          "DOMAIN-SUFFIX,claude.ai,REJECT",
           "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
-          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443),(browsers)),Myntra REFUSAL",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
           "IP-CIDR,198.51.100.9/32,Myntra,no-resolve",
           "IP-CIDR,198.51.100.9/32,Myntra UDP,no-resolve",
-          "IP-CIDR,198.51.100.9/32,Myntra REFUSAL,no-resolve",
-          "IP-CIDR,203.0.113.0/24,Myntra REFUSAL,no-resolve"
+          "IP-CIDR,198.51.100.9/32,REJECT,no-resolve",
+          "IP-CIDR,203.0.113.0/24,REJECT,no-resolve"
         ],
         "frozen": [],
         "states": {
@@ -2192,7 +2192,7 @@
         "site": [
           "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
           "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
-          "DOMAIN-SUFFIX,pay.bank.example,Myntra REFUSAL 1",
+          "DOMAIN-SUFFIX,pay.bank.example,Myntra INNER 1",
           "DOMAIN-SUFFIX,pay.bank.example,REJECT",
           "DOMAIN-SUFFIX,challenges.cloudflare.com,节点选择",
           "DOMAIN-SUFFIX,challenges.cloudflare.com,REJECT",

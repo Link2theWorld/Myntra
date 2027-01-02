@@ -882,10 +882,7 @@ final class ConcordService extends CoreHandlerInterface {
       guarded: guarded,
       sites: sites,
       lanRules: guarded
-          ? buildLockdownLanRules(
-              lanAllowList: _guard!.lan,
-              refusal: concordRefusalGroup,
-            )
+          ? buildLockdownLanRules(lanAllowList: _guard!.lan)
           : const [],
       geodata: _geodata,
     );

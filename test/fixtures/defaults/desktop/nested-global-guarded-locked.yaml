@@ -9,7 +9,7 @@ proxy-providers:
       url: "http://www.gstatic.com/generate_204"
       interval: 600
     path: "/myntra/profiles/providers/1/proxies/0f5864578d423a959721efdc3171463a"
-    proxy: "Myntra REFUSAL downloads"
+    proxy: "Myntra INNER downloads"
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     override:
       proxy-name:
@@ -81,31 +81,24 @@ proxy-groups:
     proxies: []
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     empty-fallback: "REJECT"
-  - name: "Myntra REFUSAL downloads"
+  - name: "Myntra INNER downloads"
     type: "select"
     hidden: true
     proxies:
       - "Myntra"
-  - name: "Myntra REFUSAL"
-    type: "select"
-    hidden: true
-    proxies:
-      - "REJECT"
 rules:
-  - "IP-CIDR6,::/0,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,0.0.0.0/8,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,10.0.0.0/8,Myntra REFUSAL,no-resolve"
+  - "IP-CIDR6,::/0,REJECT,no-resolve"
+  - "IP-CIDR,0.0.0.0/8,REJECT,no-resolve"
+  - "IP-CIDR,10.0.0.0/8,REJECT,no-resolve"
   - "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"
-  - "IP-CIDR,169.254.0.0/16,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,172.16.0.0/12,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,192.168.0.0/16,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,224.0.0.0/4,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,255.255.255.255/32,Myntra REFUSAL,no-resolve"
+  - "IP-CIDR,169.254.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,172.16.0.0/12,REJECT,no-resolve"
+  - "IP-CIDR,192.168.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,224.0.0.0/4,REJECT,no-resolve"
+  - "IP-CIDR,255.255.255.255/32,REJECT,no-resolve"
   - "DOMAIN-SUFFIX,stream.example,Auto"
   - "NETWORK,UDP,Myntra UDP"
   - "NETWORK,TCP,Myntra"
-  - "NETWORK,UDP,Myntra REFUSAL"
-  - "NETWORK,TCP,Myntra REFUSAL"
   - "MATCH,REJECT"
 rule-providers: {}
 ipv6: false

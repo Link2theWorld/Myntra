@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/yaml.dart';
-import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_network.dart';
@@ -223,9 +222,7 @@ void main() {
         ],
       },
       guarded: guarded,
-      lanRules: guarded
-          ? buildLockdownLanRules(refusal: concordRefusalGroup)
-          : const [],
+      lanRules: guarded ? buildLockdownLanRules() : const [],
       geodata: geodata,
     );
   }

@@ -9,7 +9,7 @@ proxy-providers:
       url: "http://www.gstatic.com/generate_204"
       interval: 600
     path: "/myntra/profiles/providers/1/proxies/0f5864578d423a959721efdc3171463a"
-    proxy: "Myntra REFUSAL downloads"
+    proxy: "Myntra INNER downloads"
 mixed-port: 7890
 port: 0
 socks-port: 0
@@ -70,7 +70,7 @@ proxy-groups:
     proxies: []
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     empty-fallback: "REJECT"
-  - name: "Myntra REFUSAL downloads"
+  - name: "Myntra INNER downloads"
     type: "select"
     hidden: true
     proxies:

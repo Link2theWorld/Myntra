@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/yaml.dart';
-import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
@@ -314,15 +313,14 @@ void main() {
             authorized: guarded,
           );
           final rules = await runs(service, await build(container, state));
-          final refusal = guarded ? concordRefusalGroup : 'REJECT';
           expect(
             rules.map(withoutBrowsers),
             containsAllInOrder([
               startsWith('AND,((DOMAIN,www.bank.example),(NETWORK,TCP),'),
               startsWith('AND,((DOMAIN,www.bank.example),(NETWORK,UDP),'),
-              'DOMAIN-SUFFIX,ads.example,$refusal',
+              'DOMAIN-SUFFIX,ads.example,REJECT',
               '$_tokyo,$tokyo',
-              '$_tokyo,$refusal',
+              '$_tokyo,REJECT',
             ]),
           );
         });

@@ -13,7 +13,7 @@ String readDefaultProfile(String name) =>
 
 void expectDefault(String name, String actual) {
   final file = File('$defaultsDir/$name');
-  final text = actual.replaceAll(concordRefusalGroup, 'Myntra REFUSAL');
+  final text = actual.replaceAll(concordInnerName, 'Myntra INNER');
   if (autoUpdateGoldenFiles) {
     file.createSync(recursive: true);
     file.writeAsStringSync(text);

@@ -221,7 +221,7 @@ void main() {
       );
       expect(
         config['rules'],
-        contains('IP-CIDR,192.168.0.0/16,$concordRefusalGroup,no-resolve'),
+        contains('IP-CIDR,192.168.0.0/16,REJECT,no-resolve'),
       );
       expect(helper.requests, isEmpty);
 
@@ -1119,7 +1119,7 @@ rules: [MATCH,REJECT]
     );
     final site = concordSiteGroup(SiteGroupKind.server, 'T');
     results['proxy.groups'] = {
-      'order': ['Myntra', concordRefusalGroup, site],
+      'order': ['Myntra', concordDownloadGroup, site],
       'nodes': [
         {'name': 'R', 'type': 'Vless'},
         {'name': 'T', 'type': 'Vless'},
@@ -1135,7 +1135,7 @@ rules: [MATCH,REJECT]
           'all': ['R', 'T', 'H', 'P'],
         },
         {
-          'name': concordRefusalGroup,
+          'name': concordDownloadGroup,
           'type': 'Selector',
           'now': 'REJECT',
           'all': ['REJECT'],
@@ -1164,7 +1164,7 @@ rules: [MATCH,REJECT]
             as Map<String, dynamic>,
       );
       expect(data.all, ['Myntra']);
-      expect(data.proxies, isNot(contains(concordRefusalGroup)));
+      expect(data.proxies, isNot(contains(concordDownloadGroup)));
       expect(data.proxies, isNot(contains(site)));
       return {
         for (final name in ['R', 'T', 'H', 'P'])

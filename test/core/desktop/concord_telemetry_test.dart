@@ -229,35 +229,20 @@ void main() {
   });
 
   test('a refused connection never names the group that refused it', () {
-    final refused = concordConnectionToTrackerInfo({
-      'id': 1,
-      'chains': ['REJECT', concordRefusalGroup],
-      'rule': 'IPCIDR',
-      'rulePayload': '10.0.0.0/8',
-    });
-    expect(refused.chains, ['REJECT']);
     final gone = concordConnectionToTrackerInfo({
       'id': 2,
       'chains': ['REJECT', concordBlockedGroup, 'Myntra'],
     });
     expect(gone.chains, ['REJECT', 'Myntra']);
-    expect('$refused', isNot(contains(concordRefusalGroup)));
-    final log = concordLogEntryToLog({
-      'text':
-          '[UDP] a --> b match IPCIDR(10.0.0.0/8) using '
-          '$concordRefusalGroup[REJECT]',
-    });
-    expect(log.payload, '[UDP] a --> b match IPCIDR(10.0.0.0/8) using REJECT');
   });
 
   test('nothing the Core says names a group it alone was given', () {
     for (final group in [
-      concordRefusalGroup,
+      concordInnerName,
       concordSiteGroup(SiteGroupKind.server, 'A'),
       concordServersGroup,
       concordDownloadGroup,
       concordFirstListGroup,
-      '$concordRefusalGroup 12',
     ]) {
       expect(withoutConcordInnerGroups('using $group[HK 1]'), 'using HK 1');
       expect(

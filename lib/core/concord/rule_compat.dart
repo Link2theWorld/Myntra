@@ -42,7 +42,7 @@ const _largestPort = 0xffff;
 String concordProgramPattern(Iterable<String> patterns) =>
     '^(?:${patterns.map(_fromWildcard).join('|')})\$';
 
-/// The Core tells programs apart by their case, and a Mac says `Google Chrome`.
+/// In any case, since a Mac says `Google Chrome`.
 String concordProgramsNamed(Iterable<String> patterns) =>
     'PROCESS-NAME-REGEX,(?i)${concordProgramPattern(patterns)}';
 
@@ -52,8 +52,8 @@ String _fromWildcard(String pattern) => pattern
     .join('.*');
 
 /// The type and the content of a rule, as the Core has to be given them to go
-/// by them like the one before it. Null for what it has no word for, over which
-/// it would refuse the whole profile.
+/// by them like the one before it. Null for what it has no word for, after which
+/// it may refuse what is to leave directly.
 String? concordRuleHead(String head) {
   final rule = _splitHead(head);
   if (rule == null) return null;

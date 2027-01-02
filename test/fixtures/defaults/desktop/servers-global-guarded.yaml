@@ -51,19 +51,17 @@ proxies:
     port: 443
     password: "secret"
 rules:
-  - "IP-CIDR6,::/0,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,0.0.0.0/8,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,10.0.0.0/8,Myntra REFUSAL,no-resolve"
+  - "IP-CIDR6,::/0,REJECT,no-resolve"
+  - "IP-CIDR,0.0.0.0/8,REJECT,no-resolve"
+  - "IP-CIDR,10.0.0.0/8,REJECT,no-resolve"
   - "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"
-  - "IP-CIDR,169.254.0.0/16,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,172.16.0.0/12,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,192.168.0.0/16,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,224.0.0.0/4,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,255.255.255.255/32,Myntra REFUSAL,no-resolve"
+  - "IP-CIDR,169.254.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,172.16.0.0/12,REJECT,no-resolve"
+  - "IP-CIDR,192.168.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,224.0.0.0/4,REJECT,no-resolve"
+  - "IP-CIDR,255.255.255.255/32,REJECT,no-resolve"
   - "NETWORK,UDP,Myntra UDP"
   - "NETWORK,TCP,Myntra"
-  - "NETWORK,UDP,Myntra REFUSAL"
-  - "NETWORK,TCP,Myntra REFUSAL"
   - "MATCH,REJECT"
 proxy-groups:
   - name: "Myntra"
@@ -84,9 +82,4 @@ proxy-groups:
       - "🇯🇵 Tokyo 01 UDP"
       - "US, Los Angeles 01"
       - "🇩🇪 Frankfurt 01"
-  - name: "Myntra REFUSAL"
-    type: "select"
-    hidden: true
-    proxies:
-      - "REJECT"
 rule-providers: {}

@@ -21,7 +21,7 @@ rule-providers:
     url: "https://rules.example/streaming.txt"
     interval: 86400
     path: "/myntra/profiles/providers/1/rules/bae979e87382b945cb57bff349fc0957"
-    proxy: "Myntra REFUSAL downloads"
+    proxy: "Myntra INNER downloads"
 port: 0
 socks-port: 0
 redir-port: 0
@@ -116,7 +116,7 @@ proxy-groups:
     proxies:
       - "节点选择"
       - "DIRECT"
-  - name: "Myntra REFUSAL downloads"
+  - name: "Myntra INNER downloads"
     type: "select"
     hidden: true
     proxies:

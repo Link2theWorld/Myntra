@@ -89,125 +89,133 @@ void main() {
       });
     });
 
-    group('what the Core would fetch or ask directly', () {
-      Map<String, dynamic> route(Map<String, Object?> extra, [String? match]) =>
-          routeConcordProfile({
-            ..._profile,
-            'mode': 'rule',
-            'rules': ['DOMAIN,video.test,Proxy', 'MATCH,${match ?? 'Proxy'}'],
-            ...extra,
-          });
-
-      Object? membersOf(Map<String, dynamic> routed, Object? name) {
-        final group = _groupOf(routed, '$name');
-        expect(isConcordInnerGroup(name), isTrue);
-        expect(group, containsPair('hidden', true));
-        return group['proxies'];
-      }
-
-      test('goes by a group that is always there for a rule list', () {
-        Object? proxyOf(Map<String, Object?> list) =>
-            ((route({
-                      'rule-providers': {
-                        'set': {'url': 'https://rules.test', ...list},
-                      },
-                    })['rule-providers']
-                    as Map)['set']
-                as Map)['proxy'];
-        for (final named in ['DIRECT', 'REJECT']) {
-          expect(proxyOf({'type': 'http', 'proxy': named}), named);
-        }
-        for (final (list, match, members) in [
-          (const {'type': 'http'}, 'Proxy', ['Proxy', 'Myntra']),
-          (const <String, Object?>{}, 'Proxy', ['Proxy', 'Myntra']),
-          (const {'proxy': ''}, 'Proxy', ['Proxy', 'Myntra']),
-          (const {'proxy': 'Gone'}, 'DIRECT', ['Myntra']),
-          (const {'proxy': 'PASS'}, 'DIRECT', ['Myntra']),
-          (const {'proxy': 'Myntra'}, 'Proxy', ['Myntra']),
-          (const {'proxy': 'Edge'}, 'Proxy', ['Edge', 'Myntra']),
-          (const {'proxy': 'Proxy'}, 'DIRECT', ['Proxy', 'Myntra']),
-        ]) {
-          final routed = route({
-            'rule-providers': {
-              'set': {'url': 'https://rules.test', ...list},
-              'here': {'type': 'inline', 'payload': <String>[]},
-            },
-          }, match);
-          final lists = routed['rule-providers'] as Map;
-          expect(
-            membersOf(routed, (lists['set'] as Map)['proxy']),
-            members,
-            reason: '$list',
-          );
-          expect(lists['here'], isNot(contains('proxy')));
-        }
-      });
-
-      test('goes by one for a nameserver', () {
-        final routed = route({
-          'dns': {
-            'enable': true,
-            'respect-rules': true,
-            'nameserver': ['https://dns.test/q#Edge&h3=false', '1.1.1.1'],
-            'proxy-server-nameserver': ['tls://dns.test#DIRECT'],
-            'nameserver-policy': {
-              '+.a.test': 'tcp://192.0.2.1#en0',
-              '+.b.test': ['192.0.2.2#Edge'],
-            },
+    test('a rule list that names no proxy downloads through a server', () {
+      for (final (match, server) in [
+        ('Proxy', 'Proxy'),
+        ('DIRECT', 'Myntra'),
+      ]) {
+        final routed = routeConcordProfile({
+          ..._profile,
+          'mode': 'rule',
+          'rules': ['MATCH,$match'],
+          'rule-providers': {
+            'plain': {'type': 'http', 'url': 'https://rules.test'},
+            'untyped': {'url': 'https://rules.test', 'Proxy': ''},
+            'named': {'type': 'http', 'proxy': 'Gone'},
+            'here': {'type': 'inline', 'payload': <String>[]},
           },
         });
-        final dns = routed['dns'] as Map;
-        expect(dns['respect-rules'], isTrue);
-        expect(dns['proxy-server-nameserver'], ['tls://dns.test#DIRECT']);
-        final [first, plain] = (dns['nameserver'] as List).cast<String>();
-        expect(plain, '1.1.1.1');
-        expect(first, startsWith('https://dns.test/q#'));
-        expect(first, endsWith('&h3=false'));
-        String named(String server) => server.split('#').last.split('&').first;
-        expect(membersOf(routed, named(first)), ['Edge', 'Myntra']);
-        final policy = dns['nameserver-policy'] as Map;
-        expect(membersOf(routed, named('${policy['+.a.test']}')), [
-          'Proxy',
-          'Myntra',
-        ]);
         expect(
-          named((policy['+.b.test'] as List).single as String),
-          named(first),
+          {
+            for (final MapEntry(:key, :value)
+                in (routed['rule-providers'] as Map).entries)
+              key: (value as Map)['proxy'],
+          },
+          {'plain': server, 'untyped': server, 'named': 'Gone', 'here': null},
         );
-      });
+      }
     });
 
-    test('a listener leaves by its own rule ahead of any other', () {
-      const listeners = [
-        {'name': 'plain', 'type': 'mixed', 'port': 1},
-        {'name': 'own', 'type': 'mixed', 'port': 2, 'Proxy': 'Edge'},
-        {'name': 'sub', 'type': 'mixed', 'port': 3, 'rule': 'x'},
+    test('a nameserver that goes by the rules goes by their server', () {
+      const dns = {
+        'enable': true,
+        'nameserver': ['https://dns.test/q#RULES&h3=false', '1.1.1.1#Gone'],
+        'nameserver-policy': {
+          '+.a.test': 'tcp://192.0.2.1#disable-ipv6=true&RULES',
+          '+.b.test': ['192.0.2.2#RULESET'],
+        },
+      };
+      for (final (mode, server) in [('rule', 'Proxy'), ('global', 'Myntra')]) {
+        final routed = routeConcordProfile({
+          ..._profile,
+          'mode': mode,
+          'rules': ['MATCH,Proxy'],
+          'dns': dns,
+        });
+        expect(routed['dns'], {
+          'enable': true,
+          'nameserver': ['https://dns.test/q#$server&h3=false', '1.1.1.1#Gone'],
+          'nameserver-policy': {
+            '+.a.test': 'tcp://192.0.2.1#disable-ipv6=true&$server',
+            '+.b.test': ['192.0.2.2#RULESET'],
+          },
+        });
+      }
+    });
+
+    test('a listener without the sub-rules it goes by leaves by a server', () {
+      Object? doors(String mode) => routeConcordProfile({
+        ..._profile,
+        'mode': mode,
+        'listeners': const [
+          {'name': 'plain', 'port': 1, 'rule': ''},
+          {'name': 'own', 'port': 2, 'Proxy': 'Edge', 'rule': 'x'},
+          {'name': 'sub', 'port': 3, 'rule': 'x'},
+        ],
+      })['listeners'];
+
+      const told = [
+        {'name': 'plain', 'port': 1, 'rule': ''},
+        {'name': 'own', 'port': 2, 'proxy': 'Edge', 'rule': 'x'},
       ];
-      final own = routeConcordProfile({
-        ..._profile,
-        'mode': 'rule',
-        'listeners': listeners,
-      });
-      expect((own['rules'] as List).take(3), [
-        'IN-NAME,own,Edge',
-        'SUB-RULE,(IN-NAME,sub),x',
-        'IN-NAME,sub,REJECT',
+      expect(doors('rule'), [
+        ...told,
+        {'name': 'sub', 'port': 3, 'rule': 'x'},
       ]);
-      expect('${own['listeners']}', isNot(contains('proxy')));
-      final global = routeConcordProfile({
-        ..._profile,
-        'mode': 'global',
-        'listeners': listeners,
-      });
-      expect((global['rules'] as List).take(2), [
-        'IN-NAME,own,Edge',
-        'IN-NAME,sub,Myntra',
+      expect(doors('global'), [
+        ...told,
+        {'name': 'sub', 'port': 3, 'rule': 'x', 'proxy': 'Myntra'},
       ]);
-      final guarded = routeConcordProfile({
-        ..._profile,
-        'listeners': listeners,
-      }, guarded: true);
-      expect('${guarded['rules']}', isNot(contains('IN-NAME')));
+    });
+
+    test('a server keeps hiding its name however the key is written', () {
+      const written = {'name': 'Hidden', 'type': 'trojan', 'server': 'a.test'};
+      for (final (mode, guarded) in [
+        ('rule', false),
+        ('global', false),
+        ('rule', true),
+      ]) {
+        final routed = routeConcordProfile({
+          ..._profile,
+          'mode': mode,
+          'proxies': [
+            {
+              ...written,
+              'Ech-Opts': {'Enable': true},
+              'Plugin-Opts': {
+                'ECH-opts': {'Enable': true},
+              },
+            },
+          ],
+          'proxy-providers': {
+            'nested': {
+              'type': 'inline',
+              'payload': [
+                {
+                  ...written,
+                  'ECH-OPTS': {'enable': false},
+                  'ech-opts': {'Enable': true},
+                  'plugin-opts': {
+                    'Ech-Opts': {'enable': true},
+                  },
+                },
+              ],
+            },
+          },
+        }, guarded: guarded);
+        const hides = {
+          ...written,
+          'ech-opts': {'enable': true},
+          'plugin-opts': {
+            'ech-opts': {'enable': true},
+          },
+        };
+        expect(routed['proxies'], [hides]);
+        expect(
+          ((routed['proxy-providers'] as Map)['nested'] as Map)['payload'],
+          [hides],
+        );
+      }
     });
 
     test('a guarded run keeps no direct route of the profile', () {
@@ -405,11 +413,7 @@ void main() {
       ]) {
         final routed = route(profile);
         expect(namesOf(routed['proxies']), ['Edge']);
-        expect(namesOf(routed['proxy-groups']), [
-          'Myntra',
-          'Myntra UDP',
-          concordRefusalGroup,
-        ]);
+        expect(namesOf(routed['proxy-groups']), ['Myntra', 'Myntra UDP']);
         expect(_groupOf(routed, 'Myntra')['proxies'], ['Edge']);
         expect(routed['rules'], isNot(contains('DOMAIN,a.test,Myntra')));
       }
@@ -599,7 +603,7 @@ void main() {
       );
     });
 
-    test('ends its rules at a group no nested node can be named like', () {
+    test('ends its rules at a refusal', () {
       final profile = {
         'proxies': [
           {'name': 'Edge', 'type': 'ss', 'server': 'edge.test'},
@@ -609,36 +613,21 @@ void main() {
       final routed = routeConcordProfile(
         profile,
         guarded: true,
-        lanRules: buildLockdownLanRules(
-          lanAllowList: ['10.0.0.0/8'],
-          refusal: concordRefusalGroup,
-        ),
+        lanRules: buildLockdownLanRules(lanAllowList: ['10.0.0.0/8']),
       );
       final rules = (routed['rules'] as List).cast<String>();
-      expect(concordRefusalGroup, matches(RegExp(r'^Myntra [0-9a-f]{32}$')));
-      expect(_groupOf(routed, concordRefusalGroup), {
-        'name': concordRefusalGroup,
-        'type': 'select',
-        'hidden': true,
-        'proxies': ['REJECT'],
-      });
       expect(rules.take(5), [
-        'IP-CIDR6,::/0,$concordRefusalGroup,no-resolve',
+        'IP-CIDR6,::/0,REJECT,no-resolve',
         'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
-        'IP-CIDR,0.0.0.0/8,$concordRefusalGroup,no-resolve',
-        'IP-CIDR,10.0.0.0/8,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,0.0.0.0/8,REJECT,no-resolve',
+        'IP-CIDR,10.0.0.0/8,REJECT,no-resolve',
         'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
       ]);
-      expect(rules.sublist(rules.length - 5), [
+      expect(rules.sublist(rules.length - 3), [
         'NETWORK,UDP,Myntra UDP',
         'NETWORK,TCP,Myntra',
-        'NETWORK,UDP,$concordRefusalGroup',
-        'NETWORK,TCP,$concordRefusalGroup',
         'MATCH,REJECT',
       ]);
-
-      final open = routeConcordProfile({...profile, 'mode': 'global'});
-      expect('$open', isNot(contains(concordRefusalGroup)));
     });
 
     test('takes from hosts only what its servers are dialled at', () {
@@ -697,7 +686,7 @@ void main() {
       expect((routed['rules'] as List).take(13), [
         for (final name in (routed['hosts'] as Map).keys) ...[
           'DOMAIN,$name,Myntra',
-          'DOMAIN,$name,$concordRefusalGroup',
+          'DOMAIN,$name,REJECT',
         ],
         contains('RULE-SET,myntra-'),
       ]);

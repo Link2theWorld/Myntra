@@ -18,7 +18,7 @@ rule-providers:
     url: "https://rules.example/streaming.txt"
     interval: 86400
     path: "/myntra/profiles/providers/1/rules/bae979e87382b945cb57bff349fc0957"
-    proxy: "Myntra REFUSAL downloads"
+    proxy: "Myntra INNER downloads"
 port: 0
 socks-port: 0
 redir-port: 0
@@ -115,28 +115,23 @@ proxy-groups:
       - "节点选择"
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     empty-fallback: "REJECT"
-  - name: "Myntra REFUSAL downloads"
+  - name: "Myntra INNER downloads"
     type: "select"
     hidden: true
     proxies:
       - "Myntra"
-  - name: "Myntra REFUSAL"
-    type: "select"
-    hidden: true
-    proxies:
-      - "REJECT"
 rules:
   - "DOMAIN,seoul.example,Myntra"
-  - "DOMAIN,seoul.example,Myntra REFUSAL"
-  - "IP-CIDR6,::/0,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,0.0.0.0/8,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,10.0.0.0/8,Myntra REFUSAL,no-resolve"
+  - "DOMAIN,seoul.example,REJECT"
+  - "IP-CIDR6,::/0,REJECT,no-resolve"
+  - "IP-CIDR,0.0.0.0/8,REJECT,no-resolve"
+  - "IP-CIDR,10.0.0.0/8,REJECT,no-resolve"
   - "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"
-  - "IP-CIDR,169.254.0.0/16,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,172.16.0.0/12,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,192.168.0.0/16,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,224.0.0.0/4,Myntra REFUSAL,no-resolve"
-  - "IP-CIDR,255.255.255.255/32,Myntra REFUSAL,no-resolve"
+  - "IP-CIDR,169.254.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,172.16.0.0/12,REJECT,no-resolve"
+  - "IP-CIDR,192.168.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,224.0.0.0/4,REJECT,no-resolve"
+  - "IP-CIDR,255.255.255.255/32,REJECT,no-resolve"
   - "DOMAIN-SUFFIX,fpcdn.io,日本 B"
   - "DOMAIN-SUFFIX,fpjs.io,日本 B"
   - "DOMAIN-SUFFIX,fptls.com,日本 B"
@@ -148,8 +143,6 @@ rules:
   - "IP-CIDR,198.51.100.0/24,国外媒体,no-resolve"
   - "NETWORK,UDP,Myntra UDP"
   - "NETWORK,TCP,Myntra"
-  - "NETWORK,UDP,Myntra REFUSAL"
-  - "NETWORK,TCP,Myntra REFUSAL"
   - "MATCH,REJECT"
 hosts:
   seoul.example:
