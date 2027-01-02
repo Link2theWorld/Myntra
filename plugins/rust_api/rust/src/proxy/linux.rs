@@ -106,7 +106,7 @@ fn gsettings_schema(backend: Backend) -> &'static str {
 
 fn start_commands(target: &Target, home: &str, backend: Backend, tool: &str) -> Vec<ProxyCommand> {
     let gsettings = |schema| match target {
-        Target::Pac { url } => gsettings_pac(url, schema),
+        Target::Pac { url, .. } => gsettings_pac(url, schema),
         Target::Manual {
             port,
             bypass_domain,
@@ -116,7 +116,7 @@ fn start_commands(target: &Target, home: &str, backend: Backend, tool: &str) -> 
         return gsettings(gsettings_schema(backend));
     }
     let kde = match target {
-        Target::Pac { url } => vec![
+        Target::Pac { url, .. } => vec![
             kde_write(tool, home, "Proxy Config Script", url),
             kde_write(tool, home, "ProxyType", "2"),
             kde_reparse(),
@@ -276,6 +276,8 @@ mod tests {
     fn pac() -> Target<'static> {
         Target::Pac {
             url: "http://127.0.0.1:5/flclash.pac?v=0".into(),
+            port: 7890,
+            bypass_domain: &[],
         }
     }
 

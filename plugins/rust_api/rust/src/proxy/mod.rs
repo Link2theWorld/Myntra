@@ -29,7 +29,8 @@ const PAC_PATH: &str = "/flclash.pac";
 const PAC_PORT_PLACEHOLDER: &str = "%mixed-port%";
 
 /// What the system proxy points at: the mixed port itself, or a PAC script
-/// served from this process.
+/// served from this process. Where both can be set, a program that finds no
+/// script, as after a crash, takes the port and is refused there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target<'a> {
     Manual {
@@ -38,6 +39,10 @@ pub enum Target<'a> {
     },
     Pac {
         url: String,
+        #[cfg_attr(target_os = "linux", allow(dead_code))]
+        port: u16,
+        #[cfg_attr(target_os = "linux", allow(dead_code))]
+        bypass_domain: &'a [String],
     },
 }
 
@@ -57,7 +62,11 @@ pub fn start(port: u32, bypass_domain: &[String], pac_script: Option<&str>) -> b
         Some(script) => {
             let script = script.replace(PAC_PORT_PLACEHOLDER, &port.to_string());
             match platform::serve_pac(script) {
-                Some(url) => Target::Pac { url },
+                Some(url) => Target::Pac {
+                    url,
+                    port,
+                    bypass_domain,
+                },
                 None => return false,
             }
         }

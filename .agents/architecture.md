@@ -2863,7 +2863,10 @@ UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolat
   one of its own, such as the Core, the exit of a program that Rust started is gone before Rust can ask. With
   `NetworkProps.pacMode` on it points the system at a PAC URL instead: `pac` serves `NetworkProps.pacScript`, with
   `%mixed-port%` replaced, from a loopback listener on an ephemeral port that lives as long as the app process, and
-  each start adds a new `?v=` query so a system that caches PAC files by URL fetches the edited script. On
+  each start adds a new `?v=` query so a system that caches PAC files by URL fetches the edited script. Windows and
+  macOS get the plain proxy beside the URL, which programs take once the script is gone with a killed app; GNOME and
+  KDE hold one of the two, so a browser opened after such a crash goes out directly there. macOS changes one setting at
+  a time, so the new one is on before the old one goes. On
   Windows a hidden top-level window on its own thread turns a proxy this run set back off at `WM_ENDSESSION`, since
   shutdown kills the process before the Dart exit path runs. The package installer and uninstaller kill the app and
   then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place, while Concord's does so on
