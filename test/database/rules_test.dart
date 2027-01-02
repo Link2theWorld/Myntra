@@ -4,6 +4,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/older_rules.dart';
+
 void main() {
   late Database database;
 
@@ -16,27 +18,6 @@ void main() {
 
   tearDown(() async {
     await database.close();
-  });
-
-  test('added rules follow profile then global UI order', () async {
-    await database.rulesDao.putRule(
-      const Rule(id: 4, content: 'global second', order: 'b'),
-    );
-    await database.rulesDao.putRule(
-      const Rule(id: 2, content: 'profile second', order: 'b'),
-      profileId: 1,
-    );
-    await database.rulesDao.putRule(
-      const Rule(id: 3, content: 'global first', order: 'a'),
-    );
-    await database.rulesDao.putRule(
-      const Rule(id: 1, content: 'profile first', order: 'a'),
-      profileId: 1,
-    );
-
-    final rules = await database.rulesDao.queryAddedRules(1).get();
-
-    expect(rules.map((rule) => rule.id), [1, 2, 3, 4]);
   });
 
   test('the rules of an older version are read one by one', () async {

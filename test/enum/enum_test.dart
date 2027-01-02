@@ -39,19 +39,6 @@ void main() {
   });
 
   group('RuleAction', () {
-    test('excludes actions that cannot be manually added', () {
-      expect(RuleAction.addedRuleActions, isNot(contains(RuleAction.MATCH)));
-      expect(RuleAction.addedRuleActions, isNot(contains(RuleAction.RULE_SET)));
-      expect(RuleAction.addedRuleActions, isNot(contains(RuleAction.SUB_RULE)));
-      expect(RuleAction.addedRuleActions, contains(RuleAction.DOMAIN));
-      expect(
-        RuleAction.addedRuleActions.toSet().intersection(
-          RuleAction.geoRuleActions,
-        ),
-        isEmpty,
-      );
-    });
-
     test('identifies actions with extra params', () {
       expect(RuleAction.GEOIP.hasParams, isTrue);
       expect(RuleAction.IP_CIDR.hasParams, isTrue);
@@ -61,18 +48,21 @@ void main() {
 
   group('RuleTarget', () {
     test('contains built-in target names', () {
-      expect(RuleTarget.baseTargets, {
+      expect(RuleTarget.baseTargetNames, [
         'DIRECT',
         'REJECT',
         'REJECT-DROP',
         'PASS',
         'PASS-RULE',
         'COMPATIBLE',
-      });
+      ]);
     });
 
     test('lets a rule name the GLOBAL the core adds', () {
-      expect(RuleTarget.ruleTargets, {...RuleTarget.baseTargets, 'GLOBAL'});
+      expect(RuleTarget.ruleTargetNames, [
+        ...RuleTarget.baseTargetNames,
+        'GLOBAL',
+      ]);
     });
   });
 

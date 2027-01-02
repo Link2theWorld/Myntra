@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/enum/enum.dart';
@@ -127,38 +128,48 @@ void main() {
       }
     });
 
-    test('each server list is one dnsProxies reads, and NTP the only other '
-        'dialer a section names', () {
+    test('each server list is one a renamed proxy is followed in, and NTP the '
+        'only other dialer a section names', () {
       expect(_firstArguments('parseNameServer').toSet(), {
         ..._serverSites.keys,
       });
       for (final MapEntry(key: site, value: overrides)
           in _serverSites.entries) {
-        expect(overrides.dnsProxies, {'x'}, reason: site);
-        expect(overrides.renamedProxies({'x': 'y'}).dnsProxies, {
-          'y',
-        }, reason: site);
+        final written = jsonEncode(overrides);
+        expect(written, contains('1.1.1.1#x'), reason: site);
+        expect(
+          jsonEncode(overrides.renamedProxies({'x': 'y'})),
+          written.replaceAll('1.1.1.1#x', '1.1.1.1#y'),
+          reason: site,
+        );
       }
       expect(RegExp(r'DialerProxy\s+string').allMatches(_source), hasLength(2));
       const ntp = ProfileOverrides(
         ntp: Ntp(dialerProxy: 'x'),
         ntpOverrideKeys: {NtpOverrideKey.dialerProxy},
       );
-      expect(ntp.ntpProxy, 'x');
-      expect(ntp.renamedProxies({'x': 'y'}).ntpProxy, 'y');
+      expect(ntp.renamedProxies({'x': 'y'}).ntp.dialerProxy, 'y');
     });
   });
 
   group('DNS servers', () {
-    test('name the last fragment part without a value, decoded, and a ts '
-        'host', () {
-      expect(dnsServerProxies('1.1.1.1'), isEmpty);
-      expect(dnsServerProxies('tls://1.1.1.1#a&ecs=1.2.3.4/24&b'), ['b']);
-      expect(dnsServerProxies('1.1.1.1#Proxy%201'), ['Proxy 1']);
-      expect(dnsServerProxies('1.1.1.1#'), isEmpty);
-      expect(dnsServerProxies('ts://Tail#Out'), ['Tail', 'Out']);
-      expect(dnsServerProxies('Tailscale://net/path'), ['net']);
-      expect(dnsServerProxies('et://net'), isEmpty);
+    test('name a proxy in the fragment parts without a value, decoded, and '
+        'in a ts host', () {
+      const names = {'b': 'B', 'ecs': 'E', 'Proxy 1': 'P', 'net': 'N'};
+      for (final (server, renamed) in [
+        ('1.1.1.1', '1.1.1.1'),
+        (
+          'tls://1.1.1.1#a&ecs=1.2.3.4/24&b',
+          'tls://1.1.1.1#a&ecs=1.2.3.4/24&B',
+        ),
+        ('1.1.1.1#Proxy%201', '1.1.1.1#P'),
+        ('1.1.1.1#', '1.1.1.1#'),
+        ('ts://net#b', 'ts://N#B'),
+        ('Tailscale://net/path', 'Tailscale://N/path'),
+        ('et://net', 'et://net'),
+      ]) {
+        expect(renamedDnsServer(server, names), renamed);
+      }
     });
 
     test('a renamed proxy is escaped where the app splits a policy', () {
@@ -171,17 +182,7 @@ void main() {
       expect(renamed.dns.nameserverPolicy, {
         '+.a.com': '1.1.1.1#New%2C%20Proxy%3B1, 8.8.8.8',
       });
-      expect(renamed.dnsProxies, {'New, Proxy;1'});
       expect(renamed.renamedProxies({'New, Proxy;1': 'Old'}), overrides);
-    });
-
-    test('a server written to the profile but turned off names nothing', () {
-      final overrides = _serverSites['cfg.NameServer']!;
-      expect(overrides.copyWith(dnsOverrideKeys: {}).dnsProxies, isEmpty);
-      expect(
-        overrides.copyWith(ntpOverrideKeys: {}, ntp: const Ntp()).ntpProxy,
-        isNull,
-      );
     });
   });
 

@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/fake_concord.dart';
+import '../helpers/older_rules.dart';
 import '../helpers/preferences.dart';
 import '../helpers/site_rules.dart';
 
