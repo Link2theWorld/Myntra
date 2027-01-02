@@ -15,11 +15,4 @@ fn main() {
         true
     });
     std::thread::sleep(Duration::from_secs(secs));
-    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
-    unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) };
-    println!(
-        "cpu user {}us sys {}us",
-        usage.ru_utime.tv_sec * 1_000_000 + i64::from(usage.ru_utime.tv_usec),
-        usage.ru_stime.tv_sec * 1_000_000 + i64::from(usage.ru_stime.tv_usec)
-    );
 }
