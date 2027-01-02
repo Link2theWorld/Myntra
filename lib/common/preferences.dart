@@ -373,6 +373,10 @@ class Preferences {
     return preferences?.getBool(runHeldKey);
   }
 
+  /// Whether the last app to run never let go of its run.
+  Future<bool> leftHeldRun() async =>
+      await hasResumeAfterUpdate() || await isRunHeld() == true;
+
   Future<void> saveRelaunchHidden() async {
     final preferences = await _store.value;
     await preferences?.setBool(relaunchHiddenKey, true);
