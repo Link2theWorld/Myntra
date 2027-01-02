@@ -98,6 +98,7 @@ void main() {
           LicenseEntryWithLineBreaks(['zlib', 'fl_clash'], 'Zlib terms.'),
           LicenseEntryWithLineBreaks(['Angle', 'zlib'], 'BSD terms.'),
           LicenseEntryWithLineBreaks(['rust_api'], 'TODO'),
+          LicenseEntryWithLineBreaks(['myntra_native'], 'MINTNC terms.'),
         ]),
       );
 

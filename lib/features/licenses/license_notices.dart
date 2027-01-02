@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 const fontLicensesAsset = 'assets/fonts/LICENSE.md';
 
 /// Myntra's own packages, which the build collects along with the rest.
-const _ownPackages = {'fl_clash', 'rust_api'};
+const _ownPackages = {'fl_clash', 'rust_api', 'myntra_native'};
 
 /// The licenses one font or component comes under, as their authors wrote them.
 @immutable
