@@ -38,6 +38,7 @@ const PROXY_PROCESS_MARKERS: &[&str] = &[
     "flclashcore",
     "myntracore",
     "concord",
+    "mynthe",
 ];
 
 pub fn classify_listening_port(
