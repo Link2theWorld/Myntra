@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import socket
 import struct
 import subprocess
@@ -302,13 +303,16 @@ class Rig:
         return [line for line in lines if line.startswith(('android.title=', 'android.text=')) or 'actions=' in line][:12]
 
     def tunnels(self):
-        return adb('shell', 'ip', '-o', 'link', 'show', check=False).count('tun')
+        # The shell may not list interfaces, but the system names each network's.
+        text = adb('shell', 'dumpsys', 'connectivity', check=False)
+        return len(set(re.findall(r'^ *NetworkAgentInfo\{.*?InterfaceName: (tun\d+)', text, re.M)))
 
     def reconnects(self, times):
         """Settings that need another tunnel, with traffic running."""
         self.heard()
         self.connect()
         rounds = []
+        tunnels = self.tunnels()
         for what, on in [(what, on) for on in (True, False) for what in SETTINGS][:times]:
             time.sleep(1)
             self.phone.do('set_tunnel', what=what, on=on)
@@ -326,8 +330,8 @@ class Rig:
         self.shot('restarted')
         back = self.disconnect()
         return {
-            'key': 'restart', 'rounds': rounds, 'back': back,
-            'passes': back is not None and all(not turn['direct'] and turn['settled'] for turn in rounds)}
+            'key': 'restart', 'rounds': rounds, 'back': back, 'tunnels': tunnels, 'tunnels_left': self.tunnels(),
+            'passes': tunnels == 1 and back is not None and all(not turn['direct'] and turn['settled'] for turn in rounds)}
 
     def agreed(self):
         """A yes to the gap Android leaves when a VPN changes its apps."""
@@ -385,8 +389,9 @@ class Rig:
         self.change()
         time.sleep(5)
         early = {'state': self.phone.state(), 'notice': self.notice()}
+        time.sleep(7)
         self.shot('held-retrying')
-        time.sleep(25)
+        time.sleep(18)
         end = time.time()
         late = {'state': self.phone.state(), 'notice': self.notice()}
         self.shot('held')
