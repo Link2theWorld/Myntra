@@ -149,7 +149,6 @@ class HomeProtection {
         : webHeld
         ? l.runHeldWebDesc
         : l.runLostExposedDesc;
-    final explains = recovery.reason.isEmpty && (gaveUp || hostOwnsTun);
     String label([String reason = '']) => recovery.phase.label(
       l,
       blocked: blocked,
@@ -162,7 +161,7 @@ class HomeProtection {
       gaveUp || !blocked,
       label(),
       detail,
-      label(explains ? detail : recovery.reason),
+      label(hostOwnsTun ? detail : recovery.reason),
     );
   }
 
