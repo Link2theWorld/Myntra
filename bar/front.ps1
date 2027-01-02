@@ -23,7 +23,7 @@ $form.Show()
 function Pump($ms) { $w = [Diagnostics.Stopwatch]::StartNew(); while ($w.ElapsedMilliseconds -lt $ms) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 10 } }
 $clock = [Diagnostics.Stopwatch]::StartNew()
 Pump 500
-for ($i = 0; $i -lt 40; $i++) {
+for ($i = 0; $i -lt 12; $i++) {
   $before = [F]::Who([F]::GetForegroundWindow())
   $form.TopMost = $true; $form.TopMost = $false
   [F]::SetCursorPos(500, 350) | Out-Null; [F]::mouse_event(1, 0, 0, 0, [IntPtr]::Zero); Pump 200

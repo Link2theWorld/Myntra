@@ -21,7 +21,7 @@ jobs:
           mkdir out | Out-Null
           reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
           reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' /v Debugger /t REG_SZ /d systray.exe /f
-          Get-Process WWAHost, wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process WWAHost, wsl, StartMenuExperienceHost, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force
           ./bar/front.ps1
       - if: always()
         uses: actions/upload-artifact@v4
