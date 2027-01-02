@@ -78,10 +78,13 @@ jobs:
               file=linux-x64.tar.gz
               hash=926704ff6e8538281939a159bd34dae11863fee6b4713b7655bd91fe9b9c6152 ;;
           esac
-          mkdir core && cd core
+          cd "$(mktemp -d)"
           curl --fail --silent --show-error --location --remote-name --retry 3 \
             "https://github.com/Link2theWorld/mynthe/releases/download/v$VERSION/mynthe-$VERSION-$file"
-          echo "$hash  mynthe-$VERSION-$file" | shasum -a 256 -c -
+          # A Mac has only shasum, and Windows only the other.
+          sum=sha256sum
+          if [ "$RUNNER_OS" = macOS ]; then sum='shasum -a 256'; fi
+          echo "$hash  mynthe-$VERSION-$file" | $sum -c -
           case "$file" in
             *.zip) unzip -q ./*.zip ;;
             *) tar -xzf ./*.tar.gz ;;

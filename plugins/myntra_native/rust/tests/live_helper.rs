@@ -65,8 +65,8 @@ async fn nobody() {
 }
 
 async fn impostor() {
+    let mut name = take_the_name();
     for _ in 0..3 {
-        let mut name = take_the_name();
         let secret = "0123456789abcdef0123456789abcdef";
         let asking = helper::send(request("/start", Some(secret)));
         let (answer, heard) = tokio::join!(asking, async {

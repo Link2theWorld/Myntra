@@ -7,8 +7,8 @@ mod support;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use hmac::{Hmac, KeyInit, Mac};
@@ -332,29 +332,31 @@ async fn killed_runs() {
 async fn another_account() {
     use std::os::unix::fs::PermissionsExt;
 
-    let mut interface = open().await;
-    let program = program_for_everybody();
-    let call = || {
-        let output = Command::new("sudo")
-            .args(["-n", "-u", "nobody"])
-            .arg(&program)
-            .args(["--call", &interface.opened.address])
-            .output()
-            .expect("sudo");
+    async fn call(address: &str) -> String {
+        let mut command = Command::new("sudo");
+        command.args(["-n", "-u", "nobody"]);
+        command.arg(program_for_everybody());
+        command.args(["--call", address]);
+        // Nothing may wait here, for the answer comes from this program.
+        let calling = tokio::task::spawn_blocking(move || command.output());
+        let output = calling.await.expect("no panic").expect("sudo");
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
-    };
-    assert_eq!(call(), format!("refused {}", libc::EACCES));
+    }
+
+    let mut interface = open().await;
+    let address = interface.opened.address.clone();
+    assert_eq!(call(&address).await, format!("refused {}", libc::EACCES));
 
     // Without the permissions there is still the question who it is.
-    let socket = Path::new(&interface.opened.address);
+    let socket = Path::new(&address);
     let folder = socket.parent().expect("a folder");
     let allow = |path: &Path, mode| {
         std::fs::set_permissions(path, PermissionsExt::from_mode(mode)).expect("permissions");
     };
     allow(folder, 0o711);
-    assert_eq!(call(), format!("refused {}", libc::EACCES));
+    assert_eq!(call(&address).await, format!("refused {}", libc::EACCES));
     allow(socket, 0o666);
-    assert_eq!(call(), "sent away");
+    assert_eq!(call(&address).await, "sent away");
     allow(folder, 0o700);
 
     let _core = interface.join(Some(std::process::id())).await;
@@ -423,14 +425,17 @@ impl Drop for Task {
 }
 
 /// The one that was built is in a folder that only this account may look into.
-fn program_for_everybody() -> PathBuf {
-    let place = if cfg!(unix) {
-        PathBuf::from(format!("/tmp/myntra-stranger-{}", std::process::id()))
-    } else {
-        PathBuf::from(r"C:\Users\Public\myntra-stranger.exe")
-    };
-    std::fs::copy(this_program(), &place).expect("a copy of this program");
-    place
+fn program_for_everybody() -> &'static Path {
+    static PLACE: LazyLock<PathBuf> = LazyLock::new(|| {
+        let place = if cfg!(unix) {
+            PathBuf::from(format!("/tmp/myntra-stranger-{}", std::process::id()))
+        } else {
+            PathBuf::from(r"C:\Users\Public\myntra-stranger.exe")
+        };
+        std::fs::copy(this_program(), &place).expect("a copy of this program");
+        place
+    });
+    &PLACE
 }
 
 async fn a_core_run_by_root() {
@@ -569,6 +574,11 @@ async fn leaving_in_between() {
     for _ in 0..50 {
         let mut interface = open().await;
         let id = interface.opened.id;
+        // Gone before it is answered.
+        for _ in 0..3 {
+            let mut core = connect(&interface.opened.address).expect("a way in");
+            say(&mut core, &[1; 16]).expect("a listener");
+        }
         let core = interface.join(Some(std::process::id())).await;
         let sending = background::spawn(async move {
             while channel::send(id, vec![1; 100_000], false) != SendOutcome::Closed {
@@ -583,5 +593,14 @@ async fn leaving_in_between() {
             .await
             .expect("in time")
             .expect("no panic");
+    }
+    // What is written to the Helper goes this way.
+    #[cfg(unix)]
+    {
+        use tokio::io::AsyncWriteExt;
+        let (mut here, there) = tokio::net::UnixStream::pair().expect("two sockets");
+        drop(there);
+        let error = here.write_all(b"x").await.expect_err("nobody is there");
+        assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
     }
 }
