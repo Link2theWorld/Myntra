@@ -47,6 +47,7 @@ def main():
         out.write(f"only={wanted.get('only', '')}\n")
         out.write(f"idle={wanted.get('idle_minutes', 45)}\n")
         out.write(f"restarts={wanted.get('restarts', 6)}\n")
+        out.write(f"patient={'--patient' if wanted.get('patient', True) else ''}\n")
         out.write(f"gate={'--gate' if wanted.get('gate') else ''}\n")
 
 

@@ -11,6 +11,7 @@ import json
 import os
 import pathlib
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -29,8 +30,9 @@ ASKERS = ('browser', 'system')
 class Rig:
     Refused = Refused
 
-    def __init__(self, folder, out):
+    def __init__(self, folder, out, patient):
         self.out = pathlib.Path(out)
+        self.patient = self.patient_wait() if patient and sys.platform == 'linux' else {}
         self.folder = folder
         self.ledger = Ledger()
         self.network = Network(self.ledger)
@@ -39,6 +41,12 @@ class Rig:
         self.watch = system.ProxyWatch(self.helper)
         self.askers = [Browser(self.ledger), SystemStack(self.helper)]
         self._held = []
+
+    def patient_wait(self):
+        library = pathlib.Path(tempfile.mkdtemp(prefix='leak-rig-')) / 'patient_wait.so'
+        source = pathlib.Path(__file__).with_name('patient_wait.c')
+        subprocess.run(['cc', '-shared', '-fPIC', '-o', str(library), str(source)], check=True)
+        return {'LD_PRELOAD': str(library)}
 
     def clear_proxy(self):
         system.clear(self.helper)
@@ -79,7 +87,7 @@ class Rig:
 
     def prepare(self, path, home):
         self.network.contents = {name: self.network.profile(name) for name in path.names}
-        self.app = App(self.folder, home, self.out / 'app.log')
+        self.app = App(self.folder, home, self.out / 'app.log', None if path.plain else self.patient)
         self.app.start()
         self.ids = {
             name: self.app.do('add_subscription', url=self.network.url(name), name=name) for name in path.names}
@@ -94,8 +102,10 @@ class Rig:
             raise RuntimeError(f'the app did not connect: {self.app.state()}')
         if self.app.state()['guard'] in ('protected', 'blocked') or self.app.state()['authorized']:
             raise RuntimeError('this machine is guarded; the rig is about one that is not')
-        if not self.settled(20):
-            raise RuntimeError('the askers do not go through the app')
+        if path.plain:
+            time.sleep(3)
+        elif not self.settled(20):
+            raise RuntimeError(f'the askers do not go through the app; the proxy went {self.watch.changes[-3:]}')
 
     def walk(self, path):
         self.notes = []
@@ -146,6 +156,9 @@ class Rig:
             'through': len(through),
             'first': since(first) if direct else None,
             'last': since(last) if direct else None,
+            'longest_without': round(max(
+                later - earlier for earlier, later in zip(
+                    [start, *(hit.at for hit in through)], [*(hit.at for hit in through), end])), 2),
             'lasts_to_the_end': bool(direct) and end - last < 1 and not came_back,
             'proxy': [[since(at), on, detail] for at, on, detail in self.watch.between(start, end)],
             'connected': state.get('connected', False),
@@ -177,6 +190,7 @@ def main():
     parser.add_argument('--out', required=True)
     parser.add_argument('--label', default='')
     parser.add_argument('--only', default='')
+    parser.add_argument('--patient', action='store_true', help='see patient_wait.c')
     parser.add_argument('--gate', action='store_true')
     options = parser.parse_args()
     if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
@@ -184,12 +198,12 @@ def main():
     out = pathlib.Path(options.out)
     out.mkdir(parents=True, exist_ok=True)
     system.write_hosts([ASKED, SUBSCRIPTIONS])
-    rig = Rig(options.app, out)
+    rig = Rig(options.app, out, options.patient)
     if not rig.each_asker(direct=True, quiet=1, seconds=60):
         sys.exit('The recorder does not hear the askers with no proxy set: the rig is useless here.')
     chosen = [path for path in paths.PATHS if not options.only or path.key in options.only.split(',')]
     results = []
-    for path in chosen:
+    for path in [path for path in chosen for _ in range(path.times)]:
         result = rig.walk(path)
         result['passes'] = passes(path, result)
         results.append(result)

@@ -32,6 +32,7 @@ jobs:
       restarts: ${{ steps.plan.outputs.restarts }}
       only: ${{ steps.plan.outputs.only }}
       gate: ${{ steps.plan.outputs.gate }}
+      patient: ${{ steps.plan.outputs.patient }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: plan
@@ -51,9 +52,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: rig
-      - name: Allow long paths
+      - name: Allow long paths and bring unzip, which Flutter's setup needs
         if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
+        run: |
+          git config --global core.longpaths true
+          choco install unzip --yes --no-progress
+          Add-Content $env:GITHUB_PATH 'C:\ProgramData\chocolatey\bin'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ matrix.ref }}
@@ -73,9 +77,6 @@ jobs:
               ;;
             macOS)
               sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
-              ;;
-            Windows)
-              choco install unzip --yes --no-progress
               ;;
           esac
           rustup toolchain install 1.100.0 --profile minimal
@@ -121,6 +122,7 @@ jobs:
       ONLY: ${{ needs.plan.outputs.only }}
       GATE: ${{ needs.plan.outputs.gate }}
       LABEL: ${{ matrix.version }}
+      PATIENT: ${{ needs.plan.outputs.patient }}
     steps: &walk-steps
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Take the built app
@@ -139,15 +141,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb dbus-x11 dconf-gsettings-backend dconf-cli gsettings-desktop-schemas \
             glib-networking libglib2.0-bin python3-gi gir1.2-soup-3.0 libsecret-1-0 libgtk-3-0 \
-            libegl1 libgles2 libgl1-mesa-dri
+            libegl1 libgles2 libgl1-mesa-dri strace
           export XDG_CURRENT_DESKTOP=GNOME
+          LEAK_RIG_TRACE="$PWD/trace.txt" dbus-run-session -- xvfb-run -a \
+            /usr/bin/python3 tool/leak/rig/desk.py built --out traced --label "$LABEL" --only steady || true
+          mkdir -p leak
+          grep -E 'gsettings|ECHILD|wait4\(-1' trace.txt | head -400 > leak/trace.txt || true
           dbus-run-session -- xvfb-run -a /usr/bin/python3 tool/leak/rig/desk.py built \
-            --out leak --label "$LABEL" --only "$ONLY" $GATE
+            --out leak --label "$LABEL" --only "$ONLY" $PATIENT $GATE
       - name: Walk every path on macOS or Windows
         if: runner.os != 'Linux'
         shell: bash
         run: |
-          "$(command -v python || command -v python3)" tool/leak/rig/desk.py built --out leak --label "$LABEL" --only "$ONLY" $GATE
+          "$(command -v python || command -v python3)" tool/leak/rig/desk.py built --out leak --label "$LABEL" --only "$ONLY" $PATIENT $GATE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -247,6 +253,9 @@ jobs:
           for address in 203.0.113.10 203.0.113.20 203.0.113.99; do
             sudo ip address add "$address/32" dev lo
           done
+          # avdmanager follows XDG_CONFIG_HOME, which the runner sets; the emulator does not.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-34;google_apis;x86_64'
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
@@ -254,8 +263,9 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd rig -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -dns-server 127.0.0.1 > emulator.log 2>&1 &
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
-          timeout 300 bash -c 'until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 120 adb wait-for-device
+          timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
       - name: Watch what leaves the emulator
         run: |
           python3 tool/leak/rig/phone.py app.apk --out leak --label '${{ matrix.version }}' \

@@ -14,12 +14,14 @@ import json
 import pathlib
 import sys
 
-pin = json.loads(pathlib.Path('tool/mintyx_pin.json').read_text())
-pathlib.Path('env.json').write_text(json.dumps({
-    'APP_ENV': 'stable', 'RELEASE_TAG': sys.argv[1], 'MINTYX_RELEASE_TAG': pin['tag'],
-    'MINTYX_LINUX_AMD64_SHA256': pin['linux_amd64_sha256'],
-    'MINTYX_LINUX_ARM64_SHA256': pin['linux_arm64_sha256'], 'LEAK_RIG': 'true', 'LEAK_RIG_PORT': '17899',
-}))
+defines = {'APP_ENV': 'stable', 'RELEASE_TAG': sys.argv[1], 'LEAK_RIG': 'true', 'LEAK_RIG_PORT': '17899'}
+pin = pathlib.Path('tool/mintyx_pin.json')
+if pin.exists():
+    pinned = json.loads(pin.read_text())
+    defines.update({
+        'MINTYX_RELEASE_TAG': pinned['tag'], 'MINTYX_LINUX_AMD64_SHA256': pinned['linux_amd64_sha256'],
+        'MINTYX_LINUX_ARM64_SHA256': pinned['linux_arm64_sha256']})
+pathlib.Path('env.json').write_text(json.dumps(defines))
 PY
 version="${tag##*-v}"
 flutter build apk --release --split-per-abi --target-platform android-x64 \

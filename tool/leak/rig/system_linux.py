@@ -39,7 +39,6 @@ def watch():
 
     for settings in watched:
         settings.connect('changed', changed)
-        settings.list_keys() if hasattr(settings, 'list_keys') else None
         for key in settings.props.settings_schema.list_keys():
             settings.get_value(key)
     GLib.MainLoop().run()

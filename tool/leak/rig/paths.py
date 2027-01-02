@@ -23,6 +23,9 @@ class Path:
     names: tuple = ('A', 'B')
     connected: bool = True
     ends_connected: typing.Optional[bool] = True
+    # Walked as it is, without `patient_wait.c`, and as often as this says.
+    plain: bool = False
+    times: int = 1
 
 
 PATHS = []
@@ -42,6 +45,11 @@ def refused(rig, *names):
 
 @path('对照', '什么都不做', seconds=10)
 def steady(rig):
+    pass
+
+
+@path('连上', '点连接，画面说连上了', seconds=8, plain=True, times=5)
+def connects(rig):
     pass
 
 

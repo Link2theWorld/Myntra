@@ -1,7 +1,8 @@
 {
   "systems": ["linux", "windows", "android"],
   "versions": ["dev", "released"],
-  "only": "steady,proxy_cleared_outside,core_dies",
+  "only": "steady,connects,proxy_cleared_outside,core_dies",
+  "patient": true,
   "idle_minutes": 3,
   "restarts": 4,
   "gate": false

@@ -61,8 +61,9 @@ class Driven:
 
 
 class App(Driven):
-    def __init__(self, folder, home, log):
+    def __init__(self, folder, home, log, extra=None):
         super().__init__()
+        self._extra = extra or {}
         self.folder = pathlib.Path(folder)
         self.home = pathlib.Path(home)
         self.log = pathlib.Path(log)
@@ -87,10 +88,12 @@ class App(Driven):
         # down, which is the machine the rig is about: no TUN and no block.
         env = {
             **os.environ, 'LEAK_RIG_PORT': str(self._port), 'LEAK_RIG_HOME': str(self.home),
-            'FLUTTER_TEST': '1', 'FLCLASH_ACCEPT_DISCLAIMER': '1',
+            'FLUTTER_TEST': '1', 'FLCLASH_ACCEPT_DISCLAIMER': '1', **self._extra,
         }
+        trace = os.environ.get('LEAK_RIG_TRACE')
+        traced = ['strace', '-f', '-tt', '-e', 'trace=execve,wait4,waitid', '-o', trace] if trace else []
         self._process = subprocess.Popen(
-            [str(self._program)], env=env, stdout=self.log.open('ab'), stderr=subprocess.STDOUT)
+            [*traced, str(self._program)], env=env, stdout=self.log.open('ab'), stderr=subprocess.STDOUT)
         deadline = time.time() + 60
         while time.time() < deadline:
             if self._process.poll() is not None:
