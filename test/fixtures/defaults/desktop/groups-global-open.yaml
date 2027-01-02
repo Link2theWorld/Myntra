@@ -21,7 +21,7 @@ rule-providers:
     url: "https://rules.example/streaming.txt"
     interval: 86400
     path: "/myntra/profiles/providers/1/rules/bae979e87382b945cb57bff349fc0957"
-    proxy: "Myntra"
+    proxy: "Myntra REFUSAL downloads"
 port: 0
 socks-port: 0
 redir-port: 0
@@ -116,6 +116,11 @@ proxy-groups:
     proxies:
       - "节点选择"
       - "DIRECT"
+  - name: "Myntra REFUSAL downloads"
+    type: "select"
+    hidden: true
+    proxies:
+      - "Myntra"
 rules:
   - "DOMAIN-SUFFIX,fpcdn.io,日本 B"
   - "DOMAIN-SUFFIX,fpjs.io,日本 B"

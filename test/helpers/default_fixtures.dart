@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/yaml.dart';
-import 'package:fl_clash/core/concord/policy_builder.dart';
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/tencent_abroad.dart';
 import 'package:flutter_test/flutter_test.dart';
 

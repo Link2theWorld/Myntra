@@ -6,7 +6,7 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:fl_clash/common/file.dart';
 import 'package:path/path.dart' as p;
 
-import 'policy_builder.dart' show concordBlockedGroup;
+import 'policy_builder.dart' show concordBlockedGroup, homeGroupOf;
 import 'udp_carrier.dart' show ConcordCall;
 
 /// All a server is defined by but its name, hashed as that holds credentials.
@@ -41,12 +41,26 @@ final class ConcordPickedServers {
   /// Prints by profile path, then by server name.
   Map<String, Map<String, String>> _known = {};
   Map<String, String> _picks = {};
+  String? _home;
 
   Map<String, String> _listed = const {};
   final _looked = <String, List<String>>{};
   void Function() _take = () {};
 
+  Map<String, String> get picks => Map.unmodifiable(_picks);
+
   Map<String, String> get _prints => _known[_profile] ??= {};
+
+  /// The Core has a group stand at `REJECT` once what was picked there left.
+  bool refusesIn(Map<Object?, Object?> group) {
+    if (group['now'] == concordBlockedGroup) return true;
+    final pick = _picks[group['name']];
+    return group['now'] == 'REJECT' &&
+        group['type'] == 'Selector' &&
+        pick != null &&
+        pick != 'REJECT' &&
+        !_namesOf(group['all']).contains(pick);
+  }
 
   /// Answers [picks] under the names those servers have in [config]. The map is
   /// kept up from [take] on; until then the profile in use is followed.
@@ -89,6 +103,7 @@ final class ConcordPickedServers {
       _profile = profile;
       _listed = listed;
       _picks = named;
+      _home = homeGroupOf(config);
       _prints.addAll(renamed);
       _looked.clear();
     };
@@ -133,6 +148,14 @@ final class ConcordPickedServers {
         }
       }
       if (own != null) _prints[pick] = own;
+      final to = members.contains(pick)
+          ? pick
+          : refusesIn(group) && members.firstOrNull == _home
+          ? _home
+          : null;
+      if (to != null && to != group['now']) {
+        await _call('proxy.select', {'group': name, 'proxy': to});
+      }
     }
     await _save();
   }
@@ -152,7 +175,7 @@ final class ConcordPickedServers {
       final opened = groups[inner];
       if (opened == null) break;
       var next = '${opened['now']}';
-      if (next == concordBlockedGroup) {
+      if (refusesIn(opened)) {
         final first = _namesOf(
           opened['all'],
         ).firstWhereOrNull((name) => name != concordBlockedGroup);

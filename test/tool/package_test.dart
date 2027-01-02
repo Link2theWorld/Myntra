@@ -588,11 +588,7 @@ hooks:
       ).map((step) => step.describe()).toList();
 
       expect(steps, [
-        '# verify the pinned Concord submodule',
-        contains(
-          'cargo +1.100.0 build --locked --release -p concord-desktop '
-          '--target x86_64-unknown-linux-gnu',
-        ),
+        allOf(startsWith('# fetch mynthe-'), contains('-linux-x64.tar.gz')),
         contains('build the Concord Linux Helper against the SHA256'),
         contains('build the Concord Linux release bundle without the Go core'),
       ]);
@@ -697,6 +693,10 @@ hooks:
       );
       expect(spec, contains('nft delete table inet myntra_killswitch'));
       expect(spec, contains('resolvectl revert myntra0'));
+      expect(
+        spec,
+        contains('\n%license /usr/share/licenses/myntra-concord/mynthe\n'),
+      );
 
       expect(desktop, contains('Name=Myntra Concord\n'));
       expect(desktop, contains('Icon=myntra-concord\n'));
@@ -991,6 +991,7 @@ gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-myntra-concord
       final steps = deb.steps.map((step) => step.describe()).toList();
       final stage = context.stagingPath('deb');
       final root = p.join(stage, 'usr', 'libexec', 'myntra-concord');
+      final notices = '$stage/usr/share/doc/myntra-concord/mynthe';
       final output = context.outputPath(
         'Myntra-Concord-0.9.4-pre.2-linux-amd64.deb',
       );
@@ -998,11 +999,12 @@ gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-myntra-concord
         '# stage the deb tree in $stage',
         allOf(startsWith('cp -r '), endsWith(' $root')),
         '# rename FlClash to myntra-concord and verify Concord bundle in $root',
+        '# move the notices of Mynthe to $notices',
         [
           'chmod 0755',
           for (final file in [
             'myntra-concord',
-            'concord',
+            'mynthe',
             'MyntraConcordHelper',
           ])
             p.join(root, file),
@@ -1029,9 +1031,11 @@ gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-myntra-concord
       String shared(String step) =>
           step.replaceAll(buildRoot, '<bundle>').replaceAll(root, '<bundle>');
       final rpmSteps = rpm.steps.map((step) => shared(step.describe()));
-      for (final step in steps.sublist(1, 6)) {
+      for (final step in steps.sublist(1, 7)) {
+        if (step.startsWith('# move the notices')) continue;
         expect(rpmSteps, contains(shared(step)));
       }
+      expect(rpmSteps, contains(startsWith('# move the notices of Mynthe')));
     });
 
     test('versions the deb as its release with ~ before a prerelease', () {

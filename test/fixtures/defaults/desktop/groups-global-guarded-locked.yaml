@@ -105,7 +105,7 @@ rule-providers:
     url: "https://rules.example/streaming.txt"
     interval: 86400
     path: "/myntra/profiles/providers/1/rules/bae979e87382b945cb57bff349fc0957"
-    proxy: "Myntra"
+    proxy: "Myntra REFUSAL downloads"
 port: 0
 socks-port: 0
 redir-port: 0
@@ -204,6 +204,11 @@ proxy-groups:
       - "节点选择"
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     empty-fallback: "REJECT"
+  - name: "Myntra REFUSAL downloads"
+    type: "select"
+    hidden: true
+    proxies:
+      - "Myntra"
   - name: "Myntra REFUSAL"
     type: "select"
     hidden: true

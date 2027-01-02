@@ -61,11 +61,12 @@ if("${FLUTTER_ENV}" MATCHES "FLUTTER_TARGET=([^;]*/)?main_concord[.]dart(;|$)")
   add_compile_definitions(MYNTRA_CONCORD_DESKTOP=1)
   set(CONCORD_EXE "$ENV{MYNTRA_CONCORD_EXE}")
   if("${CONCORD_EXE}" STREQUAL "" AND CMAKE_BUILD_TYPE MATCHES "^Debug$")
-    set(CONCORD_EXE "${CMAKE_CURRENT_SOURCE_DIR}/../concord/target/debug/concord")
+    set(CONCORD_EXE "${CMAKE_CURRENT_SOURCE_DIR}/../build/mynthe/linux-x64/mynthe")
   endif()
   if("${CONCORD_EXE}" STREQUAL "" OR NOT EXISTS "${CONCORD_EXE}" OR IS_DIRECTORY "${CONCORD_EXE}")
-    message(FATAL_ERROR "Set MYNTRA_CONCORD_EXE to the Concord executable")
+    message(FATAL_ERROR "Set MYNTRA_CONCORD_EXE to the Mynthe executable")
   endif()
+  get_filename_component(MYNTHE_DIR "${CONCORD_EXE}" DIRECTORY)
   set(CONCORD_HELPER "$ENV{MYNTRA_CONCORD_HELPER}")
   if(NOT CMAKE_BUILD_TYPE MATCHES "^Debug$")
     if("${CONCORD_HELPER}" STREQUAL "" OR NOT EXISTS "${CONCORD_HELPER}" OR IS_DIRECTORY "${CONCORD_HELPER}")
@@ -136,7 +137,13 @@ endforeach(bundled_library)
 if(CONCORD_DESKTOP)
   install(PROGRAMS "${CONCORD_EXE}"
     DESTINATION "${CMAKE_INSTALL_PREFIX}"
-    RENAME "concord"
+    RENAME "mynthe"
+    COMPONENT Runtime)
+  # The boot guards releases up to 5.2.0 set block only while this is there.
+  install(CODE "file(CREATE_LINK mynthe \"${CMAKE_INSTALL_PREFIX}/concord\" SYMBOLIC)"
+    COMPONENT Runtime)
+  install(FILES "${MYNTHE_DIR}/LICENSE" "${MYNTHE_DIR}/THIRD-PARTY-LICENSES.txt"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}/licenses/mynthe"
     COMPONENT Runtime)
   if(NOT "${CONCORD_HELPER}" STREQUAL "")
     install(PROGRAMS "${CONCORD_HELPER}"

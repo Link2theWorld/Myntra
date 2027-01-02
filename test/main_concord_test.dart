@@ -263,15 +263,12 @@ void main() {
     profile.exit.complete(1);
     await tester.pumpAndSettle();
     expect(find.text('Disconnected'), findsOneWidget);
-    expect(
-      find.text('The Concord session ended unexpectedly.'),
-      findsOneWidget,
-    );
+    expect(find.text('The Mynthe session ended unexpectedly.'), findsOneWidget);
     expect(profile.closes, 1);
     await tester.tap(connect);
     await tester.pumpAndSettle();
     expect(find.text('Connected'), findsOneWidget);
-    expect(find.text('The Concord session ended unexpectedly.'), findsNothing);
+    expect(find.text('The Mynthe session ended unexpectedly.'), findsNothing);
     expect(attempts, 2);
   });
 

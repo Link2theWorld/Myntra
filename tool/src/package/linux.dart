@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import 'concord.dart';
 import 'context.dart';
+import 'mynthe.dart';
 import 'steps.dart';
 
 String linuxBundlePath(PackageContext context) {
@@ -146,6 +147,7 @@ List<Step> _installedBundleSteps(
   PackageContext context,
   String directory, {
   required String executableName,
+  String? noticesDirectory,
 }) {
   final flutterBinary = context.linuxBinaryName;
   return [
@@ -164,11 +166,19 @@ List<Step> _installedBundleSteps(
           verifyConcordBundle(directory, context.os);
         },
       ),
+    if (noticesDirectory != null)
+      Task('move the notices of Mynthe to $noticesDirectory', () async {
+        Directory(p.dirname(noticesDirectory)).createSync(recursive: true);
+        Directory(
+          p.join(directory, myntheNoticesFolder),
+        ).renameSync(noticesDirectory);
+        Directory(p.join(directory, 'licenses')).deleteSync();
+      }),
     if (context.concord)
       Command('chmod', [
         '0755',
         p.join(directory, executableName),
-        p.join(directory, 'concord'),
+        p.join(directory, 'mynthe'),
         p.join(directory, concordLinuxHelper),
       ]),
     normalizePermissions(directory),
@@ -328,6 +338,7 @@ TargetPlan _planConcordDeb(PackageContext context) {
         context,
         installRoot,
         executableName: executableName,
+        noticesDirectory: '$stage$concordDebNotices',
       ),
       Task('write DEBIAN/control with the installed size of $stage', () async {
         File(p.join(stage, 'DEBIAN', 'control')).writeAsStringSync(
@@ -433,6 +444,7 @@ String _concordRpmSpec(
       'mkdir -p %{buildroot}/etc/yum.repos.d',
       'mkdir -p %{buildroot}/etc/pki/rpm-gpg',
       'cp -a "%{_topdir}/BUILD/%{name}/." "%{buildroot}/usr/libexec/%{name}/"',
+      'install -D -m 0644 -t "%{buildroot}$concordRpmNotices" "%{_topdir}/BUILD/notices/mynthe/"*',
       'chmod -R u=rwX,go=rX "%{buildroot}/usr/libexec/%{name}"',
       'ln -s "/usr/libexec/%{name}/$executable" "%{buildroot}%{_bindir}/%{name}"',
       'install -m 0644 "%{_topdir}/BUILD/$desktopId.desktop" "%{buildroot}%{_datadir}/applications/$desktopId.desktop"',
@@ -454,6 +466,7 @@ String _concordRpmSpec(
       '%defattr(-,root,root,0755)',
       '%{_bindir}/%{name}',
       '/usr/libexec/%{name}',
+      '%license $concordRpmNotices',
       '%{_datadir}/applications/$desktopId.desktop',
       '%attr(0644, root, root) %{_datadir}/icons/hicolor/256x256/apps/%{name}.png',
       '%attr(0644, root, root) %{_datadir}/pixmaps/%{name}.png',
@@ -616,6 +629,9 @@ TargetPlan planRpm(PackageContext context) {
         context,
         buildRoot,
         executableName: executableName,
+        noticesDirectory: context.concord
+            ? p.join(build, 'notices', 'mynthe')
+            : null,
       ),
       Command(
         'rpmbuild',

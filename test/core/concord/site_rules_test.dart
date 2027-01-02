@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -309,7 +310,7 @@ void main() {
           for (final MapEntry(key: name, value: group) in _groupsOf(
             routed,
           ).entries) {
-            if (isConcordHiddenGroup(name) && name != concordRefusalGroup) {
+            if (isConcordInnerGroup(name) && name != concordRefusalGroup) {
               expect(group['empty-fallback'], 'REJECT');
               expect(group['proxies'], isNot(contains('DIRECT')));
             }
@@ -538,7 +539,7 @@ void main() {
       expect(
         _groupsOf(
           _route(servers, plan),
-        ).keys.where((name) => isConcordHiddenGroup(name)),
+        ).keys.where((name) => isConcordInnerGroup(name)),
         isEmpty,
       );
       for (final config in [

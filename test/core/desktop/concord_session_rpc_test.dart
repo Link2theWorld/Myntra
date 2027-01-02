@@ -46,7 +46,8 @@ void main() {
           isA<ConcordRpcError>()
               .having((error) => error.method, 'method', 'config.apply')
               .having((error) => error.code, 'kind', 'rejected')
-              .having((error) => error.fellBack, 'fell back', true),
+              .having((error) => error.fellBack, 'fell back', true)
+              .having((error) => error.message, 'message', 'one\ntwo'),
         ),
       );
       reply(1, {'implementation': 'concord'});
@@ -56,7 +57,14 @@ void main() {
         'error': {
           'code': -32011,
           'message': 'rejected',
-          'data': {'kind': 'rejected', 'fellBack': true},
+          'data': {
+            'kind': 'rejected',
+            'fellBack': true,
+            'issues': [
+              {'message': 'one'},
+              {'message': 'two'},
+            ],
+          },
         },
       });
       expect(await second, {'implementation': 'concord'});

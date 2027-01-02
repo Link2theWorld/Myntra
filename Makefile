@@ -39,7 +39,7 @@ help: ## List every target and variable
 
 setup: submodules pub-get ## Fetch submodules and Dart packages
 
-submodules: ## Update git submodules (Clash.Meta and Concord core sources)
+submodules: ## Update the git submodule with the Clash.Meta sources
 	git submodule update --init --recursive
 
 pub-get: ## flutter pub get
@@ -168,15 +168,16 @@ CONCORD_MACOS_NAME := Myntra Concord Dev
 CONCORD_MACOS_APP := build/macos/Build/Products/Debug/$(CONCORD_MACOS_NAME).app
 
 CONCORD_TARGET ?= lib/main_concord.dart
+MYNTHE := $(CURDIR)/build/mynthe/$(if $(filter Darwin,$(shell uname -s)),macos-arm64,linux-x64)/mynthe
 
-concord-core: ## Build the pinned Concord desktop core for local validation
-	cd concord && CARGO_PROFILE_DEV_DEBUG=0 cargo +1.100.0 build --locked -p concord-desktop
+concord-core: ## Fetch the Mynthe release pinned in tool/mynthe_pin.json
+	dart tool/mynthe.dart
 
 concord-helper: ## Build the macOS Helper that runs the Concord TUN and kill switch
-	CORE_NAME=concord $(CARGO) build --locked --manifest-path services/helper/Cargo.toml --target-dir build/concord-helper
+	CORE_NAME=mynthe $(CARGO) build --locked --manifest-path services/helper/Cargo.toml --target-dir build/concord-helper
 
-concord-test: concord-core ## Check profiles, loopback forwarding and failure after Concord exits
-	flutter test --dart-define=SAFE_MODE=true --dart-define="CONCORD_CORE=$(CURDIR)/concord/target/debug/concord" tool/concord_smoke_test.dart
+concord-test: concord-core ## Check profiles, loopback forwarding and failure after the Core exits
+	flutter test --dart-define=SAFE_MODE=true --dart-define="CONCORD_CORE=$(MYNTHE)" tool/concord_smoke_test.dart
 
 concord-linux: concord-core ## Build the standalone Linux debug bundle
 	flutter build linux --debug --dart-define=SAFE_MODE=true -t lib/main_concord.dart
@@ -190,6 +191,7 @@ concord-macos-test: concord-macos ## Verify the macOS app bundle and run its loo
 	test "$$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$(CONCORD_MACOS_APP)/Contents/Info.plist")" = "$(CONCORD_MACOS_NAME)"
 	test "$$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$(CONCORD_MACOS_APP)/Contents/Info.plist")" = myntra-concord
 	test ! -e "$(CONCORD_MACOS_APP)/Contents/MacOS/MyntraCore"
+	test "$$(readlink "$(CONCORD_MACOS_APP)/Contents/MacOS/concord")" = mynthe
 	codesign --verify --strict --deep "$(CONCORD_MACOS_APP)"
 	set -o pipefail; "$(CONCORD_MACOS_APP)/Contents/MacOS/$(CONCORD_MACOS_NAME)" --check-loopback | grep -F 'HTTP forwarded, stopped, retry blocked'
 

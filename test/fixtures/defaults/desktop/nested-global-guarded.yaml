@@ -9,7 +9,7 @@ proxy-providers:
       url: "http://www.gstatic.com/generate_204"
       interval: 600
     path: "/myntra/profiles/providers/1/proxies/0f5864578d423a959721efdc3171463a"
-    proxy: "Myntra"
+    proxy: "Myntra REFUSAL downloads"
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     override:
       proxy-name:
@@ -80,6 +80,11 @@ proxy-groups:
     proxies: []
     exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
     empty-fallback: "REJECT"
+  - name: "Myntra REFUSAL downloads"
+    type: "select"
+    hidden: true
+    proxies:
+      - "Myntra"
   - name: "Myntra REFUSAL"
     type: "select"
     hidden: true

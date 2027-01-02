@@ -3,6 +3,7 @@ use super::{
     Family, GuardState, GuardStatus, Mode, Rule, Settings, LAYER_CONNECT_V4, LAYER_CONNECT_V6,
     LAYER_RECV_V4, LAYER_RECV_V6,
 };
+use crate::tun::own_tun;
 use ipnet::IpNet;
 use std::ffi::c_void;
 use std::io;
@@ -14,9 +15,7 @@ use windows_sys::core::GUID;
 use windows_sys::Win32::Foundation::{
     LocalFree, FWP_E_ALREADY_EXISTS, FWP_E_PROVIDER_NOT_FOUND, FWP_E_SUBLAYER_NOT_FOUND, HANDLE,
 };
-use windows_sys::Win32::NetworkManagement::IpHelper::{
-    ConvertInterfaceAliasToLuid, GetIfEntry2, MIB_IF_ROW2,
-};
+use windows_sys::Win32::NetworkManagement::IpHelper::{GetIfEntry2, MIB_IF_ROW2};
 use windows_sys::Win32::NetworkManagement::WindowsFilteringPlatform::*;
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
 use winreg::{enums::*, RegKey};
@@ -53,31 +52,15 @@ fn same_guid(a: GUID, b: GUID) -> bool {
     a.data1 == b.data1 && a.data2 == b.data2 && a.data3 == b.data3 && a.data4 == b.data4
 }
 
-fn tun_luid(alias: &str) -> io::Result<u64> {
-    if alias.is_empty() || alias.contains('\0') {
+fn tun_luid(alias: &str, core_pid: u32) -> io::Result<u64> {
+    let luid = own_tun(alias, core_pid)?;
+    if !interface_up(luid) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "invalid TUN interface alias",
+            "interface is not an active virtual adapter",
         ));
     }
-    // SAFETY: the alias is NUL terminated and the row owns all output storage.
-    unsafe {
-        let mut row: MIB_IF_ROW2 = zeroed();
-        if ConvertInterfaceAliasToLuid(wide(alias).as_ptr(), &mut row.InterfaceLuid) != 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "no adapter has the TUN interface alias",
-            ));
-        }
-        check(GetIfEntry2(&mut row))?;
-        if row.Type != PROP_VIRTUAL || row.OperStatus != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "interface is not an active virtual adapter",
-            ));
-        }
-        Ok(row.InterfaceLuid.Value)
-    }
+    Ok(luid)
 }
 
 struct Engine(HANDLE);
@@ -612,12 +595,13 @@ pub fn take_allowance() -> io::Result<Option<u64>> {
 
 pub fn engage(
     interface: &str,
+    core_pid: u32,
     lan: Vec<IpNet>,
     strict: bool,
     core: &Path,
     _ssh: &[u16],
 ) -> io::Result<GuardStatus> {
-    let mode = Mode::Engage(tun_luid(interface)?);
+    let mode = Mode::Engage(tun_luid(interface, core_pid)?);
     let allowed = strict_lan()?;
     if allowed
         .as_ref()

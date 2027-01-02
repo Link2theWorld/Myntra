@@ -418,8 +418,21 @@ pub(super) fn process_path(pid: u32) -> Option<String> {
     Some(String::from_utf16_lossy(&buffer[..length as usize]))
 }
 
+/// # Safety
+///
+/// `name` is null or ends in a NUL.
+unsafe fn adapter_name(name: *const u8) -> String {
+    if name.is_null() {
+        return String::new();
+    }
+    unsafe { CStr::from_ptr(name.cast()) }
+        .to_string_lossy()
+        .into_owned()
+}
+
 fn collect_adapter_diagnostics() -> (Vec<AdapterDns>, Vec<String>) {
     let flags = GAA_FLAG_SKIP_UNICAST | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST;
+    let computer = std::env::var("COMPUTERNAME").unwrap_or_default();
     let mut size = 32 * 1024u32;
     let mut buffer: Vec<u64> = Vec::new();
     for _ in 0..4 {
@@ -440,7 +453,10 @@ fn collect_adapter_diagnostics() -> (Vec<AdapterDns>, Vec<String>) {
             if current.OperStatus == IfOperStatusUp {
                 let friendly = unsafe { wide_ptr_to_string(current.FriendlyName) };
                 let description = unsafe { wide_ptr_to_string(current.Description) };
-                if network::is_conflicting_virtual_adapter(&friendly, &description) {
+                let id = unsafe { adapter_name(current.AdapterName) };
+                if !network::is_own_adapter(&id, &friendly, &computer)
+                    && network::is_conflicting_virtual_adapter(&friendly, &description)
+                {
                     let label = if !friendly.is_empty() {
                         friendly.clone()
                     } else {

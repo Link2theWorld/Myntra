@@ -7,6 +7,7 @@ const concordCnDomainProvider = 'myntra-cn-domain';
 const concordCnIpProvider = 'myntra-cn-ip';
 const concordTencentProvider = 'myntra-tencent';
 
+/// As `*` and plain text, and in any case: a Mac says `Google Chrome`.
 const concordBrowserProcesses = <String>[
   '*browser*',
   '*chrome*',
@@ -113,9 +114,11 @@ List<String> _buildBrowserUdpRuleLines({
   ].join(',');
   final browsers = [
     for (final pattern in concordBrowserProcesses)
-      '(PROCESS-NAME-WILDCARD,$pattern)',
-  ].join(',');
-  final udp = '(NETWORK,UDP),(OR,($china)),(OR,($browsers))';
+      pattern.split('*').map(RegExp.escape).join('.*'),
+  ].join('|');
+  final udp =
+      '(NETWORK,UDP),(OR,($china)),'
+      '(PROCESS-NAME-REGEX,(?i)^(?:$browsers)\$)';
   return [
     'AND,((DST-PORT,443),$udp),$refusal',
     'AND,($udp),$concordUdpCarrierGroup',

@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:async/async.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/concord/inner_groups.dart';
+import 'package:fl_clash/core/concord/policy_builder.dart';
+import 'package:fl_clash/core/concord/provider_compat.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_check.dart';
@@ -29,6 +33,13 @@ import 'package:riverpod/riverpod.dart';
 import '../test/core/desktop/fake_concord_helper.dart';
 import '../test/plugins/code_forge/support.dart' show initEditorNative;
 
+const _uuid = '6f1a7c34-0a5e-4d0f-9f0c-2f5a3a5d1c77';
+
+/// A node [_endpoint] can stand in for.
+String _node(String name, int port, {bool udp = false}) =>
+    '{name: "$name", type: vless, server: 127.0.0.1, port: $port, '
+    'uuid: $_uuid, udp: $udp}';
+
 void main() {
   if (const String.fromEnvironment('CONCORD_CORE').isEmpty) {
     throw StateError('Run make concord-test');
@@ -49,11 +60,24 @@ void main() {
     const core = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
     expect(await const ConcordCheck(core).run(), isPositive);
   });
-  test('SOCKS5 UDP does not go direct with an HTTP outbound', _rejectUdp);
+  test('UDP does not go direct where the node takes none', _rejectUdp);
   test('global mode only leaves through the server picked', _globalMode);
   test('a site leaves where its rule says, in any mode', _siteRules);
   test('the exit address is asked through the server picked', _exitAddress);
   test('the locked TUN applies without a warning', _lockedTun);
+  test('a server that left its list is refused, and said so', _leftServer);
+  test('a rule list is not fetched around the server', _listDownload);
+  for (final guarded in [false, true]) {
+    test(
+      'a rule list is not fetched directly for want of the server it names, '
+      '${guarded ? 'guarded' : 'unguarded'}',
+      () => _namedListDownload(guarded: guarded),
+    );
+  }
+  test('only the first server list comes directly', _firstLists);
+  test('a guarded run fetches no server list directly', _guardedLists);
+  test('a listener leaves by what it names, or not at all', _listenerExits);
+  test('a node that hides its name is kept from the Core', _hiddenNames);
   test('shared Concord controller decodes a node share link', () async {
     final home = await Directory.systemTemp.createTemp('concord-links-');
     addTearDown(() => home.delete(recursive: true));
@@ -64,9 +88,9 @@ void main() {
     await backend.start();
     await backend.initialize(home.path);
     final decoded = await backend.decodeShareLinks([
-      'socks5://127.0.0.1:1080#Local',
+      'vless://$_uuid@127.0.0.1:1080#Local',
     ]);
-    expect(decoded.single.single, containsPair('type', 'socks5'));
+    expect(decoded.single.single, containsPair('type', 'vless'));
     expect(decoded.single.single, containsPair('name', 'Local'));
   });
   test('the shell can apply its working config without a profile', () async {
@@ -156,9 +180,9 @@ rules:
         backend.apply(base.path),
         throwsA(
           isA<ConcordRpcError>().having(
-            (error) => error.fellBack,
-            'fell back',
-            true,
+            (error) => error.code,
+            'kind',
+            'rejected',
           ),
         ),
       );
@@ -193,14 +217,14 @@ rules:
       final path = p.join(home.path, 'saved.yaml');
       await File(path).writeAsString('''
 proxies:
-  - {name: inline, type: direct}
+  - ${_node('inline', 1)}
 proxy-groups:
   - {name: Pick, type: select, proxies: [inline, REJECT], use: [local]}
 proxy-providers:
   local:
     type: inline
     payload:
-      - {name: provider-node, type: direct}
+      - ${_node('provider-node', 2)}
 rule-providers:
   local:
     type: inline
@@ -289,14 +313,9 @@ proxies:
   - {name: unsupported, type: unimplemented-protocol}
 rules: ['MATCH,unsupported']
 ''');
-      await expectLater(
-        backend.setupConfig(params),
-        throwsA(isA<CoreMethodException>()),
-      );
-      expect(backend.readyMixedPort, isNull);
-      await File(
-        path,
-      ).writeAsString('rules: ["DOMAIN,example.test,NOT-A-PROXY"]');
+      await backend.setupConfig(params);
+      expect(backend.shortfalls.skippedNodes, ['unsupported']);
+      await File(path).writeAsString('rules: ["NO-SUCH-RULE,a,DIRECT"]');
       await expectLater(
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),
@@ -364,16 +383,17 @@ rules: ['MATCH,unsupported']
       expect(await controller.isInit, isFalse);
     },
   );
-  test('preserves colons in Concord and v2rayN SOCKS passwords', () async {
+  test('preserves colons in passwords, encoded either way', () async {
     const core = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
+    const method = 'aes-128-gcm';
     final links = await core.decodeShareLinks([
-      'socks5://fixture:example%3Aonly@127.0.0.1:1080#Local',
-      'socks5://Zml4dHVyZTpleGFtcGxl@127.0.0.1:1080#Legacy',
-      'socks://${base64.encode(utf8.encode('fixture:example:only')).replaceAll('=', '')}@127.0.0.1:1080#v2rayN',
+      'ss://$method:example%3Aonly@127.0.0.1:1080#Plain',
+      'ss://${base64Url.encode(utf8.encode('$method:example:only')).replaceAll('=', '')}@127.0.0.1:1080#Encoded',
     ]);
-    expect(links[0].single['password'], 'example:only');
-    expect(links[1].single['password'], 'example');
-    expect(links[2].single['password'], 'example:only');
+    for (final link in links) {
+      expect(link.single['password'], 'example:only');
+      expect(link.single['cipher'], method);
+    }
   });
   test('applies editor data through Concord', () async {
     final core = CoreController.concord(
@@ -387,21 +407,22 @@ rules: ['MATCH,unsupported']
     );
     addTearDown(scope.dispose);
 
-    const dialer = {'name': 'Relay hop', 'type': 'direct'};
     const node = {
       'name': 'Editor node',
-      'type': 'socks5',
+      'type': 'vless',
       'server': '127.0.0.1',
       'port': 1080,
+      'uuid': _uuid,
     };
+    final dialer = {...node, 'name': 'Relay hop', 'port': 1081};
     expect(await core.validateProxies([node, dialer]), isEmpty);
     final issues = await core.validateProxies([
       node,
       {'name': 'Unsupported', 'type': 'sudoku'},
       {'name': 'Unsupported', 'type': 'trusttunnel'},
     ]);
-    expect(issues[1], contains("proxy type 'sudoku' is not supported"));
-    expect(issues[2], contains("proxy type 'trusttunnel' is not supported"));
+    expect(issues.keys, [1, 2]);
+    expect(issues.values, everyElement(isNotEmpty));
 
     const provider = ClashProvider(
       id: 44,
@@ -440,8 +461,8 @@ rules: ['MATCH,unsupported']
             proxies: ['Editor node', 'Relay hop'],
           ),
         ],
-        appProxies: const [
-          CustomProxy(id: 1, definition: node),
+        appProxies: [
+          const CustomProxy(id: 1, definition: node),
           CustomProxy(id: 2, definition: dialer),
         ],
         proxyDialers: const {1: 'Relay hop'},
@@ -472,6 +493,7 @@ rules: ['MATCH,unsupported']
     );
   });
 
+  test('the app reads memory, rules and routes of a live Core', _telemetry);
   test(
     'the shared service reports traffic, connections, rules and logs',
     () async {
@@ -535,16 +557,22 @@ rules:
       final open = await backend.getConnectionsWith((items) => items.single);
       expect(open.metadata.destinationPort, '${origin.port}');
       expect(open.rule, 'IPCIDR');
-      final nodes = await backend.getNodeTraffic();
-      expect(nodes['DIRECT']!.download, greaterThanOrEqualTo(200000));
-      expect(nodes['DIRECT']!.down, greaterThan(0));
       release.complete();
       await done;
       expect(received, 200000);
       await _until(() async => await backend.getConnectionCount() == 0);
+      // Mynthe 0.1.1 counts a node's traffic once its connection has closed.
+      await _until(
+        () async =>
+            ((await backend.getNodeTraffic())['DIRECT']?.download ?? 0) >=
+            200000,
+      );
       await _until(() async => events.closed.contains(open.id));
       expect(events.requests.map((info) => info.id), contains(open.id));
-      expect(events.logs, isNotEmpty);
+      // Mynthe 0.1.1 logs what fails, and no connection that works.
+      final blocked = await client.getUrl(Uri.parse('http://blocked.test/'));
+      expect((await blocked.close()).statusCode, HttpStatus.forbidden);
+      await _until(() async => events.logs.isNotEmpty);
 
       await backend.resetTraffic();
       expect((await backend.getTotalTraffic(false)).down, 0);
@@ -619,7 +647,7 @@ rules:
       ]);
       const unsupportedYaml = '''
 proxies: []
-rules: ['MATCH,Missing']
+rules: ['NO-SUCH-RULE,a,DIRECT']
 ''';
       await file.writeAsString(unsupportedYaml);
       expect(await core.validateProfile(file.path), isNotNull);
@@ -638,36 +666,38 @@ rules: ['MATCH,Missing']
     const core = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
     final links = ConcordSessionLinks(core);
     final imported = File(p.join(home.path, 'selected.yaml'));
-    const yaml = '''
+    final yaml =
+        '''
 proxies:
-  - {name: File, type: socks5, server: 127.0.0.1, port: 1080}
+  - ${_node('File', 1080)}
 ''';
     await imported.writeAsString(yaml);
     final snapshot = await ConcordFile.read(imported.path);
     final moved = await imported.rename(p.join(home.path, 'moved.yaml'));
-    final replacement = yaml.replaceFirst('name: File', 'name: Replacement');
+    final replacement = yaml.replaceFirst('File', 'Replacement');
     await imported.writeAsString(replacement);
     final fileProfile = await core.loadContent(snapshot.content);
     expect(fileProfile.nodes, ['File']);
     await fileProfile.close();
-    expect(await links.addLinks('socks5://127.0.0.1:1080#Local'), 'Local');
+    String link(Object port, String name, [String query = '']) =>
+        'vless://$_uuid@127.0.0.1:$port$query#$name';
+    expect(await links.addLinks(link(1080, 'Local')), 'Local');
     await expectLater(
-      links.addLinks('socks5://127.0.0.1:65536#Invalid'),
+      links.addLinks(link(65536, 'Invalid')),
       throwsFormatException,
     );
-    await expectLater(links.addLinks('socks5://broken'), throwsFormatException);
-    await links.addLinks('socks5://127.0.0.1:1081#Local');
-    await links.addLinks(
-      'http://127.0.0.1:8080#HTTP\nhttps://127.0.0.1:8443#HTTPS',
-    );
-    final https = (await core.decodeShareLinks([
-      'https://127.0.0.1:8443#HTTPS',
+    await expectLater(links.addLinks('vless://broken'), throwsFormatException);
+    await links.addLinks(link(1081, 'Local'));
+    const tls = '?security=tls&sni=node.test';
+    await links.addLinks('${link(8080, 'Plain')}\n${link(8443, 'TLS', tls)}');
+    final secured = (await core.decodeShareLinks([
+      link(8443, 'TLS', tls),
     ])).single.single;
-    expect(https['tls'], isTrue);
-    expect(https['skip-cert-verify'], isFalse);
+    expect(secured['tls'], isTrue);
+    expect(secured['skip-cert-verify'], isNot(isTrue));
     final profile = await links.connect();
     addTearDown(profile.close);
-    expect(profile.nodes, ['Local', 'Local-01', 'HTTP', 'HTTPS']);
+    expect(profile.nodes, ['Local', 'Local-01', 'Plain', 'TLS']);
     expect(profile.selected, 'Local');
     await expectLater(
       ConcordSessionLinks(core).connect(),
@@ -727,10 +757,10 @@ Future<void> _rejectUdp() async {
   const core = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
   final profile = await core.loadContent('''
 proxies:
-  - {name: HTTP, type: http, server: 127.0.0.1, port: ${outbound.port}}
+  - ${_node('TCP only', outbound.port)}
 ''');
   addTearDown(profile.close);
-  expect(profile.selected, 'HTTP');
+  expect(profile.selected, 'TCP only');
 
   const timeout = Duration(seconds: 5);
   final control = await Socket.connect(
@@ -787,36 +817,53 @@ Future<HttpServer> _origin(List<String> hits) async {
   return target;
 }
 
-/// An HTTP proxy that answers every tunnelled request with its own name.
+/// A plain VLESS server that answers every request to port [target] with its own
+/// name: a version, the user, no addons, then a command, a port and an address.
 Future<ServerSocket> _endpoint(
   String name,
   List<String> hits,
-  String target,
+  int target,
 ) async {
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(server.close);
   server.listen((socket) async {
     hits.add(name);
-    var connected = false;
-    await for (final line in const LineSplitter().bind(
-      utf8.decoder.bind(socket),
-    )) {
-      if (line.startsWith('CONNECT ')) {
-        expect(line, startsWith('CONNECT $target '));
+    final reader = ChunkedStreamReader<int>(socket);
+    try {
+      final head = await reader.readBytes(22);
+      expect(head[0], 0);
+      expect(
+        [
+          for (final byte in head.skip(1).take(16))
+            byte.toRadixString(16).padLeft(2, '0'),
+        ].join(),
+        _uuid.replaceAll('-', ''),
+      );
+      expect(head.skip(17).take(2), [0, 1]);
+      expect(ByteData.sublistView(head).getUint16(19), target);
+      await reader.readBytes(switch (head[21]) {
+        1 => 4,
+        2 => (await reader.readBytes(1)).single,
+        _ => 16,
+      });
+      var request = '';
+      while (!request.endsWith('\r\n\r\n')) {
+        final next = await reader.readBytes(1);
+        if (next.isEmpty) return socket.destroy();
+        request += String.fromCharCode(next.single);
       }
-      if (line.isNotEmpty) continue;
-      if (!connected) {
-        socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-        connected = true;
-        await socket.flush();
-      } else {
-        socket.write(
-          'HTTP/1.1 200 OK\r\nContent-Length: ${name.length}\r\nConnection: close\r\n\r\n$name',
+      socket
+        ..add([0, 0])
+        ..write(
+          'HTTP/1.1 200 OK\r\nContent-Length: ${name.length}\r\n'
+          'Connection: close\r\n\r\n$name',
         );
-        await socket.flush();
-        await socket.close();
-        break;
-      }
+      await socket.flush();
+      await socket.close();
+    } on SocketException {
+      socket.destroy();
+    } finally {
+      await reader.cancel();
     }
   });
   return server;
@@ -829,16 +876,15 @@ Future<void> _globalMode() async {
   addTearDown(() => home.delete(recursive: true));
   final hits = <String>[];
   final target = await _origin(hits);
-  final a = await _endpoint('A', hits, '127.0.0.1:${target.port}');
-  final b = await _endpoint('B', hits, '127.0.0.1:${target.port}');
+  final a = await _endpoint('A', hits, target.port);
+  final b = await _endpoint('B', hits, target.port);
   final path = p.join(home.path, 'saved.yaml');
   await File(path).writeAsString('''
 proxies:
-  - {name: A, type: http, server: 127.0.0.1, port: ${a.port}}
-  - {name: B, type: http, server: 127.0.0.1, port: ${b.port}}
-  - {name: Plain, type: direct}
+  - ${_node('A', a.port)}
+  - ${_node('B', b.port)}
 proxy-groups:
-  - {name: Pick, type: select, proxies: [Plain, DIRECT, A]}
+  - {name: Pick, type: select, proxies: [DIRECT, A]}
 rules: ['DOMAIN,localhost,Pick', 'MATCH,Pick']
 ''');
   final backend = ConcordService(
@@ -892,7 +938,13 @@ rules: ['DOMAIN,localhost,Pick', 'MATCH,Pick']
   await File(path).writeAsString(
     jsonEncode(
       concordLinkProfile([
-        {'name': 'A', 'type': 'http', 'server': '127.0.0.1', 'port': a.port},
+        {
+          'name': 'A',
+          'type': 'vless',
+          'server': '127.0.0.1',
+          'port': a.port,
+          'uuid': _uuid,
+        },
       ]),
     ),
   );
@@ -916,14 +968,14 @@ Future<void> _siteRules() async {
   final home = await Directory.systemTemp.createTemp('concord-sites-');
   addTearDown(() => home.delete(recursive: true));
   final hits = <String>[];
-  final a = await _endpoint('A', hits, 'home.example:80');
-  final b = await _endpoint('B', hits, 'a.example:80');
+  final a = await _endpoint('A', hits, 80);
+  final b = await _endpoint('B', hits, 80);
   final path = p.join(home.path, 'saved.yaml');
   final document =
       '''
 proxies:
-  - {name: A, type: http, server: 127.0.0.1, port: ${a.port}}
-  - {name: 'US, LA [1]', type: http, server: 127.0.0.1, port: ${b.port}}
+  - ${_node('A', a.port)}
+  - ${_node('US, LA [1]', b.port)}
 proxy-groups:
   - {name: Pick, type: select, proxies: [A, DIRECT]}
   - {name: Abroad, type: select, proxies: [DIRECT, 'US, LA [1]']}
@@ -1034,11 +1086,11 @@ Future<void> _exitAddress() async {
   addTearDown(() => home.delete(recursive: true));
   final hits = <String>[];
   final target = await _origin(hits);
-  final node = await _endpoint('1.1.1.1', hits, '127.0.0.1:${target.port}');
+  final node = await _endpoint('1.1.1.1', hits, target.port);
   final path = p.join(home.path, 'saved.yaml');
   await File(path).writeAsString('''
 proxies:
-  - {name: A, type: http, server: 127.0.0.1, port: ${node.port}}
+  - ${_node('A', node.port)}
 rules: ['MATCH,A']
 ''');
   final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
@@ -1070,6 +1122,90 @@ rules: ['MATCH,A']
   expect(hits, isNot(contains('direct')));
 }
 
+Future<void> _leftServer() async {
+  final home = await Directory.systemTemp.createTemp('concord-list-');
+  addTearDown(() => home.delete(recursive: true));
+  final list = File(p.join(home.path, 'providers', 'sub.yaml'));
+  await list.create(recursive: true);
+  Future<void> listed(int servers) => list.writeAsString(
+    'proxies:\n'
+    '${[for (var i = 1; i <= servers; i++) '  - ${_node('P$i', i + 1)}\n'].join()}',
+  );
+  await listed(2);
+  final path = p.join(home.path, 'saved.yaml');
+  await File(path).writeAsString('''
+proxies:
+  - ${_node('A', 1)}
+proxy-providers:
+  sub: {type: file, path: providers/sub.yaml}
+rules: ['MATCH,Myntra']
+''');
+  final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
+  addTearDown(backend.close);
+  await backend.start();
+  await backend.initialize(home.path);
+  final params = SetupParams(
+    base: SetupBase(
+      path: path,
+      overlay:
+          'mode: global\nmixed-port: 0\n'
+          'proxy-providers: {sub: {type: file, path: ${jsonEncode(list.path)}}}',
+    ),
+    selectedMap: const {'Myntra': 'P2'},
+    options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+  );
+  Future<Object?> now() async =>
+      ((await backend.getProxies()).proxies['Myntra'] as Map)['now'];
+  await backend.setupConfig(params);
+  expect(backend.shortfalls.skippedLists, isEmpty);
+  expect(await now(), 'P2');
+  await listed(1);
+  await backend.setupConfig(params);
+  expect(await now(), 'Myntra Blocked');
+  expect(await backend.profileSelections(path), {'Myntra': 'P2'});
+}
+
+Future<void> _listDownload() async {
+  final home = await Directory.systemTemp.createTemp('concord-fetch-');
+  addTearDown(() => home.delete(recursive: true));
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final node = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(node.close);
+  final asked = Completer<void>();
+  node.listen((socket) {
+    if (!asked.isCompleted) asked.complete();
+    socket.destroy();
+  });
+  final path = p.join(home.path, 'saved.yaml');
+  await File(path).writeAsString('''
+proxies:
+  - ${_node('A', node.port)}
+rules: ['RULE-SET,set,A', 'MATCH,A']
+''');
+  final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
+  addTearDown(backend.close);
+  await backend.start();
+  await backend.initialize(home.path);
+  await backend.setupConfig(
+    SetupParams(
+      base: SetupBase(
+        path: path,
+        overlay:
+            'mode: rule\nmixed-port: 0\n'
+            'rule-providers: {set: {type: http, behavior: domain, format: text, '
+            'url: "http://127.0.0.1:${origin.port}/"}}',
+      ),
+      selectedMap: const {},
+      options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+    ),
+  );
+  await backend.startListener();
+  await asked.future.timeout(const Duration(seconds: 10));
+  await Future<void>.delayed(const Duration(milliseconds: 500));
+  expect(hits, isEmpty);
+}
+
 /// Only applied: a start would take this machine's routes.
 Future<void> _lockedTun() async {
   final home = await Directory.systemTemp.createTemp('concord-locked-');
@@ -1077,7 +1213,7 @@ Future<void> _lockedTun() async {
   final path = p.join(home.path, 'saved.yaml');
   await File(path).writeAsString('''
 proxies:
-  - {name: A, type: socks5, server: 127.0.0.1, port: 1, udp: true}
+  - ${_node('A', 1, udp: true)}
 tun: {enable: false, route-exclude-address: [0.0.0.0/0]}
 rules: ['MATCH,A']
 ''');
@@ -1119,12 +1255,12 @@ Future<void> _selection() async {
   addTearDown(() => home.delete(recursive: true));
   final hits = <String>[];
   final target = await _origin(hits);
-  final a = await _endpoint('A', hits, '127.0.0.1:${target.port}');
-  final b = await _endpoint('B', hits, '127.0.0.1:${target.port}');
+  final a = await _endpoint('A', hits, target.port);
+  final b = await _endpoint('B', hits, target.port);
   final file = await File('${home.path}/nodes.yaml').writeAsString('''
 proxies:
-  - {name: A, type: http, server: 127.0.0.1, port: ${a.port}}
-  - {name: B, type: http, server: 127.0.0.1, port: ${b.port}}
+  - ${_node('A', a.port)}
+  - ${_node('B', b.port)}
 rules: ['MATCH,DIRECT']
 ''');
   const core = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
@@ -1167,4 +1303,338 @@ rules: ['MATCH,DIRECT']
   await profile.close();
   await expectLater(request(), throwsA(isA<SocketException>()));
   expect(hits, ['A', 'B', 'A']);
+}
+
+Future<ConcordService> _started(Directory home) async {
+  final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
+  addTearDown(backend.close);
+  await backend.start();
+  await backend.initialize(home.path);
+  return backend;
+}
+
+Future<Directory> _tempHome() async {
+  final home = await Directory.systemTemp.createTemp('concord-leak-');
+  addTearDown(() => home.delete(recursive: true));
+  return home;
+}
+
+Future<void> _runProfile(
+  ConcordService backend,
+  Directory home,
+  String profile, {
+  String overlay = '',
+}) async {
+  final path = p.join(home.path, 'saved.yaml');
+  await File(path).writeAsString(profile);
+  await backend.setupConfig(
+    SetupParams(
+      base: SetupBase(path: path, overlay: 'mode: rule\n$overlay'),
+      selectedMap: const {},
+      options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+    ),
+  );
+  await backend.startListener();
+}
+
+/// A guarded run as it is, but for the TUN, which would take this machine.
+Future<void> _runGuarded(
+  ConcordService backend,
+  Directory home,
+  Map<String, dynamic> profile,
+) async {
+  final path = p.join(home.path, 'guarded.yaml');
+  final routed = routeConcordProfile(profile, guarded: true);
+  await File(
+    path,
+  ).writeAsString(jsonEncode(settleConcordFiles(routed, home: home.path)));
+  await backend.apply(path);
+  await backend.startEngine();
+}
+
+const _unsupported = {
+  'name': 'Odd',
+  'type': 'snell',
+  'server': '127.0.0.1',
+  'port': 1,
+  'psk': 'x',
+};
+
+Future<void> _namedListDownload({required bool guarded}) async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final node = await _endpoint('A', hits, origin.port);
+  final list = {
+    'type': 'http',
+    'behavior': 'domain',
+    'format': 'text',
+    'url': 'http://127.0.0.1:${origin.port}/',
+  };
+  final lists = {
+    'named': {...list, 'proxy': 'Odd'},
+    'relayed': {...list, 'proxy': 'Chain', 'url': '${list['url']}relayed'},
+    'untyped': {...list, 'url': '${list['url']}untyped'}..remove('type'),
+  };
+  final profile = {
+    'proxies': [
+      _unsupported,
+      loadPlainYaml(_node('A', node.port)) as Map<String, dynamic>,
+    ],
+    'proxy-groups': [
+      {
+        'name': 'Myntra',
+        'type': 'select',
+        'use': ['nested'],
+      },
+      {
+        'name': 'Chain',
+        'type': 'relay',
+        'proxies': ['A', 'A'],
+      },
+    ],
+    'proxy-providers': {
+      'nested': {
+        'type': 'inline',
+        'payload': [loadPlainYaml(_node('N', node.port))],
+      },
+    },
+    'rule-providers': lists,
+    'rules': [
+      for (final name in lists.keys) 'RULE-SET,$name,A',
+      guarded ? 'MATCH,Myntra' : 'MATCH,A',
+    ],
+  };
+  final backend = await _started(home);
+  if (guarded) {
+    await _runGuarded(backend, home, profile);
+  } else {
+    await _runProfile(
+      backend,
+      home,
+      jsonEncode(profile),
+      overlay:
+          'mixed-port: 0\n'
+          'proxy-providers: ${jsonEncode(profile['proxy-providers'])}\n'
+          'rule-providers: ${jsonEncode(lists)}',
+    );
+    expect(backend.shortfalls.skippedNodes, ['Odd']);
+  }
+  await _until(() async => hits.length >= lists.length);
+  await Future<void>.delayed(const Duration(milliseconds: 500));
+  expect(hits, everyElement('A'));
+}
+
+String _listOverlay(int port) =>
+    'mixed-port: 0\n'
+    'proxy-providers: {sub: {type: http, path: providers/sub, interval: 1, '
+    'url: "http://127.0.0.1:$port/"}}';
+
+Future<HttpServer> _listOrigin(List<String> hits) async {
+  final origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => origin.close(force: true));
+  origin.listen((request) async {
+    hits.add('direct');
+    request.response.write('proxies:\n  - ${_node('P', 1)}\n');
+    await request.response.close();
+  });
+  return origin;
+}
+
+Future<void> _firstLists() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _listOrigin(hits);
+  final backend = await _started(home);
+  const rules = "rules: ['MATCH,Myntra']\n";
+  for (final profile in [
+    "proxy-groups: [{name: Mine, type: select, use: [sub]}]\nrules: ['MATCH,Mine']\n",
+    'proxies: [${jsonEncode(_unsupported)}]\n$rules',
+  ]) {
+    hits.clear();
+    final saved = File(p.join(home.path, 'providers', 'sub'));
+    if (saved.existsSync()) saved.deleteSync();
+    await _runProfile(
+      backend,
+      home,
+      profile,
+      overlay: _listOverlay(origin.port),
+    );
+    await _until(
+      () async => (await backend.getProxies()).proxies.containsKey('P'),
+    );
+    expect(hits, ['direct']);
+    Future<Object?> way() async => [
+      for (final group
+          in (await backend.call('proxy.groups'))['groups'] as List)
+        if ((group as Map)['name'] == concordFirstListGroup) group['now'],
+    ].firstOrNull;
+    await _until(() async => await way() == 'Myntra');
+    await expectLater(backend.updateExternalProvider('sub'), throwsA(anything));
+    expect(hits, ['direct'], reason: profile);
+    expect(
+      await backend.profileSelections(p.join(home.path, 'saved.yaml')),
+      isEmpty,
+    );
+    await backend.stopListener();
+  }
+}
+
+Future<void> _guardedLists() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _listOrigin(hits);
+  final backend = await _started(home);
+  for (final proxies in [
+    const <Object?>[],
+    const [_unsupported],
+  ]) {
+    await _runGuarded(backend, home, {
+      ...loadPlainYaml(_listOverlay(origin.port)) as Map<String, dynamic>,
+      'proxies': proxies,
+      'rules': ['MATCH,Myntra'],
+    });
+    await expectLater(backend.updateExternalProvider('sub'), throwsA(anything));
+    expect(hits, isEmpty);
+  }
+}
+
+Future<void> _listenerExits() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final ports = [for (var i = 0; i < 6; i++) await reserveLoopbackPort()];
+  final backend = await _started(home);
+  await _runProfile(
+    backend,
+    home,
+    '''
+proxies:
+  - ${_node('A', a.port)}
+  - ${jsonEncode(_unsupported)}
+sub-rules:
+  only: ['DST-PORT,${origin.port},A']
+  other: ['DST-PORT,1,A']
+rules: ['MATCH,DIRECT']
+''',
+    overlay:
+        '''
+mixed-port: 0
+listeners:
+  - {name: same, type: mixed, port: ${ports[0]}, proxy: A}
+  - {name: same, type: mixed, port: ${ports[1]}}
+  - {type: mixed, port: ${ports[2]}, rule: only}
+  - {name: 'a,b', type: mixed, port: ${ports[3]}, rule: other}
+  - {name: odd, type: mixed, port: ${ports[4]}, proxy: Odd}
+  - {name: gone, type: mixed, port: ${ports[5]}, rule: gone}
+''',
+  );
+  Future<String> by(int port) async {
+    hits.clear();
+    final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:$port';
+    try {
+      final request = await client.get('127.0.0.1', origin.port, '/');
+      final response = await request.close();
+      await response.drain<void>();
+    } finally {
+      client.close(force: true);
+    }
+    return hits.isEmpty ? 'refused' : hits.single;
+  }
+
+  expect(
+    [for (final port in ports) await by(port)],
+    ['A', 'direct', 'A', 'refused', 'refused', 'refused'],
+  );
+}
+
+Future<void> _hiddenNames() async {
+  final home = await _tempHome();
+  final backend = await _started(home);
+  const ech = {
+    'name': 'Hidden',
+    'type': 'trojan',
+    'server': '127.0.0.1',
+    'port': 1,
+    'password': 'x',
+    'sni': 'hidden.test',
+    'ech-opts': {'enable': true},
+  };
+  final trusting = {
+    ...ech,
+    'name': 'Trusting',
+    'skip-cert-verify': true,
+    'port': 2,
+  }..remove('ech-opts');
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      'proxies': [ech, trusting],
+      'proxy-groups': [
+        {
+          'name': 'Mine',
+          'type': 'select',
+          'proxies': ['Hidden', 'Trusting'],
+        },
+      ],
+      'rules': ['MATCH,Mine'],
+    }),
+    overlay: 'mixed-port: 0',
+  );
+  expect(backend.shortfalls.withheldNodes, ['Hidden']);
+  expect(backend.shortfalls.checkedNodes, ['Trusting']);
+  final nodes = (await backend.getProxies()).proxies.keys;
+  expect(nodes, contains('Trusting'));
+  expect(nodes, isNot(contains('Hidden')));
+  await expectLater(
+    _runProfile(
+      backend,
+      home,
+      jsonEncode({
+        'proxies': [ech],
+        'rules': ['MATCH,Hidden'],
+      }),
+    ),
+    throwsA(
+      isA<CoreMethodException>().having(
+        (error) => error.code,
+        'code',
+        'no_supported_nodes',
+      ),
+    ),
+  );
+}
+
+Future<void> _telemetry() async {
+  final temp = await _tempHome();
+  final profileFile = File('${temp.path}/profile.yaml');
+  await profileFile.writeAsString(
+    'proxies:\n'
+    '  - name: NodeA\n'
+    '    type: ss\n'
+    '    server: 127.0.0.1\n'
+    '    port: 1080\n'
+    '    cipher: aes-128-gcm\n'
+    '    password: test\n',
+  );
+  const concord = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
+  final profile = await concord.load(profileFile.path);
+  try {
+    final telemetry = profile.telemetry!;
+    final memory = await telemetry.getMemoryStats();
+    expect(memory.rss, greaterThan(0));
+    final rules = RuleTable.fromJson(await telemetry.getRulesRaw());
+    expect(rules.length, greaterThan(0));
+    final route = await telemetry.watchRoute(true);
+    expect(route.running, isTrue);
+    await telemetry.startLog(level: LogLevel.info);
+    await telemetry.clearDnsCache();
+    await telemetry.resetTraffic();
+    await telemetry.stopLog();
+    await telemetry.watchRoute(false);
+  } finally {
+    await profile.close();
+  }
 }

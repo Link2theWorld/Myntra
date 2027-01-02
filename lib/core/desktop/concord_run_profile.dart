@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../concord/china_geodata.dart';
+import '../concord/inner_groups.dart';
 import '../concord/outbound_compat.dart';
 import '../concord/policy_builder.dart';
 import '../concord/udp_pair.dart';
@@ -20,6 +21,12 @@ final class ConcordRunProfile {
   final Map<String, String> selection;
   final ConcordJson options;
 
+  /// The nodes kept from the Core, which would say in the clear what they hide.
+  final List<String> withheldNodes;
+
+  /// The server lists the Core had no file of when this was built.
+  final List<String> missingLists;
+
   late final _nodes = _named('proxies');
   late final _groups = _named('proxy-groups');
   late final _providers = _keyed('proxy-providers');
@@ -33,6 +40,8 @@ final class ConcordRunProfile {
     required this.tunDevice,
     required this.selection,
     required this.options,
+    this.withheldNodes = const [],
+    this.missingLists = const [],
   });
 
   Iterable<Map<Object?, Object?>> get nodes => [
@@ -44,9 +53,9 @@ final class ConcordRunProfile {
   /// What a server can be dialled through, which no hidden group is.
   List<Object?> get _dialers => [
     _nodes,
-    {..._groups}..removeWhere((name, _) => isConcordHiddenGroup('$name')),
+    {..._groups}..removeWhere((name, _) => isConcordInnerGroup(name)),
     _providers,
-    {...selection}..removeWhere((name, _) => isConcordHiddenGroup(name)),
+    {...selection}..removeWhere((name, _) => isConcordInnerGroup(name)),
   ];
 
   /// The group its rules end at goes out by servers or not at all.

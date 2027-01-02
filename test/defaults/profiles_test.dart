@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_network.dart';
@@ -169,6 +170,7 @@ void main() {
         'rules': base.rules,
       },
       'profile.preview': {'document': readDefaultProfile(name)},
+      'validate.proxies': {'issues': <Object?>[]},
     };
     transport.onSend = (message) {
       final request = jsonDecode(message) as ConcordJson;
@@ -283,6 +285,7 @@ void main() {
                       isWindows: Platform.isWindows,
                       isLinux: Platform.isLinux,
                     ),
+                    ipv6Address: Platform.isMacOS ? macOSTunIpv6 : null,
                   )
                 : routed;
             expect(written, yaml.encode(expected));

@@ -1,8 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/cidr.dart';
-import 'package:fl_clash/common/constant.dart'
-    show concordHelperService, linuxConcordTunDevice;
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_network.dart';
 import 'package:fl_clash/models/clash_config.dart';
@@ -105,39 +104,47 @@ void main() {
     );
   });
 
+  test('a TUN with an IPv6 address leaves what is local to a link alone', () {
+    final locked = lockConcordNetwork(
+      {'proxies': const <Object?>[]},
+      device: 'utun64',
+      strictRoute: false,
+      ipv6Address: macOSTunIpv6,
+    );
+    expect(locked['ipv6'], isFalse);
+    expect((locked['dns'] as Map)['ipv6'], isFalse);
+    expect(locked['tun'], {
+      'enable': true,
+      'device': 'utun64',
+      'auto-route': true,
+      'auto-detect-interface': true,
+      'disable-icmp-forwarding': true,
+      'dns-hijack': ['any:53'],
+      'inet6-address': [macOSTunIpv6],
+      'route-exclude-address': ['fe80::/10', 'ff00::/8'],
+    });
+    final [address, bits] = macOSTunIpv6.split('/');
+    expect(InternetAddress(address).rawAddress.first, 0xfd);
+    expect(bits, '64');
+  });
+
   test('a TUN takes a utun past those in use', () {
     expect(freeUtunName(['lo0', 'en0', 'utun3']), 'utun64');
     expect(freeUtunName(['utun3', 'utun70', 'utunx']), 'utun71');
   });
 
-  test('selects platform Concord TUN device name and strict-route policy', () {
-    expect(
-      concordTunDeviceName(isMacOS: false, isLinux: true),
-      linuxConcordTunDevice,
-    );
-    expect(linuxConcordTunDevice.length, lessThanOrEqualTo(15));
-    expect(
-      concordTunDeviceName(isMacOS: false, isLinux: false),
-      concordHelperService,
-    );
-    expect(
-      concordTunDeviceName(
-        isMacOS: true,
-        isLinux: false,
-        interfaces: ['en0', 'utun64'],
-      ),
-      'utun65',
-    );
+  test('a locked TUN has the name it is given and the strict route of its '
+      'platform', () {
     expect(concordUsesStrictRoute(isWindows: true, isLinux: false), isTrue);
     expect(concordUsesStrictRoute(isWindows: false, isLinux: true), isTrue);
     expect(concordUsesStrictRoute(isWindows: false, isLinux: false), isFalse);
 
     final locked = lockConcordNetwork(
       {'proxies': const <Object?>[]},
-      device: concordTunDeviceName(isMacOS: false, isLinux: true),
+      device: 'tun3',
       strictRoute: concordUsesStrictRoute(isWindows: false, isLinux: true),
     );
-    expect((locked['tun'] as Map)['device'], linuxConcordTunDevice);
+    expect((locked['tun'] as Map)['device'], 'tun3');
     expect((locked['tun'] as Map)['strict-route'], isTrue);
   });
 

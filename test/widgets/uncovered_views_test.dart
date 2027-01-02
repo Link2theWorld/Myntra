@@ -95,8 +95,8 @@ void main() {
     await tester.pump();
 
     final l10n = currentAppLocalizations;
-    expect(find.text(l10n.desc('Concord')), findsOneWidget);
-    expect(find.text('github.com/concord-net/concord'), findsOneWidget);
+    expect(find.text(l10n.desc('Mynthe')), findsOneWidget);
+    expect(find.text('github.com/Link2theWorld/mynthe'), findsOneWidget);
     expect(find.textContaining('mihomo'), findsNothing);
   });
 

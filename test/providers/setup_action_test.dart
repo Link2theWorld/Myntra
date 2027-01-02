@@ -2420,6 +2420,55 @@ void main() {
       },
     );
 
+    test(
+      'a listener of the profile asks for the login the app is set to',
+      () async {
+        Future<Map<Object?, Object?>> listener({bool enable = true}) async {
+          final scoped = _concordScope(
+            {
+              'profile.inspect': {
+                'config': {
+                  'listeners': [
+                    {'name': 'own', 'type': 'http', 'port': 1, 'listen': '::'},
+                  ],
+                },
+                'digest': 'saved',
+                'matchRules': <Object?>[],
+                'proxyGroups': 0,
+              },
+            },
+            overrides: [
+              networkSettingProvider.overrideWithBuild(
+                (_, _) => NetworkProps(
+                  authentication: AuthenticationProps(
+                    enable: enable,
+                    username: 'me',
+                    password: 'secret',
+                  ),
+                ),
+              ),
+            ],
+          );
+          final profile = await scoped
+              .read(setupActionProvider.notifier)
+              .getProfile(
+                setupState: nullProfileSetupState.copyWith(profileId: 42),
+                patchConfig: const PatchClashConfig(),
+              );
+          return ((loadYaml(profile.yaml) as Map)['listeners'] as List).single
+              as Map;
+        }
+
+        final asked = await listener();
+        expect(asked['listen'], '127.0.0.1');
+        expect(asked['authentication'], ['me:secret']);
+        expect(
+          await listener(enable: false),
+          isNot(contains('authentication')),
+        );
+      },
+    );
+
     test('Concord opens its TUN only behind an authorized Helper', () async {
       Future<Object?> tun(FakeConcordHelper? helper, {bool ask = true}) async {
         final scoped = _concordScope({
@@ -2892,6 +2941,59 @@ void main() {
       expect(await apply(), isTrue);
       expect(banners, ['有 1 个节点不支持，已跳过']);
       expect(scoped.read(noSupportedNodesProvider), isFalse);
+
+      banners.clear();
+      results['profile.inspect'] = {
+        ...results['profile.inspect']!,
+        'config': {
+          'proxy-providers': {
+            'sub': {'type': 'inline', 'payload': <Object?>[]},
+          },
+        },
+      };
+      results['config.apply'] = {
+        'warnings': [
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': 'config.sub',
+            'message': 'sub：读不出来',
+            'subject': {'kind': 'config', 'name': 'sub'},
+          },
+        ],
+      };
+      expect(await apply(), isTrue);
+      expect(banners, ['核心没有接受：sub：读不出来']);
+
+      banners.clear();
+      results['config.apply'] = {
+        'warnings': [
+          for (final name in ['n1', 'n2', 'n3', 'n4'])
+            {
+              'level': 'info',
+              'code': 'config_changed',
+              'path': 'proxies.$name',
+              'message': '$name：订阅要求不核对证书，我们照样核对',
+              'subject': {'kind': 'node', 'name': name},
+            },
+        ],
+      };
+      expect(await apply(), isTrue);
+      expect(await apply(), isTrue);
+      expect(banners, [startsWith('n1, n2, n3… 要求不核对证书')]);
+
+      banners.clear();
+      final preview = results['profile.preview']!;
+      results['profile.preview'] = {
+        'document':
+            'proxies: [{name: a, type: ss}, '
+            '{name: h, type: trojan, ech-opts: {enable: true}}]\n'
+            'rules: [MATCH,Myntra]\n',
+      };
+      results['config.apply'] = skipping(const []);
+      expect(await apply(), isTrue);
+      expect(banners, [startsWith('h 要求隐藏网站名（ECH）')]);
+      results['profile.preview'] = preview;
 
       banners.clear();
       results['config.apply'] = skipping(['a', 'k']);

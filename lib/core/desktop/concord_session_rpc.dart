@@ -18,14 +18,26 @@ final class ConcordRpcError extends CoreMethodException {
       super(
         code:
             (error['data'] as ConcordJson?)?['kind'] as String? ?? 'rpc_error',
-        message: 'Concord rejected $method',
+        message: _messageOf(error) ?? 'The Core refused $method',
         details: error['data'],
       );
+
+  /// In the Core's words, which name what is wrong but hold no secret.
+  static String? _messageOf(ConcordJson error) {
+    final data = error['data'];
+    final issues = data is Map && data['issues'] is List
+        ? [
+            for (final issue in data['issues'] as List)
+              if (issue case {'message': final String message}) message,
+          ]
+        : const <String>[];
+    return issues.isNotEmpty ? issues.join('\n') : error['message'] as String?;
+  }
 
   bool get fellBack => (details as ConcordJson?)?['fellBack'] == true;
 
   @override
-  String toString() => 'ConcordRpcError($method, $code, $rpcCode)';
+  String toString() => 'ConcordRpcError($method, $code, $rpcCode, $message)';
 }
 
 final class ConcordCapabilities {
@@ -192,6 +204,10 @@ final class ConcordRpc implements ConcordStreamRpc {
     return subscription;
   }
 
+  /// The Core sends this many messages ahead of the credit for them, and none
+  /// at all to a watch that asks for no amount.
+  static const _watchCredit = 4;
+
   Stream<Object?> watch(String method, [ConcordJson params = const {}]) {
     final output = StreamController<Object?>(sync: true);
     int? generation;
@@ -223,7 +239,7 @@ final class ConcordRpc implements ConcordStreamRpc {
         await _request(
           requestId,
           method,
-          params,
+          {...params, 'credit': _watchCredit},
           concordTimeout,
           onResult: (result) {
             if (cancelled) return;

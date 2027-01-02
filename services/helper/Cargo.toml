@@ -25,6 +25,7 @@ tokio-stream = { version = "0.1", default-features = false }
 winreg = "0.55"
 windows-sys = { version = "0.52.0", features = [
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_NetworkManagement_IpHelper",
     "Win32_NetworkManagement_Ndis",
     "Win32_Security",

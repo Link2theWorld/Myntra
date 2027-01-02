@@ -59,7 +59,8 @@ if(FLUTTER_APP_FLAVOR STREQUAL "concord")
   endif()
   file(TO_CMAKE_PATH "$ENV{MYNTRA_CONCORD_EXE}" CONCORD_EXE)
   file(TO_CMAKE_PATH "$ENV{MYNTRA_CONCORD_HELPER}" CONCORD_HELPER)
-  foreach(program IN ITEMS "${CONCORD_EXE}" "${CONCORD_HELPER}")
+  get_filename_component(MYNTHE_DIR "${CONCORD_EXE}" DIRECTORY)
+  foreach(program IN ITEMS "${CONCORD_EXE}" "${CONCORD_HELPER}" "${MYNTHE_DIR}/wintun.dll")
     if(NOT EXISTS "${program}" OR IS_DIRECTORY "${program}")
       message(FATAL_ERROR "Build the Windows Concord bundle with tool/concord_windows.ps1")
     endif()
@@ -151,8 +152,17 @@ endif()
 if(FLUTTER_APP_FLAVOR STREQUAL "concord")
   install(PROGRAMS "${CONCORD_EXE}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
-    RENAME "concord.exe"
+    RENAME "mynthe.exe"
     CONFIGURATIONS Debug Release
+    COMPONENT Runtime)
+  # Mynthe loads the driver from its own folder and nowhere else.
+  install(FILES "${MYNTHE_DIR}/wintun.dll" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+  install(FILES
+    "${MYNTHE_DIR}/LICENSE"
+    "${MYNTHE_DIR}/THIRD-PARTY-LICENSES.txt"
+    "${MYNTHE_DIR}/wintun-LICENSE.txt"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}/licenses/mynthe"
     COMPONENT Runtime)
   install(PROGRAMS "${CONCORD_HELPER}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

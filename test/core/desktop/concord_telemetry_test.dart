@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fl_clash/common/site_rule_plan.dart' show SiteGroupKind;
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordBlockedGroup, concordRefusalGroup, concordSiteGroup;
-import 'package:fl_clash/core/desktop/concord.dart';
+    show concordBlockedGroup, concordSiteGroup;
 import 'package:fl_clash/core/desktop/concord_core_handler.dart';
 import 'package:fl_clash/core/desktop/concord_diagnostics.dart';
 import 'package:fl_clash/core/desktop/concord_mappers.dart';
@@ -595,6 +594,17 @@ void main() {
       expect(conn.metadata.dnsMode, DnsMode.fakeIp);
       expect(conn.timing?.connected, 5);
       expect(conn.end?.reason, ConnectionEndReason.finished);
+      expect(
+        [
+          for (final reason in ['local', 'closed', 'something new'])
+            concordConnectionEndToModel({'reason': reason}).reason,
+        ],
+        [
+          ConnectionEndReason.local,
+          ConnectionEndReason.core,
+          ConnectionEndReason.error,
+        ],
+      );
 
       expect(
         concordLogEntryToLog({'level': 'trace', 'text': 'a'}).logLevel,
@@ -630,38 +640,22 @@ void main() {
     },
   );
 
-  test('live Concord binary telemetry smoke test when binary exists', () async {
-    final binary = File('concord/target/debug/concord');
-    if (!binary.existsSync()) {
-      return;
-    }
-    final temp = await Directory.systemTemp.createTemp('myntra-concord-live-');
-    final profileFile = File('${temp.path}/profile.yaml');
-    await profileFile.writeAsString(
-      'proxies:\n'
-      '  - name: NodeA\n'
-      '    type: socks5\n'
-      '    server: 127.0.0.1\n'
-      '    port: 1080\n',
-    );
-    final concord = ConcordDesktop(binary.absolute.path);
-    final profile = await concord.load(profileFile.path);
-    try {
-      final telemetry = profile.telemetry!;
-      final memory = await telemetry.getMemoryStats();
-      expect(memory.rss, greaterThan(0));
-      final rules = RuleTable.fromJson(await telemetry.getRulesRaw());
-      expect(rules.length, greaterThan(0));
-      final route = await telemetry.watchRoute(true);
-      expect(route.running, isTrue);
-      await telemetry.startLog(level: LogLevel.info);
-      await telemetry.clearDnsCache();
-      await telemetry.resetTraffic();
-      await telemetry.stopLog();
-      await telemetry.watchRoute(false);
-    } finally {
-      await profile.close();
-      await temp.delete(recursive: true);
+  test('each way the Core says a dial failed has a name', () {
+    for (final MapEntry(key: said, value: kind) in {
+      'timeout': ConnectionFailureKind.timeout,
+      'rejected': ConnectionFailureKind.refused,
+      'dial': ConnectionFailureKind.unreachable,
+      'dns': ConnectionFailureKind.dns,
+      'tls': ConnectionFailureKind.handshake,
+      'protocol': ConnectionFailureKind.handshake,
+      'failed': ConnectionFailureKind.other,
+    }.entries) {
+      final info = concordConnectionToTrackerInfo({
+        'id': 1,
+        'start': 1,
+        'failure': {'kind': said, 'message': said},
+      });
+      expect(info.failure?.kind, kind, reason: said);
     }
   });
 }

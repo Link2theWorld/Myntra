@@ -6,6 +6,7 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/network_error.dart';
 import 'package:fl_clash/common/profile_content.dart';
+import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/desktop/model.dart';
@@ -36,6 +37,73 @@ void main() {
           : Response<void>(requestOptions: options, statusCode: statusCode),
     );
   }
+
+  group('what the Core could not start', () {
+    String told(
+      AppLocalizations l10n,
+      String service,
+      String reason, [
+      String message = 'why',
+    ]) => userFacingErrorMessage(
+      CoreMethodException(
+        code: coreServiceFaultCode,
+        message: 'not for people',
+        details: ConcordEngineStatus.fromJson({
+          'state': 'running',
+          'faults': [
+            {
+              'service': service,
+              'address': '127.0.0.1:7890',
+              'reason': reason,
+              'message': message,
+            },
+          ],
+        }),
+      ),
+      l10n,
+    );
+    const noFilter = '缺少系统组件：Base Filtering Engine（BFE）服务没有运行';
+
+    test('is said in every language, with what to do', () {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = lookupAppLocalizations(locale);
+        expect(
+          told(l10n, 'mixed', 'address_in_use'),
+          l10n.corePortBusy('127.0.0.1:7890'),
+        );
+        expect(
+          told(l10n, 'controller', 'permission_denied'),
+          l10n.corePortDenied('127.0.0.1:7890'),
+        );
+        expect(told(l10n, 'mixed', 'other'), contains('why'));
+        expect(told(l10n, 'tun', 'other'), l10n.coreTunFailed('why'));
+        expect(told(l10n, 'tun', 'permission_denied'), l10n.coreTunDenied);
+        expect(told(l10n, 'tun', 'other', noFilter), contains('BFE'));
+        expect(
+          told(l10n, 'tun', 'other', noFilter),
+          l10n.coreTunNoFilterService,
+        );
+      }
+    });
+
+    test('is said of a run that goes on as well', () {
+      String refused(String issue) => userFacingErrorMessage(
+        ConcordRpcError('config.apply', {
+          'code': -32011,
+          'message': 'rejected',
+          'data': {
+            'kind': 'rejected',
+            'issues': [
+              {'message': issue},
+            ],
+          },
+        }),
+        appLocalizations,
+      );
+      expect(refused(noFilter), appLocalizations.coreTunNoFilterService);
+      expect(refused('rule 3'), appLocalizations.coreRefused('rule 3'));
+    });
+  });
 
   group('Dio failures name their cause', () {
     final cases = <String, (DioException, String Function(AppLocalizations))>{

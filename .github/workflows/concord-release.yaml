@@ -56,17 +56,12 @@ jobs:
         run: |
           choco install innosetup unzip --yes --no-progress
           printf '%s\n' 'C:/ProgramData/chocolatey/bin' >> "$GITHUB_PATH"
-      - name: Install NASM on x64
-        if: matrix.os == 'windows-2022'
-        run: |
-          choco install nasm --yes --no-progress
-          printf '%s\n' 'C:\Program Files\NASM' >> "$GITHUB_PATH"
       - name: Install Linux build and package tools
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev rpm patchelf gnupg
-      - name: Install pinned Concord toolchain
+      - name: Install the Rust toolchain of the Helper
         run: rustup toolchain install 1.100.0 --profile minimal
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
@@ -169,6 +164,7 @@ jobs:
           printf '%s\n' "$payload"
           for required in \
             /usr/libexec/myntra-concord/myntra-concord \
+            /usr/libexec/myntra-concord/mynthe \
             /usr/libexec/myntra-concord/concord \
             /usr/libexec/myntra-concord/MyntraConcordHelper \
             /usr/libexec/myntra-concord/geodata/cn_domain.mrs \
@@ -197,6 +193,7 @@ jobs:
           printf '%s\n' "$payload"
           for required in \
             /usr/libexec/myntra-concord/myntra-concord \
+            /usr/libexec/myntra-concord/mynthe \
             /usr/libexec/myntra-concord/concord \
             /usr/libexec/myntra-concord/MyntraConcordHelper \
             /usr/libexec/myntra-concord/geodata/cn_domain.mrs \
