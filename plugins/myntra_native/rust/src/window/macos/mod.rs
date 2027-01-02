@@ -178,7 +178,7 @@ impl Native {
         // What replaces it is not there before macOS 14, and asks the other app first.
         #[allow(deprecated)]
         app.activateIgnoringOtherApps(true);
-        if self.window.isVisible() || self.window.isOnActiveSpace() {
+        if self.window.isOnActiveSpace() {
             self.arrive(turn);
         } else {
             // A window shown before the app is active pulls the user over to the
