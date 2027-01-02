@@ -95,8 +95,8 @@ class Macos:
     def close_stage(self):
         self.stop()
         self.open_network()
-        if HELPER.exists():
-            sudo(HELPER, "uninstall", check=False)
+        if (self.work / "installed.txt").exists():
+            self._put_back()
         if self.node:
             sudo("pkill", "-f", "bench/node.py", check=False)
 
@@ -127,12 +127,17 @@ class Macos:
         if current.exists():
             if current.read_text() == str(build):
                 return
-            sudo(HELPER, "uninstall", check=False)
-            INSTALLED.rename(pathlib.Path(current.read_text()) / INSTALLED.name)
+            self._put_back()
         (build / INSTALLED.name).rename(INSTALLED)
         current.write_text(str(build))
         sudo(PROGRAMS / "MyntraConcordHelper", "install", "--owner-uid", os.getuid())
         time.sleep(2)
+
+    def _put_back(self):
+        sudo(HELPER, "uninstall", check=False)
+        current = self.work / "installed.txt"
+        INSTALLED.rename(pathlib.Path(current.read_text()) / INSTALLED.name)
+        current.unlink()
 
     def open_network(self):
         if HELPER.exists():

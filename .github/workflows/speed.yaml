@@ -217,99 +217,115 @@ jobs:
           path: result
           retention-days: 14
 
-  macos-build:
-    name: Build ${{ matrix.build.name }} on macOS
+  # One job for all of it: a Mac is long to wait for. What it built is kept as an
+  # artifact, since the cache of this repository overflows in an hour.
+  macos:
+    name: Measure on macOS
     needs: plan
     if: needs.plan.outputs.macos != '[]'
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        build: ${{ fromJson(needs.plan.outputs.builds) }}
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
+    permissions:
+      actions: read
+      contents: read
     defaults:
       run:
         shell: bash
+    env:
+      BUILDS: ${{ needs.plan.outputs.builds }}
+      RUNS: ${{ needs.plan.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: bench
-      - id: built
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: built
-          key: speed-macos-${{ matrix.build.ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
-      - if: steps.built.outputs.cache-hit != 'true'
+      - id: kept
+        name: Look for what an earlier run built
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
+        run: |
+          for index in 0 1; do
+            ref="$(jq -r ".[$index].ref" <<< "$BUILDS")"
+            name="built-macos-$ref-${SOURCE:0:12}"
+            echo "name$index=$name" >> "$GITHUB_OUTPUT"
+            id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" \
+              --jq '[.artifacts[] | select(.expired | not)][0].id // empty')"
+            if [[ -n "$id" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$index.zip"
+              unzip -q "$RUNNER_TEMP/$index.zip" -d "$RUNNER_TEMP/kept-$index"
+              tar xf "$RUNNER_TEMP/kept-$index/built.tar"
+            else
+              echo "missing$index=$ref" >> "$GITHUB_OUTPUT"
+              echo 'missing=true' >> "$GITHUB_OUTPUT"
+            fi
+          done
+      - if: steps.kept.outputs.missing
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: app
-          ref: ${{ matrix.build.ref }}
           fetch-depth: 0
       # The packager builds every hook, the Go core of the other edition too.
-      - if: steps.built.outputs.cache-hit != 'true'
+      - if: steps.kept.outputs.missing
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: '1.27.1'
           cache: false
-      - if: steps.built.outputs.cache-hit != 'true'
+      - if: steps.kept.outputs.missing
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
-      - if: steps.built.outputs.cache-hit != 'true'
+      - if: steps.kept.outputs.missing
+        name: Build
         env:
           GH_TOKEN: ${{ github.token }}
+          MISSING_0: ${{ steps.kept.outputs.missing0 }}
+          MISSING_1: ${{ steps.kept.outputs.missing1 }}
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
           rustup toolchain install 1.100.0 --profile minimal
-          git -C app submodule update --init --depth 1 core/Clash.Meta
-          if git -C app config -f .gitmodules submodule.plugins/prism_ui.path; then
-            git -C app submodule update --init plugins/prism_ui
-          fi
-          bash bench/tool/bench/build_macos.sh app '${{ matrix.build.ref }}' built
-
-  macos:
-    name: ${{ matrix.job.name }} on macOS
-    needs: [plan, macos-build]
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        job: ${{ fromJson(needs.plan.outputs.macos) }}
-    runs-on: macos-latest
-    timeout-minutes: 120
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+          for index in 0 1; do
+            missing="MISSING_$index"
+            [[ -n "${!missing}" ]] || continue
+            git -C app checkout -f "${!missing}"
+            git -C app clean -ffdxq
+            git -C app submodule update --init --depth 1 core/Clash.Meta
+            if git -C app config -f .gitmodules submodule.plugins/prism_ui.path; then
+              git -C app submodule update --init plugins/prism_ui
+            fi
+            bash bench/tool/bench/build_macos.sh app "${!missing}" "built-$index"
+            mkdir "pack-$index"
+            tar cf "pack-$index/built.tar" "built-$index"
+          done
+      - if: steps.kept.outputs.missing0
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          path: bench
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+          name: ${{ steps.kept.outputs.name0 }}
+          path: pack-0
+          retention-days: 14
+      - if: steps.kept.outputs.missing1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          path: built
-          key: speed-macos-${{ fromJson(needs.plan.outputs.builds)[0].ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
-          fail-on-cache-miss: true
-      - run: mv built built-0
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: built
-          key: speed-macos-${{ fromJson(needs.plan.outputs.builds)[1].ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
-          fail-on-cache-miss: true
-      - run: mv built built-1
+          name: ${{ steps.kept.outputs.name1 }}
+          path: pack-1
+          retention-days: 14
       - name: Measure
-        env:
-          BUILDS: ${{ needs.plan.outputs.builds }}
         run: |
-          first="$(jq -r '.[0].name' <<< "$BUILDS")=built-0/${{ matrix.job.on }}"
-          second="$(jq -r '.[1].name' <<< "$BUILDS")=built-1/${{ matrix.job.on }}"
           python3 --version
-          python3 bench/tool/bench/bench.py ${{ matrix.job.run }} \
-            --build "$first" --build "$second" --out result
+          failed=0
+          for index in $(jq -r 'keys[]' <<< "$RUNS"); do
+            run="$(jq -c ".[$index]" <<< "$RUNS")"
+            on="$(jq -r '.on' <<< "$run")"
+            read -ra words <<< "$(jq -r '.run' <<< "$run")"
+            python3 bench/tool/bench/bench.py "${words[@]}" \
+              --build "$(jq -r '.[0].name' <<< "$BUILDS")=built-0/$on" \
+              --build "$(jq -r '.[1].name' <<< "$BUILDS")=built-1/$on" \
+              --out "result/$(jq -r '.name' <<< "$run")" || failed=1
+          done
+          exit $failed
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: speed-macos-${{ matrix.job.name }}
+          name: speed-macos
           path: result
           retention-days: 14
