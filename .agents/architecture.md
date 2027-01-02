@@ -2011,11 +2011,35 @@ fails startup or a whole restore.
 - DAO entity queries read through `TableInfo.readable`, which skips a row it cannot map and leaves it in the table. A
   profile's JSON columns that hold selection state, subscription info or overrides fall back to empty instead, so the
   profile stays listed.
-- Rules, disabled rules and proxy groups are the exception and read strictly, in the app and from a backup alike:
-  skipping one would quietly change how traffic is routed, so a damaged row fails loudly instead.
+- Disabled rules, proxy groups and the rules of a custom profile are the exception and read strictly: skipping one would
+  quietly change how traffic is routed, so a damaged row fails loudly instead, and a backup that holds one is not
+  restored over what is here. Any other rule is only read to be brought over, row by row, as the next section says.
 - Code that deletes files or rows by comparing against what a query listed must use raw ids (`ProfilesDao.ids`,
   `ScriptsDao.ids`, `ClashProvidersDao.fileNames`), or it deletes what a skipped row owns. Startup reorders profiles
   with `Profiles.reorder`, which writes rows but never deletes them.
+
+### What An Older Version Left
+
+Releases up to desktop 5.2.0 and Android 1.0.3 share the database and the settings with this one, and somebody may go
+back to them, so nothing of theirs is deleted and nothing here assumes an upgrade happens once.
+
+- `Migration` notes in `retired_pending` what the stored settings show was used, before its first save drops those
+  keys. Settings that still carry one of them are saved again whatever step they are at: a release gone back to writes
+  them anew, a WebDAV password among them. Nothing of this may throw, since the page for a failed start offers to clear
+  all data.
+- `UpgradeAction.start` runs in `Bootstrap._initData`, before any config is built. `carryLegacyRules` turns the rules
+  of the database into `site-rules.json` when they differ from the prints in `seen`. An entry that kept its `from` is
+  replaced; one somebody changed or deleted here stays so until an older version changes the same rule. A rule becomes
+  one for a site only if nothing it used to lose to can now come after it, and is otherwise frozen as it was;
+  `test/common/legacy_rules_order_test.dart` compares both on random tables. What would go direct waits for a
+  confirmation.
+- A profile whose script is gone is held: where its own rules would count, it runs as in global mode until somebody
+  releases it, because the script may have changed a rule that sends everything direct.
+- A backup holds `site-rules.json`. `UpgradeAction.restored` puts it together with the rules here, or clears them for a
+  restore over everything, and then carries over the rules of the database, which is committed by then. A failed
+  restore therefore never touches the rules.
+- `RetiredNotice` lists what is in `retired_pending` and not in `retired_seen` once the app is up and its window in
+  sight. Only its buttons add to the latter.
 
 ## Manager Stack
 
@@ -2065,7 +2089,7 @@ directives, so consumers continue to import the same public API:
 - `CommonAction`: update check and common UI operations.
 - `SetupAction`: config setup and TUN management.
 - `BackupAction`: backup/restore orchestration over a per-run temp work directory; the view supplies where an archive
-  goes (local save, WebDAV upload) or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
+  goes or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
   restore without touching the data directory; files, database rows and settings are applied only after the whole
   archive has been read and validated. Paired panel servers ride along through `PanelBackup`
   (`lib/providers/panel_backup.dart`, format in `lib/common/panel_backup.dart`); see Panel Secrets And Redaction.
@@ -2076,6 +2100,7 @@ directives, so consumers continue to import the same public API:
 - `ProxiesAction`: group management and proxy selection.
 - `ProfilesAction`: profile CRUD, auto-update, import.
 - `UpdatingAction`: stale sweep over `UpdatingKeys`.
+- `UpgradeAction`: takes in what an older version left; see What An Older Version Left.
 
 `UpdatingKeys` in `lib/providers/app.dart` owns every per-entity updating flag; `isUpdatingProvider(key)` is the
 read-only view widgets watch. Callers pair `start(key, scope: ...)` with `stop(key, operation)` using the returned
