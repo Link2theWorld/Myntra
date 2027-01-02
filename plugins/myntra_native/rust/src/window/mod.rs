@@ -33,16 +33,13 @@ use crate::api::window::{
 };
 use crate::base::main_thread;
 use crate::base::{Outlet, Unheard, background};
-use crate::wiring::{self, Hiding, Signal};
+use crate::wiring::{self, Farewell, Hiding, Signal};
 
 use controller::{Controller, REST};
 use quits::{Quit, Quits};
 use system::{Around, News};
 
 type Window = Controller<native::Native, Wired>;
-
-/// Stands for a departure that the interface began by itself.
-const OWN_ACCORD: u32 = 0;
 
 /// How long a window manager may take to put the window above the others.
 const PINNING: Duration = Duration::from_millis(300);
@@ -219,20 +216,27 @@ pub fn quit_asked(_reason: i32) -> bool {
 fn ask_to_quit(reason: QuitReason) -> Option<u32> {
     with(Window::before_quitting);
     let quit = locked(&QUITS).ask(reason)?;
-    // Windows may still call the end of its session off without a word, and only the
-    // settings are saved until then.
-    if !(cfg!(windows) && reason == QuitReason::Session) {
-        wiring::raise(Signal::Leaving(true));
-    }
+    leaves(quits::once_asked(reason));
     EVENTS.emit(of_quit(&quit));
     Some(quit.ticket)
 }
 
-pub fn answer_quit(ticket: u32, leave: bool) {
-    if ticket == OWN_ACCORD {
-        wiring::raise(Signal::Leaving(leave));
-        return;
+fn leaves(farewell: Option<Farewell>) {
+    if farewell.is_some() {
+        wiring::raise(Signal::Leaving(farewell));
     }
+}
+
+pub fn set_leaving(is_leaving: bool, for_update: bool) {
+    let farewell = if for_update {
+        Farewell::Update
+    } else {
+        Farewell::Quit
+    };
+    wiring::raise(Signal::Leaving(is_leaving.then_some(farewell)));
+}
+
+pub fn answer_quit(ticket: u32, leave: bool) {
     let (reason, stays) = {
         let mut quits = locked(&QUITS);
         let Some(reason) = quits.answer(ticket) else {
@@ -240,8 +244,10 @@ pub fn answer_quit(ticket: u32, leave: bool) {
         };
         (reason, !leave && quits.open().is_empty())
     };
-    if stays {
-        wiring::raise(Signal::Leaving(false));
+    if leave {
+        leaves(quits::once_agreed(reason));
+    } else if stays {
+        wiring::raise(Signal::Leaving(None));
     }
     native::answered(reason, leave);
 }

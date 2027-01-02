@@ -51,7 +51,10 @@ final class WindowScene extends Scene {
       return null;
     },
     // On its way out it hides even where no tray would bring it back.
-    'leaving': (order) => _window.setLeaving(order['leaving'] == true),
+    'leaving': (order) => _window.setLeaving(
+      order['leaving'] == true,
+      forUpdate: order['forUpdate'] == true,
+    ),
     'show': (_) => _window.show(),
     'hide': (_) => _window.hide(),
     'toggle': (_) => _window.toggle(),

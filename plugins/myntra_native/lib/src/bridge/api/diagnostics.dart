@@ -8,8 +8,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
-Future<HostDiagnostics> readHostDiagnostics() =>
-    NativeBridge.instance.api.crateApiDiagnosticsReadHostDiagnostics();
+/// `own_adapter` is what the Helper says the number of our TUN is, whose name is another
+/// one every time. Without it only the name can tell.
+Future<HostDiagnostics> readHostDiagnostics({String? ownAdapter}) =>
+    NativeBridge.instance.api.crateApiDiagnosticsReadHostDiagnostics(
+      ownAdapter: ownAdapter,
+    );
 
 Future<SessionActivity> readSessionActivity() =>
     NativeBridge.instance.api.crateApiDiagnosticsReadSessionActivity();

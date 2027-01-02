@@ -91,17 +91,65 @@ void main() {
     expect(world.proxy.value.isResuming, isFalse);
   });
 
-  test('cut off while connected, it is put back when asked to', () async {
-    for (final wish in [
-      (isOn: true, link: LinkState.off),
-      (isOn: false, link: LinkState.starting),
-    ]) {
-      world = _World();
-      world.control.hold = .held;
-      await world.proxy.start(mixedPort: 7890);
-      await world.wish(isOn: wish.isOn, link: wish.link);
-      expect(world.done, ['restore']);
+  test('cut off while connected, only the user has it put back', () async {
+    final ways = <Future<void> Function()>[
+      () => world.proxy.disconnect(),
+      () async {
+        await world.wish(link: .off);
+        await world.proxy.disconnect();
+      },
+      () => world.wish(isOn: false, link: .off),
+      () => world.wish(isOn: false, link: .starting),
+      () async {
+        await world.wish(link: .starting);
+        await world.wish(link: .off);
+      },
+      () => world.proxy.leave(),
+    ];
+    for (final (index, disconnect) in ways.indexed) {
+      for (final isKnown in [true, false]) {
+        world = _World()..control.hold = .held;
+        if (!isKnown) {
+          world.failures = 2;
+        }
+        expect(await world.proxy.start(mixedPort: 7890), isKnown);
+        await world.wish(link: .off);
+        expect(world.done, isEmpty, reason: 'nobody has decided yet');
+        expect(world.proxy.value.state, ProxyState.blocking);
+        expect(world.proxy.value.isResuming, isKnown);
+        expect(world.proxy.value.trouble, isKnown ? isNull : isNotNull);
+        await disconnect();
+        expect(world.done, ['restore'], reason: 'way $index');
+        expect(world.proxy.value.state, ProxyState.off);
+      }
     }
+  });
+
+  test('looking back is tried twice before the user has to decide', () async {
+    for (final hold in [ProxyHold.held, ProxyHold.notHeld]) {
+      world = _World()
+        ..control.hold = hold
+        ..failures = 1;
+      final isHeld = hold == .held;
+      expect(await world.proxy.start(mixedPort: 7890), isHeld);
+      expect(world.proxy.value.trouble, isNull);
+      expect(world.proxy.needsPort, isHeld);
+    }
+  });
+
+  test('a port that cannot be changed leaves the system as it was', () async {
+    await world.wish();
+    world.control.failNext();
+    await world.wish(port: 7891);
+    expect(world.proxy.value.state, ProxyState.on);
+    expect(world.proxy.value.trouble, isNotNull);
+    expect(world.done, ['open 7890', 'take over 7890', 'open 7891']);
+    expect(world.ports.opened, {7890, 7891}, reason: 'it may lead to either');
+
+    // Even back to the last one, which may be half gone.
+    await world.wish();
+    expect(world.done.last, 'close 7891');
+    expect(world.done.where((step) => step == 'take over 7890'), hasLength(2));
   });
 
   test('without a trace of the last time nothing happens', () async {
@@ -260,13 +308,13 @@ ProxyWish _wish({
 
 final class _World {
   int inspections = 0;
+
+  /// How often it cannot be found out what the last time has left behind.
+  int failures = 0;
   final done = <String>[];
   final control = FakeProxy();
   late final ports = _Ports(done, control);
-  late final proxy = SystemProxy(
-    control: _Control(control, done, () => inspections++),
-    ports: ports,
-  );
+  late final proxy = SystemProxy(control: _Control(this), ports: ports);
 
   Future<void> wish({
     bool isOn = true,
@@ -297,11 +345,11 @@ final class _World {
 
 /// The pretended system, with what came true noted in the order it did.
 final class _Control implements ProxyControl {
-  _Control(this._fake, this._done, this._wasInspected);
+  _Control(this._world);
 
-  final FakeProxy _fake;
-  final List<String> _done;
-  final void Function() _wasInspected;
+  final _World _world;
+
+  FakeProxy get _fake => _world.control;
 
   @override
   Future<ProxyReport> takeOver({
@@ -309,24 +357,29 @@ final class _Control implements ProxyControl {
     required List<String> bypass,
   }) async {
     final report = await _fake.takeOver(port: port, bypass: bypass);
-    _done.add('take over $port');
+    _world.done.add('take over $port');
     return report;
   }
 
   @override
   Future<ProxyReport> restore() async {
     final report = await _fake.restore();
-    _done.add('restore');
+    _world.done.add('restore');
     return report;
   }
 
   @override
-  Future<ProxyReport> clearLeftovers({required int mixedPort}) =>
-      _fake.clearLeftovers(mixedPort: mixedPort);
+  Future<ProxyReport> clearLeftovers({required int mixedPort}) {
+    if (_world.failures > 0) {
+      _world.failures -= 1;
+      _fake.failNext();
+    }
+    return _fake.clearLeftovers(mixedPort: mixedPort);
+  }
 
   @override
   Future<ProxyHold> inspect() {
-    _wasInspected();
+    _world.inspections += 1;
     return _fake.inspect();
   }
 

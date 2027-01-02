@@ -28,7 +28,11 @@ final class FakeWindow extends FakePart implements AppWindow {
   /// As on a desktop without a tray.
   bool hidesByMinimizing = false;
 
-  bool isLeaving = false;
+  bool _isLeaving = false;
+
+  void Function(bool isLeaving)? onLeaving;
+
+  bool get isLeaving => _isLeaving;
 
   WindowLook? look;
   TitleBarShape? titleBar;
@@ -109,9 +113,16 @@ final class FakeWindow extends FakePart implements AppWindow {
   });
 
   @override
-  void setLeaving(bool leaving) {
-    calls.add('setLeaving $leaving');
-    isLeaving = leaving;
+  void setLeaving(bool leaving, {bool forUpdate = false}) {
+    calls.add(
+      leaving && forUpdate ? 'setLeaving for an update' : 'setLeaving $leaving',
+    );
+    _leave(leaving);
+  }
+
+  void _leave(bool leaving) {
+    _isLeaving = leaving;
+    onLeaving?.call(leaving);
   }
 
   @override
@@ -173,15 +184,17 @@ final class FakeWindow extends FakePart implements AppWindow {
 
   void askToClose() => _closeRequests.add(null);
 
-  /// Completes with the first answer.
+  /// Completes with the first answer. Only the user may still turn it down.
   Future<bool> askToQuit(QuitReason reason) {
     final answer = Completer<bool>();
-    isLeaving = true;
+    if (reason != QuitReason.user) {
+      _leave(true);
+    }
     _placements.add(_placement);
     _quitRequests.add(
       QuitRequest(reason, ({required leave}) {
         if (!answer.isCompleted) {
-          isLeaving = leave;
+          _leave(leave);
           answer.complete(leave);
         }
       }),

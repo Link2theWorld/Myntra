@@ -16,8 +16,8 @@ use zbus::{MatchRule, MessageStream};
 
 use super::{Desktop, kde};
 use crate::base::{Failure, FailureKind, background, bus, edition};
-use crate::proxy::Farewell;
 use crate::proxy::words::{Answer, Words};
+use crate::wiring::Farewell;
 
 type Notify = Arc<dyn Fn() + Send + Sync>;
 
@@ -205,7 +205,7 @@ async fn follow_logind(leave: impl Fn(Farewell) + Send + Sync + 'static) -> Resu
     while let Some(Ok(message)) = messages.next().await {
         if message.body().deserialize::<bool>().unwrap_or(false) {
             return background::blocking(move || {
-                leave(Farewell::Session);
+                leave(Farewell::Quit);
                 Ok(())
             })
             .await;

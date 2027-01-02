@@ -14,7 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::api::window::QuitReason;
 use crate::window::{ask_to_quit, forget_to_quit, is_ready, is_waiting_to_quit};
-use crate::wiring::{Signal, raise};
+use crate::wiring::{Farewell, Signal, raise};
 
 use super::Native;
 
@@ -60,7 +60,7 @@ pub fn ends(native: &Native, is_over: bool, lparam: LPARAM) {
         }
     } else {
         session.save();
-        raise(Signal::Leaving(true));
+        raise(Signal::Leaving(Some(Farewell::Quit)));
         let is_saved = || {
             session
                 .ticket

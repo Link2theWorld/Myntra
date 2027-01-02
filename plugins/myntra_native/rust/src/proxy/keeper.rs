@@ -13,6 +13,7 @@ use super::record::{Held, Kept, Record, Shelf};
 use super::system::{Change, Place, Settings, System};
 use crate::api::proxy::{ProxyHold, ProxyNotice, ProxyOutcome, ProxyReport, ProxySkip};
 use crate::base::{Failure, FailureKind};
+use crate::wiring::Farewell;
 
 /// Myntra's own port as long as the user has not chosen another.
 pub const USUAL_PORT: u16 = 7890;
@@ -46,10 +47,10 @@ pub enum Next {
 }
 
 pub fn after_death(record: &Record, now: u64) -> Next {
-    if !record.is_wanted {
+    if !record.goes_on() {
         return Next::Finish;
     }
-    if record.is_leaving {
+    if record.farewell == Some(Farewell::Update) {
         return Next::Nothing;
     }
     match record.reopened {
@@ -129,13 +130,15 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         }
         record.owner = me;
         record.is_wanted = true;
-        record.is_leaving = false;
+        record.farewell = None;
         record.is_complete &= changes.iter().all(|change| change.now == change.then);
         self.hand_watcher_over(&mut record);
         if found.as_ref() != Some(&record)
             && let Err(failure) = self.save(&record)
         {
-            self.around.dismiss_watcher();
+            if found.is_none() {
+                self.around.dismiss_watcher();
+            }
             return Err(failure);
         }
         self.memory = Some(record.clone());
@@ -157,7 +160,9 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         }
         if covered.iter().all(|place| place.is_copy) {
             let failure = tally.first.take();
-            if let Err(failure) = self.go_back(record, Duration::from_secs(2)) {
+            if let Some(before) = found.filter(Record::goes_on) {
+                self.stay_with(&before, record);
+            } else if let Err(failure) = self.go_back(record, Duration::from_secs(2)) {
                 log::error!("a take-over that failed cannot be undone: {failure}");
             }
             return Err(failure.unwrap_or_else(|| {
@@ -219,7 +224,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         let _lock = self.shelf.lock(LOCK_PATIENCE)?;
         match self.load()? {
             Kept::Record(record) if self.is_somebody_elses(&record) => Ok(nothing()),
-            Kept::Record(record) if record.is_wanted => self.take_up(record),
+            Kept::Record(record) if record.goes_on() => self.take_up(record),
             Kept::Record(record) => self.go_back(record, limit),
             Kept::Nothing => self.clear_unrecorded(port),
             Kept::Unreadable => {
@@ -293,15 +298,16 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         Ok(notices)
     }
 
-    /// Myntra goes without putting anything back, or stays after all.
-    pub fn set_leaving(&mut self, is_leaving: bool) -> Result<(), Failure> {
+    /// For whoever finds the record if Myntra does not get to the end of it. None when it
+    /// stays after all.
+    pub fn set_leaving(&mut self, farewell: Option<Farewell>) -> Result<(), Failure> {
         let _lock = self.shelf.lock(LOCK_PATIENCE)?;
         if let Kept::Record(mut record) = self.load()?
             && record.owner == self.around.me()
             && record.is_wanted
-            && record.is_leaving != is_leaving
+            && record.farewell != farewell
         {
-            record.is_leaving = is_leaving;
+            record.farewell = farewell;
             self.save(&record)?;
             self.memory = Some(record);
         }
@@ -316,8 +322,8 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 self.around.stop(&watcher);
             }
             self.around.dismiss_watcher();
-            if record.is_wanted {
-                record.is_leaving = true;
+            if record.goes_on() {
+                record.farewell = Some(Farewell::Update);
             }
             self.save(&record)?;
         }
@@ -421,11 +427,12 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         if let Some(held) = known {
             held.before = before_ours(now, &held.ours, &held.before);
             held.place = place.clone();
-            if held.ours.last() != Some(&settings) {
-                held.ours.push(settings.clone());
-            }
+            held.expect(settings.clone());
         } else {
-            let old = self.leftovers(place.layout, now, &[port, USUAL_PORT], Duration::ZERO, port);
+            let is_old = |end| [port, USUAL_PORT].contains(&end);
+            // Somebody does listen at the first, and it is the Core.
+            let mut known = BTreeMap::from([(port, true)]);
+            let old = self.dead_ends(place.layout, now, is_old, Duration::ZERO, &mut known);
             record.held.push(Held {
                 place: place.clone(),
                 before: place.layout.without(now, &old),
@@ -435,32 +442,66 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         settings
     }
 
-    /// The pieces an older Myntra left that lead nowhere. `own` is a port of ours, so
-    /// somebody does listen there.
-    fn leftovers(
+    /// The pieces that lead to a port of this computer where nobody listens. `known` has
+    /// each port that was asked about.
+    fn dead_ends(
         &mut self,
         layout: Layout,
         now: &Settings,
-        ports: &[u16],
+        concerns: impl Fn(u16) -> bool,
         patience: Duration,
-        own: u16,
+        known: &mut BTreeMap<u16, bool>,
     ) -> Vec<&'static str> {
-        let mut asked = BTreeMap::new();
         let mut is_dead = |port: u16| {
-            port == own
-                || *asked
-                    .entry(port)
-                    .or_insert_with(|| self.around.is_silent(port, patience))
+            let silent = || self.around.is_silent(port, patience);
+            *known.entry(port).or_insert_with(silent)
         };
         layout
             .ends(now)
             .into_iter()
             .filter(|(_, end)| match *end {
-                End::Proxy(port) => ports.contains(&port) && is_dead(port),
+                End::Proxy(port) => concerns(port) && is_dead(port),
                 End::Script(port) => is_dead(port),
             })
             .map(|(name, _)| name)
             .collect()
+    }
+
+    /// What was there before may lead to a program that has ended since, such as the
+    /// Myntra of somebody else on a Mac, and would take every page away.
+    fn forget_dead_ends(&mut self, record: &mut Record) -> bool {
+        let mut known = BTreeMap::new();
+        let mut is_any = false;
+        for held in &mut record.held {
+            let layout = held.place.layout;
+            let dead = self.dead_ends(layout, &held.before, |_| true, Duration::ZERO, &mut known);
+            if !dead.is_empty() {
+                let then = layout.without(&held.before, &dead);
+                // Somebody may have begun to put it back while it was still good.
+                held.ours
+                    .insert(0, std::mem::replace(&mut held.before, then));
+                is_any = true;
+            }
+        }
+        is_any
+    }
+
+    /// A change that failed while the user is connected. What was there before it leads
+    /// to Myntra as well, so nothing is put back, and the next change goes on from it.
+    fn stay_with(&mut self, before: &Record, mut record: Record) {
+        record.port = before.port;
+        record.bypass.clone_from(&before.bypass);
+        record.is_complete = before.is_complete;
+        for held in &mut record.held {
+            if let Some(ours) = before
+                .held_at(&held.place.id)
+                .and_then(|held| held.ours.last())
+            {
+                held.expect(ours.clone());
+            }
+        }
+        self.finish();
+        self.save_if_possible(&record);
     }
 
     /// Whether anything had to be written. What the system says afterwards is what
@@ -544,10 +585,11 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
     fn go_back_until(&mut self, record: &mut Record, end: Instant) -> Result<ProxyReport, Failure> {
         // Another process has begun with it, and may not have told anybody.
         let is_taken_up = self.memory.is_none();
+        let has_dead_ends = self.forget_dead_ends(record);
         record.expect_halfway_back();
-        if record.is_wanted {
+        if record.is_wanted || has_dead_ends {
             record.is_wanted = false;
-            record.is_leaving = false;
+            record.farewell = None;
             self.save_if_possible(record);
         }
         let order: Vec<String> = match self.system.places() {
@@ -618,7 +660,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
     /// The connection is to go on, and until it does nothing gets out around it.
     fn take_up(&mut self, mut record: Record) -> Result<ProxyReport, Failure> {
         record.owner = self.around.me();
-        record.is_leaving = false;
+        record.farewell = None;
         self.hand_watcher_over(&mut record);
         self.save(&record)?;
         self.memory = Some(record.clone());
@@ -654,12 +696,14 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
 
     fn clear_unrecorded(&mut self, port: u16) -> Result<ProxyReport, Failure> {
         let mut tally = Tally::default();
+        let mut known = BTreeMap::new();
         let (mut count, mut is_written) = (0, false);
         for place in self.system.places()? {
             let cleared = self.system.read(&place).and_then(|now| {
                 let Some(now) = now else { return Ok(false) };
                 // A program that was just ended takes a moment to let go of its port.
-                let old = self.leftovers(place.layout, &now, &[port], PORT_PATIENCE, 0);
+                let is_old = |end| end == port;
+                let old = self.dead_ends(place.layout, &now, is_old, PORT_PATIENCE, &mut known);
                 let then = place.layout.without(&now, &old);
                 let place = place.clone();
                 self.change(Change { place, now, then })

@@ -83,8 +83,8 @@ struct TpmDeviceInfo {
     tpm_imp_revision: u32,
 }
 
-pub async fn read_host_diagnostics() -> HostDiagnostics {
-    tokio::task::spawn_blocking(collect_host_diagnostics)
+pub async fn read_host_diagnostics(own_adapter: Option<String>) -> HostDiagnostics {
+    tokio::task::spawn_blocking(move || collect_host_diagnostics(own_adapter.as_deref()))
         .await
         .unwrap_or_else(|_| super::empty_host_diagnostics())
 }
@@ -101,11 +101,11 @@ pub async fn remove_user_env_vars(names: Vec<String>) -> Result<Vec<String>, Str
         .map_err(|error| error.to_string())?
 }
 
-fn collect_host_diagnostics() -> HostDiagnostics {
+fn collect_host_diagnostics(own_adapter: Option<&str>) -> HostDiagnostics {
     let hosts_overrides = hosts::read_system_hosts_overrides();
     let listening_ports = collect_listening_ports();
     let env_flags = collect_all_env_flags();
-    let (chinese_dns_servers, extra_virtual_adapters) = collect_adapter_diagnostics();
+    let (chinese_dns_servers, extra_virtual_adapters) = collect_adapter_diagnostics(own_adapter);
     let ntp = Some(collect_ntp_status());
     let remote_access = Some(collect_remote_access_status());
     let security = Some(collect_security_posture());
@@ -356,7 +356,7 @@ pub(super) fn process_path(pid: u32) -> Option<String> {
     Some(String::from_utf16_lossy(&buffer[..length as usize]))
 }
 
-fn collect_adapter_diagnostics() -> (Vec<AdapterDns>, Vec<String>) {
+fn collect_adapter_diagnostics(own_adapter: Option<&str>) -> (Vec<AdapterDns>, Vec<String>) {
     let mut chinese_dns = Vec::new();
     let mut extra_virtual = Vec::new();
     let skipped = GAA_FLAG_SKIP_UNICAST | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST;
@@ -371,7 +371,11 @@ fn collect_adapter_diagnostics() -> (Vec<AdapterDns>, Vec<String>) {
         let friendly = unsafe { text_at(current.FriendlyName) };
         // SAFETY: as above.
         let description = unsafe { text_at(current.Description) };
-        if network::is_conflicting_virtual_adapter(&friendly, &description) {
+        // SAFETY: as above, in the letters that a number is made of.
+        let id = unsafe { CStr::from_ptr(current.AdapterName.cast()) }.to_string_lossy();
+        if !network::is_own_adapter(&id, own_adapter)
+            && network::is_conflicting_virtual_adapter(&friendly, &description)
+        {
             let label = if !friendly.is_empty() {
                 friendly.clone()
             } else {

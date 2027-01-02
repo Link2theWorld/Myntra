@@ -12,7 +12,9 @@ abstract interface class DepartureSteps {
 
   Future<void> dismissTray();
 
-  Future<void> restoreProxy();
+  /// Puts the system proxy back, or [forUpdate] leaves it as it is to the next version.
+  /// Put back, every browser would get out directly until that one has started.
+  Future<void> leaveProxy({required bool forUpdate});
 
   /// Stops the core and lets go of the network. [forUpdate] keeps the network cut off,
   /// and has the next version connect by itself.
@@ -86,10 +88,17 @@ final class Departure {
         () => _endAfter(_steps.isProtected ? protectedLimit : limit),
       ),
     );
-    await _try('leaving', () async => _window.setLeaving(true));
+    await _try(
+      'leaving',
+      () async => _window.setLeaving(true, forUpdate: forUpdate),
+    );
     await _try('save', save, _patience.save);
     await _try('tray', _steps.dismissTray, _patience.tray);
-    await _try('proxy', _steps.restoreProxy, _patience.proxy);
+    await _try(
+      'proxy',
+      () => _steps.leaveProxy(forUpdate: forUpdate),
+      _patience.proxy,
+    );
     await _try('window', _window.hide, _patience.window);
     await _try('core', () => _steps.stopCore(forUpdate: forUpdate));
   }

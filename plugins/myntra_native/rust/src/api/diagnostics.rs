@@ -171,8 +171,10 @@ pub struct SessionActivity {
     pub on_battery: Option<bool>,
 }
 
-pub async fn read_host_diagnostics() -> HostDiagnostics {
-    crate::diagnostics::read_host_diagnostics().await
+/// `own_adapter` is what the Helper says the number of our TUN is, whose name is another
+/// one every time. Without it only the name can tell.
+pub async fn read_host_diagnostics(own_adapter: Option<String>) -> HostDiagnostics {
+    crate::diagnostics::read_host_diagnostics(own_adapter).await
 }
 
 pub async fn read_session_activity() -> SessionActivity {

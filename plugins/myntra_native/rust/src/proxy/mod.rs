@@ -42,8 +42,8 @@ use record::Folder;
 
 use crate::api::proxy::{ProxyHold, ProxyNotice, ProxyReport, ProxySkip, ProxyWish};
 use crate::base::{Failure, FailureKind, Outlet, Unheard, background, edition};
+use crate::wiring::Farewell;
 
-const CLEAR_STALE: &str = "--clear-stale-proxy";
 const WATCH: &str = "--watch-system-proxy";
 /// In place of the process, for an installer that is about to replace the program.
 const STOP: &str = "stop";
@@ -64,23 +64,29 @@ struct Held {
     _ending: Option<here::Ending>,
 }
 
+struct Leaving {
+    farewell: Option<Farewell>,
+    /// As the record has it.
+    told: Option<Farewell>,
+}
+
 static HELD: Mutex<Option<Held>> = Mutex::new(None);
 /// First come, first served.
 static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static LAST_WISH: AtomicU64 = AtomicU64::new(0);
-static IS_LEAVING: AtomicBool = AtomicBool::new(false);
-/// What the watcher knows of that.
-static IS_TOLD: AtomicBool = AtomicBool::new(false);
+static LEAVING: Mutex<Leaving> = Mutex::new(Leaving {
+    farewell: None,
+    told: None,
+});
 static NOTICES: Outlet<ProxyNotice> = Outlet::new(Unheard::Dropped);
 
-/// `--clear-stale-proxy`, which the installer runs: the exit code, zero once no
-/// proxy of ours is left behind. Another port than the usual one may follow.
+/// For an installer: zero once no proxy of ours is left behind.
 pub fn clear_stale() -> i32 {
     let passed_on = pass_on();
     if let Ok(Some(code)) = passed_on {
         return code;
     }
-    let port = argument_of(CLEAR_STALE).and_then(|port| port.parse().ok());
+    let port = second_argument().and_then(|port| port.parse().ok());
     let cleared = new_engine()
         .and_then(|mut engine| engine.clear_everything(port.unwrap_or(keeper::USUAL_PORT)));
     match cleared {
@@ -99,7 +105,7 @@ pub fn clear_stale() -> i32 {
 /// `--watch-system-proxy`: stays until the Myntra that started it is gone, and then
 /// opens it again, or finishes putting the proxy settings back.
 pub fn watch() -> i32 {
-    let asked = argument_of(WATCH).unwrap_or_default();
+    let asked = second_argument().unwrap_or_default();
     let (Ok(edition), Ok(mut engine)) = (edition::chosen(), new_engine()) else {
         return 1;
     };
@@ -133,10 +139,8 @@ fn pass_on() -> Result<Option<i32>, Failure> {
     Ok(None)
 }
 
-fn argument_of(flag: &str) -> Option<String> {
-    std::env::args()
-        .skip_while(|argument| argument != flag)
-        .nth(1)
+fn second_argument() -> Option<String> {
+    std::env::args_os().nth(2)?.into_string().ok()
 }
 
 fn start_watcher(me: &Process) -> Result<Process, Failure> {
@@ -156,8 +160,8 @@ fn new_engine() -> Result<Engine, Failure> {
 /// From `wiring`. Once Myntra is on its way out nothing may turn the proxy on again,
 /// until the way out is called off. The watcher knows of it once anything that was asked
 /// for after this is answered.
-pub fn set_leaving(is_leaving: bool) {
-    IS_LEAVING.store(is_leaving, Ordering::SeqCst);
+pub fn set_leaving(farewell: Option<Farewell>) {
+    leaving().farewell = farewell;
     background::spawn(async {
         let _turn = TURN.lock().await;
         let told = background::blocking(|| {
@@ -172,14 +176,23 @@ pub fn set_leaving(is_leaving: bool) {
     });
 }
 
+fn leaving() -> MutexGuard<'static, Leaving> {
+    LEAVING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn tell_the_watcher(engine: &mut Engine) {
-    let is_leaving = IS_LEAVING.load(Ordering::SeqCst);
-    if IS_TOLD.swap(is_leaving, Ordering::SeqCst) == is_leaving {
-        return;
-    }
-    if let Err(failure) = engine.set_leaving(is_leaving) {
-        IS_TOLD.store(!is_leaving, Ordering::SeqCst);
-        log::error!("the watcher does not know that Myntra is leaving: {failure}");
+    let farewell = {
+        let leaving = leaving();
+        if leaving.told == leaving.farewell {
+            return;
+        }
+        leaving.farewell
+    };
+    match engine.set_leaving(farewell) {
+        Ok(()) => leaving().told = farewell,
+        Err(failure) => {
+            log::error!("the watcher does not know that Myntra is leaving: {failure}");
+        }
     }
 }
 
@@ -190,7 +203,7 @@ pub fn listen(sink: impl Fn(ProxyNotice) -> bool + Send + 'static) {
 pub async fn take_over(wish: ProxyWish) -> Result<ProxyReport, Failure> {
     let ticket = new_wish();
     let gives_way =
-        move || IS_LEAVING.load(Ordering::SeqCst) || LAST_WISH.load(Ordering::SeqCst) != ticket;
+        move || leaving().farewell.is_some() || LAST_WISH.load(Ordering::SeqCst) != ticket;
     in_turn(move |engine| {
         if gives_way() {
             return Ok(nothing());
@@ -297,23 +310,14 @@ fn look_soon() {
     });
 }
 
-/// What the system is about to end Myntra for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Farewell {
-    Session,
-    /// An installer wants to replace the program, and the connection is to go on with
-    /// the new one.
-    Update,
-}
-
 /// The system waits for this, and ends Myntra right after it.
 fn at_the_end(farewell: Farewell) {
-    IS_LEAVING.store(true, Ordering::SeqCst);
+    leaving().farewell.get_or_insert(farewell);
     new_wish();
     let mut held = held();
     let Some(held) = held.as_mut() else { return };
     let done = match farewell {
-        Farewell::Session => held.engine.restore(Duration::from_secs(1)).map(drop),
+        Farewell::Quit => held.engine.restore(Duration::from_secs(1)).map(drop),
         Farewell::Update => held.engine.stand_down(),
     };
     if let Err(failure) = done {

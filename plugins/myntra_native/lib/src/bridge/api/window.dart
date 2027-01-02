@@ -42,6 +42,12 @@ void windowSetLook({required WindowLook look}) =>
 void windowSetTitleBar({required TitleBar bar}) =>
     NativeBridge.instance.api.crateApiWindowWindowSetTitleBar(bar: bar);
 
+void windowSetLeaving({required bool isLeaving, required bool forUpdate}) =>
+    NativeBridge.instance.api.crateApiWindowWindowSetLeaving(
+      isLeaving: isLeaving,
+      forUpdate: forUpdate,
+    );
+
 void windowAnswerQuit({required int ticket, required bool leave}) =>
     NativeBridge.instance.api.crateApiWindowWindowAnswerQuit(
       ticket: ticket,

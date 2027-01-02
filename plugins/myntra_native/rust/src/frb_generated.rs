@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -572445512;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1395003682;
 
 // Section: executor
 
@@ -1048,12 +1048,14 @@ fn wire__crate__api__diagnostics__read_host_diagnostics_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_own_adapter = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, ()>(
                     (move || async move {
-                        let output_ok =
-                            Ok::<_, ()>(crate::api::diagnostics::read_host_diagnostics().await)?;
+                        let output_ok = Ok::<_, ()>(
+                            crate::api::diagnostics::read_host_diagnostics(api_own_adapter).await,
+                        )?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1794,6 +1796,39 @@ fn wire__crate__api__window__window_placement_now_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__window__window_set_leaving_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "window_set_leaving",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_is_leaving = <bool>::sse_decode(&mut deserializer);
+            let api_for_update = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::window::window_set_leaving(api_is_leaving, api_for_update);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -3777,10 +3812,10 @@ fn pde_ffi_dispatcher_primary_impl(
         50 => {
             wire__crate__api__window__window_placement_now_impl(port, ptr, rust_vec_len, data_len)
         }
-        52 => wire__crate__api__window__window_set_pinned_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__window__window_show_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__window__window_toggle_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__window__window_toggle_maximized_impl(
+        53 => wire__crate__api__window__window_set_pinned_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__window__window_show_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__window__window_toggle_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__window__window_toggle_maximized_impl(
             port,
             ptr,
             rust_vec_len,
@@ -3818,8 +3853,9 @@ fn pde_ffi_dispatcher_sync_impl(
         42 => wire__crate__api__tray__tray_set_speed_impl(ptr, rust_vec_len, data_len),
         43 => wire__crate__api__window__window_answer_quit_impl(ptr, rust_vec_len, data_len),
         45 => wire__crate__api__window__window_events_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__window__window_set_look_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__window__window_set_title_bar_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__window__window_set_leaving_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__window__window_set_look_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__window__window_set_title_bar_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

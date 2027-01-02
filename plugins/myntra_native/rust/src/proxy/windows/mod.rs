@@ -33,13 +33,13 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 pub use desktop::{ask, desktop_user, language, open_again, whose_desktop_is_it};
 use library::function;
 
-use super::Farewell;
 use super::layout::Layout;
 use super::layout::piece::{BYPASS, DISCOVERY, PROXY, SCRIPT};
 use super::system::{Place, Settings, System};
 use crate::base::message_thread::{self, Subscription};
 use crate::base::win::{RegKey, text_at, text_in, wide};
 use crate::base::{Failure, FailureKind};
+use crate::wiring::Farewell;
 
 const SETTINGS: &str = r"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 const POLICIES: &str = r"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings";
@@ -337,7 +337,7 @@ impl Ending {
                 leave(if is_update {
                     Farewell::Update
                 } else {
-                    Farewell::Session
+                    Farewell::Quit
                 });
             }
             None

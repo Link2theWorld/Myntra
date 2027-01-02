@@ -13,6 +13,7 @@ use myntra_native::api::proxy::{ProxyHold, ProxyNotice, ProxyOutcome, ProxyRepor
 use myntra_native::base::background::block_on;
 use myntra_native::base::{FailureKind, edition};
 use myntra_native::proxy;
+use myntra_native::wiring::Farewell;
 
 /// This program once more, in another part.
 const LEAVES: &str = "--leaves-for-an-update";
@@ -302,7 +303,7 @@ fn leave_for_an_update(arguments: &[String]) -> ! {
     let port = arguments.last().and_then(|port| port.parse().ok());
     block_on(async {
         take_over(port.expect("a port"), usual_list()).await;
-        proxy::set_leaving(true);
+        proxy::set_leaving(Some(Farewell::Update));
         assert_eq!(proxy::inspect().await, Ok(ProxyHold::Held));
     });
     std::process::exit(0)
@@ -837,7 +838,7 @@ mod windows {
 
     /// Nobody does in real life.
     async fn stay_after_all() {
-        proxy::set_leaving(false);
+        proxy::set_leaving(None);
         let _ = proxy::inspect().await;
     }
 }
@@ -1067,7 +1068,7 @@ mod linux {
         println!("  let go after {:.1?}", begun.elapsed());
         assert!(begun.elapsed() < Duration::from_secs(1));
         assert_eq!(look(), before);
-        proxy::set_leaving(false);
+        proxy::set_leaving(None);
         nothing();
     }
 

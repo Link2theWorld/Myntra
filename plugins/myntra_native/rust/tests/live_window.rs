@@ -41,7 +41,7 @@ async fn own_window() {
 
     opens_hidden().await;
     // On its way out it hides even where no tray would bring it back.
-    window::answer_quit(0, true);
+    window::set_leaving(true, false);
     shows_and_hides().await;
     changes_its_look().await;
     stays_large_enough().await;

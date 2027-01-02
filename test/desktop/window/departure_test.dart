@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fl_clash/desktop/proxy/system_proxy.dart';
 import 'package:fl_clash/desktop/window/departure.dart';
 import 'package:fl_clash/desktop/window/requests.dart';
 import 'package:flutter/foundation.dart';
@@ -137,7 +138,38 @@ void main() {
       app.isProtected = true;
       expect(await app.window.askToQuit(QuitReason.installer), isTrue);
       expect(app.asked, 0);
-      expect(app.done, contains('core for an update'));
+      expect(
+        app.done,
+        containsAllInOrder(['proxy for an update', 'core for an update']),
+      );
+      expect(app.window.calls, contains('setLeaving for an update'));
+    });
+
+    test('by an installer leaves the system proxy to the next one', () async {
+      for (final reason in [QuitReason.installer, QuitReason.signal]) {
+        app = _App()..wish(.up);
+        await app.proxy.settled;
+        expect(await app.window.askToQuit(reason), isTrue);
+        final isKept = reason == QuitReason.installer;
+        final control = app.native.systemProxy;
+        expect(control.hold, isKept ? ProxyHold.held : ProxyHold.notHeld);
+        expect(control.calls.contains('restore'), !isKept);
+        expect(app.done.last, 'end');
+      }
+    });
+
+    test('that is turned down does not stop a connection meanwhile', () async {
+      app
+        ..answer = Completer()
+        ..wish(.starting);
+      final asked = app.window.askToQuit(QuitReason.user);
+      await pumpEventQueue();
+      app.wish(.up);
+      await app.proxy.settled;
+      app.answer!.complete(false);
+      expect(await asked, isFalse);
+      expect(app.proxy.value.state, ProxyState.on);
+      expect(app.native.systemProxy.hold, ProxyHold.held);
     });
 
     test('by a signal is not asked about', () async {
@@ -212,8 +244,10 @@ Future<void> main() async {
   });
 }
 
-final class _App implements DepartureSteps {
-  final window = FakeWindow()..appear();
+final class _App implements DepartureSteps, LocalPort {
+  final native = FakeNative();
+  late final window = native.window..appear();
+  late final proxy = SystemProxy(control: native.systemProxy, ports: this);
   final done = <String>[];
   final started = <String>[];
   String? _hangs;
@@ -244,6 +278,10 @@ final class _App implements DepartureSteps {
   _App() {
     requests;
   }
+
+  void wish(LinkState link) => proxy.update(
+    ProxyWish(isOn: true, link: link, port: 7890, bypass: const []),
+  );
 
   @override
   bool isProtected = false;
@@ -290,7 +328,16 @@ final class _App implements DepartureSteps {
   Future<void> dismissTray() => _step('tray');
 
   @override
-  Future<void> restoreProxy() => _step('proxy');
+  Future<void> leaveProxy({required bool forUpdate}) async {
+    await _step('proxy', as: forUpdate ? 'proxy for an update' : null);
+    await proxy.leave(forUpdate: forUpdate);
+  }
+
+  @override
+  Future<void> open(int port) async {}
+
+  @override
+  Future<void> close(int port) async {}
 
   @override
   Future<void> stopCore({required bool forUpdate}) => _step(

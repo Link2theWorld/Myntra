@@ -104,6 +104,10 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
   Future<void>? _work;
   bool _isLeaving = false;
 
+  /// Myntra was cut off while it was connected, and nobody has connected again or
+  /// disconnected since.
+  bool _isUndecided = false;
+
   /// Of the Core that is running now, which [_core] counts.
   final _open = <int>{};
   int _core = 0;
@@ -134,20 +138,45 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
   }
 
   /// Before anything is shown. Completes with whether Myntra has to connect at once,
-  /// because it was cut off while it was connected.
+  /// because it was cut off while it was connected. When that cannot be found out, the
+  /// system counts as [ProxyState.blocking], and the user decides.
+  ///
+  /// Until somebody connects, a link that is off puts nothing back: see [disconnect].
   Future<bool> start({required int mixedPort}) async {
-    try {
-      await _control.clearLeftovers(mixedPort: mixedPort);
-      _mayBeOurs = await _control.inspect() != .notHeld;
-      if (_mayBeOurs) {
-        _tell(state: .blocking, isResuming: true);
+    NativeFailure? failure;
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        await _control.clearLeftovers(mixedPort: mixedPort);
+        if (await _control.inspect() == .notHeld) {
+          return false;
+        }
+        failure = null;
+        break;
+      } on NativeFailure catch (error) {
+        failure = error;
       }
-      return _mayBeOurs;
-    } on NativeFailure catch (failure) {
-      _mayBeOurs = true;
-      _tell(trouble: troubleOf(failure));
-      return false;
     }
+    _mayBeOurs = true;
+    _isUndecided = true;
+    _tell(
+      state: .blocking,
+      isResuming: failure == null,
+      trouble: failure == null ? null : troubleOf(failure),
+    );
+    return failure == null;
+  }
+
+  /// For the user who disconnects while the system is blocked and there is no
+  /// connection to end, as after [start].
+  Future<void> disconnect() async {
+    _isUndecided = false;
+    await settled;
+    if (_wish == null) {
+      _work ??= _letGo().whenComplete(() => _work = null);
+    } else {
+      _catchUp();
+    }
+    await settled;
   }
 
   void update(ProxyWish wish) {
@@ -155,6 +184,7 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
       return;
     }
     _wish = wish;
+    _isUndecided &= wish.link == .off;
     if (wish.link != .up && wish.link != .paused) {
       // The Core that had them open is gone, or about to go.
       _open.clear();
@@ -219,7 +249,9 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
   Future<void> _approach(ProxyWish wish) async {
     final isWanted = wish.isOn && wish.link != .off && wish.link != .paused;
     try {
-      if (!isWanted) {
+      if (wish.isOn && _isUndecided) {
+        _tell(state: .blocking, trouble: value.trouble);
+      } else if (!isWanted) {
         await _letGo();
       } else if (wish.link == .up) {
         await _takeOver(wish);
@@ -230,7 +262,9 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
       if (wish.link == .up && wish.isPortOpen) {
         await _openPort(wish.port);
       }
-      await _closePortsBut({?_held?.port, if (wish.isPortOpen) wish.port});
+      if (_held != null || !_mayBeOurs) {
+        await _closePortsBut({?_held?.port, if (wish.isPortOpen) wish.port});
+      }
     } on NativeFailure catch (failure) {
       _tell(trouble: troubleOf(failure));
     }
@@ -245,8 +279,10 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
       _tell(state: .on);
       return;
     }
-    // Whoever wants it gone while it is being written has to put it back.
+    // Whoever wants it gone while it is being written has to put it back. Should it
+    // fail, some of it may lead to either port.
     _mayBeOurs = true;
+    _held = null;
     final report = await _control.takeOver(
       port: wish.port,
       bypass: wish.bypass,

@@ -47,11 +47,12 @@ void main() {
     ]);
   });
 
-  test('leaving by itself is told without a ticket', () async {
+  test('leaving is told, and whether it is for an update', () async {
     _RealRig(system).window
       ..setLeaving(true)
+      ..setLeaving(true, forUpdate: true)
       ..setLeaving(false);
-    expect(system.leaving, [true, false]);
+    expect(system.leaving, ['true', 'true for an update', 'false']);
   });
 
   test('without a tray the fake minimizes instead of hiding', () async {
@@ -229,7 +230,7 @@ final class _Wire extends PlayedWire {
   late Map<int, List<bool>> _answers;
   late wire.WindowState _state;
   final calls = <String>[];
-  final leaving = <bool>[];
+  final leaving = <String>[];
   String? _failure;
 
   void failNext(String code) => _failure = code;
@@ -353,5 +354,11 @@ final class _Wire extends PlayedWire {
   void crateApiWindowWindowAnswerQuit({
     required int ticket,
     required bool leave,
-  }) => (ticket == 0 ? leaving : _answers[ticket]!).add(leave);
+  }) => _answers[ticket]!.add(leave);
+
+  @override
+  void crateApiWindowWindowSetLeaving({
+    required bool isLeaving,
+    required bool forUpdate,
+  }) => leaving.add(forUpdate ? '$isLeaving for an update' : '$isLeaving');
 }

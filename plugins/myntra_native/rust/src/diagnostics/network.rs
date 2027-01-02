@@ -77,6 +77,11 @@ pub fn is_physical_nic_type(if_type: u32) -> bool {
     !matches!(if_type, 24 | 53 | 131)
 }
 
+/// By the number of the adapter in braces, as Windows and the Helper write it.
+pub fn is_own_adapter(id: &str, own: Option<&str>) -> bool {
+    own.is_some_and(|own| !own.is_empty() && id.eq_ignore_ascii_case(own))
+}
+
 pub fn is_conflicting_virtual_adapter(friendly: &str, description: &str) -> bool {
     let friendly_lower = friendly.trim().to_ascii_lowercase();
     if friendly_lower.starts_with("myntra") {
@@ -200,6 +205,19 @@ mod tests {
             "Ethernet",
             "Intel(R) Ethernet Connection"
         ));
+    }
+
+    #[test]
+    fn our_adapter_is_known_by_its_number_whatever_its_name() {
+        let own = "{0A1B2C3D-0000-4000-8000-00AABBCCDDEE}";
+        assert!(is_own_adapter(own, Some(own)));
+        assert!(is_own_adapter(&own.to_lowercase(), Some(own)));
+        assert!(!is_own_adapter(
+            "{0A1B2C3D-0000-4000-8000-00AABBCCDDEF}",
+            Some(own)
+        ));
+        assert!(!is_own_adapter(own, None));
+        assert!(!is_own_adapter("", Some("")));
     }
 
     #[test]

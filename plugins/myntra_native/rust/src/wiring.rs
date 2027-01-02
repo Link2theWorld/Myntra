@@ -4,11 +4,14 @@
 //! 1. A click on the tray, its "show", a second start and a link bring the window up.
 //! 2. The hotkey for the window turns it on and off.
 //! 3. Where nothing shows a tray, hiding the window minimizes it instead.
-//! 4. Once Myntra is leaving, the system proxy can only be put back.
+//! 4. Once Myntra is leaving, the system proxy can only be put back, or left to the next
+//!    version.
 //! 5. Waking up reaches the window and the network.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
 
 use crate::api::common::Runs;
 use crate::api::tray::TrayPlace;
@@ -33,9 +36,20 @@ pub enum Signal {
     WindowReady,
     /// Also raised with the state the window already has.
     WindowVisible(bool),
-    /// False when the user stays after all, or calls the shutdown off.
-    Leaving(bool),
+    /// That Myntra leaves is settled, and not only asked about. None when it stays after
+    /// all.
+    Leaving(Option<Farewell>),
     Woke,
+}
+
+/// What becomes of the system proxy when Myntra is gone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Farewell {
+    /// It is put back: the user quits, or the session is over.
+    Quit,
+    /// It stays, and the next version goes on with it.
+    Update,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,7 +84,7 @@ enum Step {
     Toggle,
     Surface,
     Wait,
-    ProxyLeaving(bool),
+    ProxyLeaving(Option<Farewell>),
     WakeNetwork,
     WakeWindow,
 }
@@ -80,7 +94,7 @@ fn perform(step: Step) {
         Step::BringToFront => window::bring_to_front(),
         Step::Toggle => window::toggle_from_outside(),
         Step::Surface => window::surface_minimized(),
-        Step::ProxyLeaving(leaving) => proxy::set_leaving(leaving),
+        Step::ProxyLeaving(farewell) => proxy::set_leaving(farewell),
         Step::WakeNetwork => network::woke(),
         Step::WakeWindow => window::woke(),
         Step::Wait => {
@@ -111,7 +125,7 @@ struct Links {
     is_visible: bool,
     /// The window was up once, or has waited long enough for a tray.
     is_settled: bool,
-    is_leaving: bool,
+    farewell: Option<Farewell>,
 }
 
 impl Links {
@@ -121,7 +135,7 @@ impl Links {
             is_ready: false,
             is_visible: false,
             is_settled: false,
-            is_leaving: false,
+            farewell: None,
         }
     }
 
@@ -147,9 +161,13 @@ impl Links {
                 self.is_settled |= is_visible;
                 Vec::new()
             }
-            Signal::Leaving(is_leaving) => {
-                self.is_leaving = is_leaving;
-                vec![Step::ProxyLeaving(is_leaving)]
+            // Who comes second goes along with what is under way.
+            Signal::Leaving(farewell) if farewell.is_some() == self.farewell.is_some() => {
+                Vec::new()
+            }
+            Signal::Leaving(farewell) => {
+                self.farewell = farewell;
+                vec![Step::ProxyLeaving(farewell)]
             }
             Signal::Woke => vec![Step::WakeNetwork, Step::WakeWindow],
         }
@@ -172,7 +190,7 @@ impl Links {
     }
 
     fn hiding(&self) -> Hiding {
-        if self.is_leaving || self.tray == TrayPlace::Present {
+        if self.farewell.is_some() || self.tray == TrayPlace::Present {
             Hiding::Hide
         } else {
             Hiding::Minimize
@@ -267,17 +285,30 @@ mod tests {
         links.handle(Signal::WindowReady);
         links.handle(Signal::WindowVisible(true));
         assert_eq!(
-            links.handle(Signal::Leaving(true)),
-            [Step::ProxyLeaving(true)]
+            links.handle(Signal::Leaving(Some(Farewell::Quit))),
+            [Step::ProxyLeaving(Some(Farewell::Quit))]
         );
         assert_eq!(links.hiding(), Hiding::Hide);
         links.handle(Signal::WindowVisible(false));
         assert_eq!(links.handle(Signal::TrayPlace(TrayPlace::Absent)), []);
         assert_eq!(
-            links.handle(Signal::Leaving(false)),
-            [Step::ProxyLeaving(false)]
+            links.handle(Signal::Leaving(None)),
+            [Step::ProxyLeaving(None)]
         );
         assert_eq!(links.hiding(), Hiding::Minimize);
+    }
+
+    #[test]
+    fn who_wants_to_end_it_as_well_does_not_change_what_becomes_of_the_proxy() {
+        for first in [Farewell::Update, Farewell::Quit] {
+            let mut links = linux();
+            links.handle(Signal::Leaving(Some(first)));
+            for second in [Farewell::Update, Farewell::Quit] {
+                assert_eq!(links.handle(Signal::Leaving(Some(second))), []);
+            }
+            assert_eq!(links.farewell, Some(first));
+        }
+        assert_eq!(linux().handle(Signal::Leaving(None)), []);
     }
 
     #[test]
@@ -290,7 +321,7 @@ mod tests {
 
     #[test]
     fn without_an_open_window_or_a_block_a_signal_does_nothing() {
-        for signal in [Signal::TrayClicked, Signal::Woke, Signal::Leaving(false)] {
+        for signal in [Signal::TrayClicked, Signal::Woke, Signal::Leaving(None)] {
             raise(signal);
         }
     }

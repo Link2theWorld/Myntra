@@ -76,7 +76,7 @@ class NativeBridge
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -572445512;
+  int get rustContentHash => 1395003682;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -166,7 +166,9 @@ abstract class NativeBridgeApi extends BaseApi {
 
   Future<ProxyReport> crateApiProxyProxyTakeOver({required ProxyWish wish});
 
-  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics();
+  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics({
+    String? ownAdapter,
+  });
 
   Future<SessionActivity> crateApiDiagnosticsReadSessionActivity();
 
@@ -221,6 +223,11 @@ abstract class NativeBridgeApi extends BaseApi {
   Future<WindowOpening> crateApiWindowWindowOpen({required WindowSetup setup});
 
   Future<Placement?> crateApiWindowWindowPlacementNow();
+
+  void crateApiWindowWindowSetLeaving({
+    required bool isLeaving,
+    required bool forUpdate,
+  });
 
   void crateApiWindowWindowSetLook({required WindowLook look});
 
@@ -1025,11 +1032,14 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
       const TaskConstMeta(debugName: "proxy_take_over", argNames: ["wish"]);
 
   @override
-  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics() {
+  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics({
+    String? ownAdapter,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ownAdapter, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1042,14 +1052,17 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
           decodeErrorData: null,
         ),
         constMeta: kCrateApiDiagnosticsReadHostDiagnosticsConstMeta,
-        argValues: [],
+        argValues: [ownAdapter],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiDiagnosticsReadHostDiagnosticsConstMeta =>
-      const TaskConstMeta(debugName: "read_host_diagnostics", argNames: []);
+      const TaskConstMeta(
+        debugName: "read_host_diagnostics",
+        argNames: ["ownAdapter"],
+      );
 
   @override
   Future<SessionActivity> crateApiDiagnosticsReadSessionActivity() {
@@ -1629,13 +1642,43 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
       const TaskConstMeta(debugName: "window_placement_now", argNames: []);
 
   @override
+  void crateApiWindowWindowSetLeaving({
+    required bool isLeaving,
+    required bool forUpdate,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(isLeaving, serializer);
+          sse_encode_bool(forUpdate, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiWindowWindowSetLeavingConstMeta,
+        argValues: [isLeaving, forUpdate],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWindowWindowSetLeavingConstMeta =>
+      const TaskConstMeta(
+        debugName: "window_set_leaving",
+        argNames: ["isLeaving", "forUpdate"],
+      );
+
+  @override
   void crateApiWindowWindowSetLook({required WindowLook look}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_window_look(look, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1661,7 +1704,7 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 53,
             port: port_,
           );
         },
@@ -1686,7 +1729,7 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_title_bar(bar, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1711,7 +1754,7 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 55,
             port: port_,
           );
         },
@@ -1738,7 +1781,7 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 56,
             port: port_,
           );
         },
@@ -1765,7 +1808,7 @@ class NativeBridgeApiImpl extends NativeBridgeApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 57,
             port: port_,
           );
         },

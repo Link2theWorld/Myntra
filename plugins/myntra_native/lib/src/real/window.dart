@@ -6,9 +6,6 @@ import '../bridge/api/window.dart' as wire;
 import '../streams.dart';
 import 'wire.dart';
 
-/// Stands for a departure that nobody asked for.
-const _ownAccord = 0;
-
 final class RealWindow implements AppWindow {
   final _snapshots = Latest(const WindowSnapshot());
   final _placements = StreamController<SavedPlacement>.broadcast();
@@ -147,8 +144,8 @@ final class RealWindow implements AppWindow {
       _inTurn(() => wire.windowSetPinned(pinned: pinned));
 
   @override
-  void setLeaving(bool leaving) =>
-      wire.windowAnswerQuit(ticket: _ownAccord, leave: leaving);
+  void setLeaving(bool leaving, {bool forUpdate = false}) =>
+      wire.windowSetLeaving(isLeaving: leaving, forUpdate: forUpdate);
 
   @override
   void setLook(WindowLook look) => wire.windowSetLook(look: look.sealed);

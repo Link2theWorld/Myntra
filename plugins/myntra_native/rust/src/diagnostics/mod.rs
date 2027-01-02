@@ -49,10 +49,11 @@ pub(crate) fn empty_session_activity() -> SessionActivity {
     }
 }
 
-pub async fn read_host_diagnostics() -> HostDiagnostics {
+#[cfg_attr(unix, allow(unused_variables))]
+pub async fn read_host_diagnostics(own_adapter: Option<String>) -> HostDiagnostics {
     #[cfg(windows)]
     {
-        windows::read_host_diagnostics().await
+        windows::read_host_diagnostics(own_adapter).await
     }
     #[cfg(unix)]
     {

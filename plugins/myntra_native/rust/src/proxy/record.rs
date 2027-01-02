@@ -12,6 +12,7 @@ use super::layout::halfway_back;
 use super::process::Process;
 use super::system::{Place, Settings};
 use crate::base::{Failure, FailureKind, files};
+use crate::wiring::Farewell;
 
 const FORMAT: u32 = 1;
 const NAME: &str = "system-proxy.json";
@@ -26,9 +27,8 @@ pub struct Record {
     /// The user wants to be connected. As long as this is so nothing is put back, or
     /// the browser would go out directly.
     pub is_wanted: bool,
-    /// On its way out without putting anything back, as before an update.
     #[serde(default)]
-    pub is_leaving: bool,
+    pub farewell: Option<Farewell>,
     /// Every place was tried. Until then those that are as before were not reached yet.
     #[serde(default)]
     pub is_complete: bool,
@@ -50,6 +50,13 @@ pub struct Held {
     pub ours: Vec<Settings>,
 }
 
+impl Held {
+    pub fn expect(&mut self, settings: Settings) {
+        self.ours.retain(|earlier| *earlier != settings);
+        self.ours.push(settings);
+    }
+}
+
 impl Record {
     pub fn new(owner: Process) -> Self {
         Self {
@@ -57,13 +64,18 @@ impl Record {
             owner,
             watcher: None,
             is_wanted: true,
-            is_leaving: false,
+            farewell: None,
             is_complete: false,
             reopened: None,
             port: 0,
             bypass: Vec::new(),
             held: Vec::new(),
         }
+    }
+
+    /// Nothing may be put back: whoever comes next connects again.
+    pub fn goes_on(&self) -> bool {
+        self.is_wanted && self.farewell != Some(Farewell::Quit)
     }
 
     /// Once somebody has begun to put things back, what lies on the way there is ours too,

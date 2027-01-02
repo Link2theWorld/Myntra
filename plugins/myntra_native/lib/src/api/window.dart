@@ -129,9 +129,11 @@ abstract interface class AppWindow {
   /// Completes with how it is now, whatever was asked for.
   Future<bool> setPinned(bool pinned);
 
-  /// For a departure that no [QuitRequest] began: from now on [hide] hides even
-  /// without a tray, and the system proxy is not taken over any more.
-  void setLeaving(bool leaving);
+  /// Once it is settled that Myntra leaves, and not only asked about: from now on
+  /// [hide] hides even without a tray, and the system proxy is not taken over any more.
+  /// Should Myntra break off on the way, its watcher puts the proxy back, or [forUpdate]
+  /// leaves it to the next version. The first one counts until somebody calls it off.
+  void setLeaving(bool leaving, {bool forUpdate = false});
 
   void setLook(WindowLook look);
 

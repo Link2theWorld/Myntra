@@ -25,7 +25,6 @@ use objc2_system_configuration::{
 };
 use serde_json::{Value, json};
 
-use super::Farewell;
 use super::layout::Layout;
 use super::layout::piece::{BYPASS, DISCOVERY, SCRIPT, SECURE, SOCKS, WEB};
 use super::process::Process;
@@ -33,6 +32,7 @@ use super::system::{Change, Place, Settings, System};
 use super::tool;
 use super::words::{Answer, Words};
 use crate::base::{Failure, FailureKind, bundle};
+use crate::wiring::Farewell;
 
 const TOOL: &str = "/usr/sbin/networksetup";
 const NEEDS_ADMIN: i32 = 14;

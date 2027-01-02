@@ -18,6 +18,7 @@ use super::watch::{Stage, watch};
 use super::words::Answer;
 use crate::api::proxy::{ProxyHold, ProxyNotice, ProxyOutcome, ProxyReport};
 use crate::base::{Failure, FailureKind};
+use crate::wiring::Farewell;
 
 const PORT: u16 = 17890;
 const LIMIT: Duration = Duration::from_secs(2);
@@ -33,6 +34,7 @@ struct World {
     out_of_reach: BTreeSet<String>,
     refusing: BTreeSet<String>,
     writes_to_lose: usize,
+    is_full: bool,
     listening: BTreeSet<u16>,
     asked: BTreeMap<u16, usize>,
     alive: BTreeSet<u32>,
@@ -237,6 +239,9 @@ impl Shelf for Computer {
     fn save(&mut self, record: &Record) -> Result<(), Failure> {
         self.step();
         let mut world = self.world();
+        if world.is_full {
+            return Err(Failure::new(FailureKind::Other, "test.full"));
+        }
         world.disk = Some(serde_json::to_vec(record).unwrap());
         world.saves += 1;
         drop(world);
@@ -488,6 +493,59 @@ fn another_port_does_not_become_what_was_there_before() {
         myntra.restore().unwrap();
         assert_eq!(computer.settings(), before);
     }
+}
+
+#[test]
+fn a_change_that_fails_leaves_the_connected_with_what_they_have() {
+    for layout in EVERY {
+        for is_lost in [true, false] {
+            let computer = Computer::with(layout, of_the_user(layout));
+            computer.world().listening.insert(PORT + 1);
+            let before = computer.settings();
+            let mut myntra = computer.start();
+            myntra.take_over(PORT).unwrap();
+            let held = computer.settings();
+            if is_lost {
+                computer.world().writes_to_lose = 1000;
+            } else {
+                computer.world().refusing = ["id-0", "id-1", "id-2"].map(str::to_owned).into();
+            }
+            for _ in 0..3 {
+                myntra.take_over(PORT + 1).unwrap_err();
+            }
+            assert_eq!(computer.settings(), held, "{layout:?}");
+            assert_eq!(myntra.keeper.look_after().unwrap(), []);
+            assert_eq!(myntra.keeper.inspect(), Ok(ProxyHold::Held));
+            assert_eq!(computer.record().unwrap().port, PORT);
+            computer.world().writes_to_lose = 0;
+            computer.world().refusing.clear();
+            myntra.die();
+            assert_eq!(take_stock(&computer, 1000), Next::Reopen);
+            assert_eq!(computer.settings(), held);
+            let mut again = computer.start();
+            again.clear_leftovers().unwrap();
+            assert_eq!(again.take_over(PORT + 1).unwrap(), done());
+            assert!(computer.is_ours(PORT + 1));
+            again.restore().unwrap();
+            assert_eq!(computer.settings(), before, "{layout:?}");
+        }
+    }
+}
+
+#[test]
+fn a_record_that_cannot_be_written_costs_nobody_their_watcher() {
+    let computer = Computer::with(Layout::Mac, [untouched(Layout::Mac)]);
+    computer.world().listening.insert(PORT + 1);
+    computer.world().is_full = true;
+    let mut myntra = computer.start();
+    myntra.take_over(PORT).unwrap_err();
+    assert_eq!(computer.world().alive.len(), 1, "there is nothing to watch");
+    computer.world().is_full = false;
+    myntra.take_over(PORT).unwrap();
+    computer.world().is_full = true;
+    myntra.take_over(PORT + 1).unwrap_err();
+    assert_eq!(computer.world().alive.len(), 2);
+    assert!(computer.is_ours(PORT));
 }
 
 #[test]
@@ -767,7 +825,7 @@ fn an_update_keeps_the_proxy_and_opens_nothing() {
             old.keeper.stand_down().unwrap();
             assert_eq!(computer.world().alive.len(), 1);
         } else {
-            old.keeper.set_leaving(true).unwrap();
+            old.keeper.set_leaving(Some(Farewell::Update)).unwrap();
         }
         old.die();
         assert_eq!(take_stock(&computer, 1000), Next::Nothing);
@@ -783,15 +841,85 @@ fn an_update_keeps_the_proxy_and_opens_nothing() {
 }
 
 #[test]
+fn who_quits_and_does_not_get_to_the_end_of_it_still_has_the_proxy_put_back() {
+    for layout in EVERY {
+        for has_watcher in [true, false] {
+            let computer = Computer::with(layout, of_the_user(layout));
+            let before = computer.settings();
+            let mut myntra = computer.start();
+            myntra.take_over(PORT).unwrap();
+            myntra.keeper.set_leaving(Some(Farewell::Quit)).unwrap();
+            assert!(computer.is_ours(PORT), "nobody has put it back yet");
+            myntra.die();
+            if has_watcher {
+                assert_eq!(take_stock(&computer, 1000), Next::Finish);
+            } else {
+                assert_eq!(computer.start().clear_leftovers().unwrap(), done());
+            }
+            assert_eq!(computer.settings(), before, "{layout:?}");
+            assert!(computer.record().is_none());
+        }
+    }
+}
+
+#[test]
 fn who_stays_after_all_is_watched_over_as_before() {
     let layout = Layout::Gnome;
-    let computer = Computer::with(layout, [untouched(layout)]);
-    let mut myntra = computer.start();
-    myntra.take_over(PORT).unwrap();
-    myntra.keeper.set_leaving(true).unwrap();
-    myntra.keeper.set_leaving(false).unwrap();
-    myntra.die();
-    assert_eq!(take_stock(&computer, 1000), Next::Reopen);
+    for farewell in [Farewell::Quit, Farewell::Update] {
+        let computer = Computer::with(layout, [untouched(layout)]);
+        let mut myntra = computer.start();
+        myntra.take_over(PORT).unwrap();
+        myntra.keeper.set_leaving(Some(farewell)).unwrap();
+        myntra.keeper.set_leaving(None).unwrap();
+        myntra.die();
+        assert_eq!(take_stock(&computer, 1000), Next::Reopen);
+    }
+}
+
+/// As the Myntra of another user of the same Mac, which was there first.
+#[test]
+fn a_proxy_that_has_ended_since_does_not_come_back() {
+    const THEIRS: u16 = PORT + 7;
+    #[derive(Clone, Copy, PartialEq)]
+    enum Ends {
+        Never,
+        Before,
+        Halfway,
+    }
+    let trial = |layout: Layout, ends: Ends, steps: usize| {
+        let theirs = layout.ours(&untouched(layout), THEIRS, &[]).settings;
+        let computer = Computer::with(layout, [theirs.clone(), theirs.clone()]);
+        computer.world().listening.insert(THEIRS);
+        let mut myntra = computer.start();
+        myntra.take_over(PORT).unwrap();
+        if ends == Ends::Before {
+            computer.world().listening.remove(&THEIRS);
+        }
+        let survived = myntra.survives(steps, |myntra| {
+            myntra.restore().unwrap();
+        });
+        let is_done = computer.record().is_none();
+        if ends == Ends::Halfway {
+            computer.world().listening.remove(&THEIRS);
+        }
+        let mut again = computer.start();
+        again.clear_leftovers().unwrap();
+        again.restore().unwrap();
+        let comes_back = ends == Ends::Never || (ends == Ends::Halfway && is_done);
+        for now in computer.known_settings() {
+            assert_eq!(now == theirs, comes_back, "{layout:?} after {steps}");
+            assert!(comes_back || layout.ends(&now).is_empty(), "{now:?}");
+        }
+        assert!(computer.record().is_none());
+        survived
+    };
+    quietly(|| {
+        for layout in EVERY {
+            for ends in [Ends::Never, Ends::Before, Ends::Halfway] {
+                kill_at_every_step(|steps| trial(layout, ends, steps));
+            }
+        }
+    });
 }
 
 #[test]
@@ -821,6 +949,7 @@ fn what_an_older_version_left_goes_when_nobody_listens() {
         let mut myntra = computer.start();
         assert_eq!(myntra.clear_leftovers().unwrap(), nothing());
         assert_eq!(computer.settings()[0], left, "somebody does listen");
+        assert_eq!(computer.world().asked.get(&PORT), Some(&1), "{layout:?}");
         computer.world().listening.clear();
         assert_eq!(myntra.clear_leftovers().unwrap(), done());
         for now in computer.settings() {

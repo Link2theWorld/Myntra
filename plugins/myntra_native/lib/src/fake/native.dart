@@ -13,8 +13,9 @@ import 'tray.dart';
 import 'window.dart';
 
 /// Keeps the promises the real one keeps, and lets a test play the system. Without a
-/// tray the window minimizes instead of hiding, and what the tray and the hotkeys do
-/// to the window by themselves is done here too.
+/// tray the window minimizes instead of hiding, what the tray and the hotkeys do to the
+/// window by themselves is done here too, and who leaves does not take the system proxy
+/// over any more.
 final class FakeNative implements MyntraNative {
   FakeNative({
     FakeWindow? window,
@@ -27,6 +28,7 @@ final class FakeNative implements MyntraNative {
        network = network ?? FakeNetwork() {
     this.tray.runs = _run;
     shortcuts.runs = _run;
+    this.window.onLeaving = (isLeaving) => systemProxy.isLeaving = isLeaving;
     _followTray(this.tray.place);
     this.tray.places.listen(_followTray);
   }

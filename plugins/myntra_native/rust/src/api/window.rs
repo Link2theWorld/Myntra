@@ -150,6 +150,11 @@ pub fn window_set_title_bar(bar: TitleBar) {
 }
 
 #[frb(sync)]
+pub fn window_set_leaving(is_leaving: bool, for_update: bool) {
+    window::set_leaving(is_leaving, for_update);
+}
+
+#[frb(sync)]
 pub fn window_answer_quit(ticket: u32, leave: bool) {
     window::answer_quit(ticket, leave);
 }
