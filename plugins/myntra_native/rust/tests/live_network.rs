@@ -18,7 +18,7 @@ use std::net::{IpAddr, UdpSocket};
 use std::process::Command;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -86,6 +86,8 @@ impl Ear {
         let (_, now) = told.recv_timeout(PATIENCE).expect("how it is now");
         assert_eq!(now.phase, NetworkPhase::Baseline);
         assert_eq!(now.causes, []);
+        // Until what the last check left is over.
+        while told.recv_timeout(SILENCE).is_ok() {}
         Self(told)
     }
 
@@ -257,10 +259,7 @@ fn how_it_is_comes_first() {
     let first = Ear::listen();
     let again = Ear::listen();
     assert!(
-        matches!(
-            first.0.recv_timeout(Duration::from_millis(200)),
-            Err(RecvTimeoutError::Disconnected)
-        ),
+        matches!(first.0.try_recv(), Err(TryRecvError::Disconnected)),
         "the last one to listen takes over"
     );
     again.silence("listening again", || {});

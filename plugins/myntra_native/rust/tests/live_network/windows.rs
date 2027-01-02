@@ -1,3 +1,4 @@
+use std::process::Command;
 use std::ptr::null_mut;
 use std::thread;
 use std::time::Duration;
@@ -61,46 +62,57 @@ pub fn prepare() {
     thread::sleep(Duration::from_secs(5));
 }
 
-/// Before every other way, and the lower the metric the more so.
-fn way(card: &str, metric: u32) {
-    sh(&format!(
-        "New-NetRoute -InterfaceAlias {card} -DestinationPrefix 0.0.0.0/0 -NextHop 10.77.0.1 -RouteMetric {metric} | Out-Null"
-    ));
+/// Before every other way for as long as this is, and the lower the metric the more so.
+struct Way(&'static str);
+
+impl Way {
+    fn new(card: &'static str, metric: u32) -> Self {
+        sh(&format!(
+            "New-NetRoute -InterfaceAlias {card} -DestinationPrefix 0.0.0.0/0 `
+               -NextHop 10.77.0.1 -RouteMetric {metric} | Out-Null"
+        ));
+        Self(card)
+    }
 }
 
-fn no_way(card: &str) {
-    sh(&format!(
-        "Remove-NetRoute -InterfaceAlias {card} -DestinationPrefix 0.0.0.0/0 -Confirm:$false"
-    ));
+impl Drop for Way {
+    fn drop(&mut self) {
+        let remove = format!(
+            "Remove-NetRoute -InterfaceAlias {} -DestinationPrefix 0.0.0.0/0 -Confirm:$false",
+            self.0
+        );
+        let status = Command::new("pwsh")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &remove])
+            .status();
+        assert!(status.is_ok_and(|status| status.success()) || thread::panicking());
+    }
 }
 
 fn another_way_out() {
     let ear = Ear::listen();
-    ear.change("to home", || way("home", 2))
+    let (mut home, mut cafe) = (None, None);
+    ear.change("to home", || home = Some(Way::new("home", 2)))
         .has(Route)
         .online(true)
         .other_vpn(false)
         .is_prompt();
     ear.change("to cafe, where the router has the same address", || {
-        way("cafe", 0)
+        cafe = Some(Way::new("cafe", 0));
     })
     .is(&[Route])
     .online(true)
     .is_prompt();
-    ear.change("and back", || no_way("cafe"))
+    ear.change("and back", || drop(cafe.take()))
         .is(&[Route])
         .is_prompt();
-    ear.silence("a dearer way", || {
-        way("cafe", 900);
-        no_way("cafe");
-    });
-    ear.change("as at first", || no_way("home"))
+    ear.silence("a dearer way", || drop(Way::new("cafe", 900)));
+    ear.change("as at first", || drop(home.take()))
         .has(Route)
         .is_prompt();
 }
 
 fn the_cable() {
-    way("home", 0);
+    let _home = Way::new("home", 0);
     let ear = Ear::listen();
     ear.change("out", || {
         sh("Disable-NetAdapter home -Confirm:$false");
@@ -117,7 +129,6 @@ fn the_cable() {
     ear.silence("of a card that is not in use", || {
         sh("Restart-NetAdapter cafe; Start-Sleep 4");
     });
-    no_way("home");
 }
 
 fn no_network_at_all() {
@@ -150,7 +161,7 @@ fn no_network_at_all() {
 }
 
 fn addresses() {
-    way("home", 0);
+    let _home = Way::new("home", 0);
     let ear = Ear::listen();
     ear.change("one more", || {
         sh("New-NetIPAddress -InterfaceAlias home -IPAddress 10.77.0.99 -PrefixLength 24 | Out-Null
@@ -169,11 +180,10 @@ fn addresses() {
     .is(&[Address])
     .online(true)
     .is_prompt();
-    no_way("home");
 }
 
 fn servers_for_names() {
-    way("home", 0);
+    let _home = Way::new("home", 0);
     let set = |servers: &str| {
         sh(&format!(
             "Set-DnsClientServerAddress -InterfaceAlias home -ServerAddresses {servers}"
@@ -192,7 +202,6 @@ fn servers_for_names() {
         );
     });
     ear.change("as before", || set("10.77.0.1")).is(&[Dns]);
-    no_way("home");
 }
 
 fn what_does_not_lead_out() {
@@ -244,11 +253,14 @@ fn our_own_vpn() {
     network::set_own_tunnel(Some(NAME.to_owned()));
     let ear = Ear::listen();
     ear.silence("connected", || connect(NAME, HALVES));
-    ear.change("another way out below it", || way("home", 0))
-        .has(Route)
-        .online(true)
-        .other_vpn(false);
-    ear.change("and back", || no_way("home"))
+    let mut home = None;
+    ear.change("another way out below it", || {
+        home = Some(Way::new("home", 0));
+    })
+    .has(Route)
+    .online(true)
+    .other_vpn(false);
+    ear.change("and back", || drop(home.take()))
         .has(Route)
         .online(true)
         .other_vpn(false);

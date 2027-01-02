@@ -1,5 +1,4 @@
-use std::fmt::Write as _;
-use std::io::{BufRead, BufReader, Read, Write as _};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -63,55 +62,80 @@ fn store(orders: &str) {
     let mut input = tool.stdin.take().expect("a way in");
     input.write_all(orders.as_bytes()).expect("it listens");
     drop(input);
-    assert!(tool.wait().expect("it ends").success());
+    let status = tool.wait().expect("it ends");
+    assert!(status.success() || thread::panicking());
 }
 
-/// A service that the system prefers to all others.
-fn service(name: &str, card: &str, address: &str, router: Option<&str>, servers: &str) {
-    let mut orders = format!(
-        "d.init\nd.add Addresses * {address}\nd.add InterfaceName {card}\n\
-         d.add OverridePrimary # 1\n"
-    );
-    if let Some(router) = router {
-        writeln!(orders, "d.add Router {router}").expect("text");
+/// A way out that the system prefers to all others, for as long as this is.
+struct Service(&'static str);
+
+impl Service {
+    fn new(name: &'static str, card: &str, address: &str, router: &str, servers: &str) -> Self {
+        store(&format!(
+            "d.init
+             d.add Addresses * {address}
+             d.add InterfaceName {card}
+             d.add Router {router}
+             d.add OverridePrimary # 1
+             set State:/Network/Service/{name}/IPv4
+             d.init
+             d.add ServerAddresses * {servers}
+             set State:/Network/Service/{name}/DNS
+"
+        ));
+        Self(name)
     }
-    write!(
-        orders,
-        "set State:/Network/Service/{name}/IPv4\n\
-         d.init\nd.add ServerAddresses * {servers}\nset State:/Network/Service/{name}/DNS\n"
+
+    fn home() -> Self {
+        Self::new("home", "feth0", "10.77.0.2", "10.77.0.1", "10.77.0.1")
+    }
+
+    fn cafe() -> Self {
+        Self::new("cafe", "feth2", "10.77.0.3", "10.77.0.1", "10.77.0.1")
+    }
+
+    /// As those do it who ask the system to send everything through their tunnel.
+    fn tunnel(name: &'static str, card: &str) -> Self {
+        Self::new(name, card, "10.117.0.1", "10.117.0.1", "10.117.0.2")
+    }
+}
+
+impl Drop for Service {
+    fn drop(&mut self) {
+        let name = self.0;
+        store(&format!(
+            "remove State:/Network/Service/{name}/IPv4
+             remove State:/Network/Service/{name}/DNS
+"
+        ));
+    }
+}
+
+fn state() -> String {
+    run(
+        "sh",
+        &[
+            "-c",
+            "printf 'show State:/Network/Global/IPv4\nshow State:/Network/Global/DNS\nshow State:/Network/Interface/utun88/IPv4\nshow State:/Network/Interface/utun9/IPv4\n' | scutil; netstat -rnf inet | grep -E 'default|utun'",
+        ],
     )
-    .expect("text");
-    store(&orders);
-}
-
-fn no_service(name: &str) {
-    store(&format!(
-        "remove State:/Network/Service/{name}/IPv4\nremove State:/Network/Service/{name}/DNS\n"
-    ));
-}
-
-fn home() {
-    service("home", "feth0", "10.77.0.2", Some("10.77.0.1"), "10.77.0.1");
-}
-
-fn cafe() {
-    service("cafe", "feth2", "10.77.0.3", Some("10.77.0.1"), "10.77.0.1");
 }
 
 fn another_way_out() {
     let ear = Ear::listen();
-    ear.change("to home", home)
+    let mut service = None;
+    ear.change("to home", || service = Some(Service::home()))
         .has(Route)
         .online(true)
         .other_vpn(false)
         .is_prompt();
     ear.change("to cafe, where the router has the same address", || {
-        store("remove State:/Network/Service/home/IPv4\nremove State:/Network/Service/home/DNS\n");
-        cafe();
+        drop(service.take());
+        service = Some(Service::cafe());
     })
     .has(Route)
     .online(true);
-    ear.change("as at first", || no_service("cafe"))
+    ear.change("as at first", || drop(service.take()))
         .has(Route)
         .online(true)
         .is_prompt();
@@ -119,41 +143,32 @@ fn another_way_out() {
 
 fn the_cable() {
     let ear = Ear::listen();
-    let service = run("networksetup", &["-listnetworkserviceorder"]);
-    let service = service
+    let services = run("networksetup", &["-listnetworkserviceorder"]);
+    let service = services
         .lines()
         .find_map(|line| line.strip_prefix("(1) "))
         .expect("a service");
-    let turn = |on: &str| {
-        run(
-            "sudo",
-            &["networksetup", "-setnetworkserviceenabled", service, on],
-        )
-    };
-    ear.change("the service off", || {
-        turn("off");
-    })
-    .has(Link)
-    .online(false)
-    .is_prompt();
-    ear.change("the service on", || {
-        turn("on");
-        wait_for_the_way_out();
-    })
-    .has(Link)
-    .online(true);
-    for _ in 0..2 {
-        let (_, told) = ear.hear(|| {
-            sh("ifconfig en0 down; ifconfig en0 up");
+    for (name, on, off) in [
+        (
+            "service",
+            format!("networksetup -setnetworkserviceenabled '{service}' on"),
+            format!("networksetup -setnetworkserviceenabled '{service}' off"),
+        ),
+        ("card", "ifconfig en0 up".into(), "ifconfig en0 down".into()),
+    ] {
+        ear.change(&format!("the {name} off"), || {
+            sh(&off);
+        })
+        .has(Link)
+        .online(false)
+        .is_prompt();
+        ear.change(&format!("the {name} on"), || {
+            sh(&on);
             wait_for_the_way_out();
-        });
-        println!("  out and in again at once: {told:?}");
+        })
+        .has(Link)
+        .online(true);
     }
-    let (_, told) = ear.hear(|| {
-        sh("ifconfig en0 down; sleep 3; ifconfig en0 up");
-        wait_for_the_way_out();
-    });
-    println!("  out and in again: {told:?}");
 }
 
 fn wait_for_the_way_out() {
@@ -164,7 +179,7 @@ fn wait_for_the_way_out() {
 }
 
 fn addresses() {
-    home();
+    let _home = Service::home();
     let ear = Ear::listen();
     ear.change("one more", || {
         sh("ifconfig feth0 alias 10.77.0.99/24");
@@ -178,23 +193,10 @@ fn addresses() {
     .is(&[Address])
     .online(true)
     .is_prompt();
-    no_service("home");
-    thread::sleep(crate::SILENCE);
-    let ear = Ear::listen();
-    ear.silence("for longer", || store("n.add x\n--renew en0\n"));
-    let (_, told) = ear.hear(|| {
-        let output = Command::new("sudo")
-            .args(["scutil", "--renew", "en0"])
-            .output()
-            .expect("the tool starts");
-        println!("  {output:?}");
-        thread::sleep(Duration::from_secs(3));
-    });
-    println!("  renewed: {told:?}");
 }
 
 fn servers_for_names() {
-    home();
+    let _home = Service::home();
     let ear = Ear::listen();
     let set = |servers: &str| {
         store(&format!(
@@ -207,7 +209,6 @@ fn servers_for_names() {
         .is_prompt();
     ear.silence("the same once more", || set("9.9.9.9 1.1.1.1"));
     ear.change("as before", || set("10.77.0.1")).is(&[Dns]);
-    no_service("home");
 }
 
 fn what_does_not_lead_out() {
@@ -336,30 +337,32 @@ fn our_own_vpn() {
         let mut tunnel = None;
         ear.silence("connected", || {
             tunnel = Some(Tunnel::open(88, pause, HALVES));
-            store(
-                "d.init\nd.add ServerAddresses * 10.117.0.2\nd.add SupplementalMatchDomains * \"\"\n\
-                 set State:/Network/Service/own/DNS\n",
-            );
             thread::sleep(Duration::from_secs(3));
         });
+        println!("{}", state());
+        ear.silence("with a server of its own", || {
+            store(
+                "d.init\nd.add ServerAddresses * 10.117.0.2\nd.add SearchOrder # 1\n\
+                 set State:/Network/Service/own/DNS\n",
+            );
+        });
+        println!("{}", state());
         ear.silence("disconnected", || {
             drop(tunnel.take());
             thread::sleep(Duration::from_millis(200));
-            no_service("own");
+            store("remove State:/Network/Service/own/DNS\n");
         });
     }
     let mut tunnel = None;
     ear.silence("connected as the system does it", || {
-        tunnel = Some(Tunnel::open(88, 0, ""));
-        service("own", "utun88", "10.117.0.1", None, "10.117.0.2");
+        let card = Tunnel::open(88, 0, "");
+        tunnel = Some((Service::tunnel("own", "utun88"), card));
     });
-    ear.change("another way out below it", || {
-        service("home", "feth0", "10.77.0.2", Some("10.77.0.1"), "10.77.0.1");
-        drop(tunnel.take());
-        no_service("own");
+    println!("{}", state());
+    ear.silence("its name is gone before it is", || {
+        network::set_own_tunnel(None);
     });
-    ear.change("and back", || no_service("home"));
-    ear.silence("its name is gone", || network::set_own_tunnel(None));
+    ear.silence("disconnected", || drop(tunnel.take()));
 }
 
 fn another_vpn() {
@@ -379,19 +382,17 @@ fn another_vpn() {
     }
     let mut tunnel = None;
     ear.change("as the system does it", || {
-        tunnel = Some(Tunnel::open(9, 0, ""));
-        service("office", "utun9", "10.117.0.1", None, "10.117.0.2");
+        let card = Tunnel::open(9, 0, "");
+        tunnel = Some((Service::tunnel("office", "utun9"), card));
     })
     .has(OtherVpn)
     .online(true)
     .other_vpn(true);
-    ear.change("gone", || {
-        drop(tunnel.take());
-        no_service("office");
-    })
-    .has(OtherVpn)
-    .online(true)
-    .other_vpn(false);
+    println!("{}", state());
+    ear.change("gone", || drop(tunnel.take()))
+        .has(OtherVpn)
+        .online(true)
+        .other_vpn(false);
     ear.silence("one for a company only", || {
         drop(Tunnel::open(9, 100, "10.20.0.0/16"));
     });
@@ -399,15 +400,28 @@ fn another_vpn() {
 
 fn the_store_starts_over() {
     let ear = Ear::listen();
-    let server = || run("pgrep", &["-x", "configd"]);
+    let server = || {
+        let listed = Command::new("pgrep").args(["-x", "configd"]).output();
+        String::from_utf8(listed.expect("the tool starts").stdout).expect("a number")
+    };
     let before = server();
     let (_, told) = ear.hear(|| {
-        sh("killall configd; sleep 3");
+        sh("killall -9 configd");
+        let end = Instant::now() + PATIENCE;
+        while [before.as_str(), ""].contains(&server().as_str()) && Instant::now() < end {
+            thread::sleep(Duration::from_millis(50));
+        }
     });
     println!("  {before} became {}: {told:?}", server());
+    thread::sleep(Duration::from_secs(5));
     assert_ne!(before, server());
-    ear.change("to home", home).has(Route).online(true);
-    ear.change("as at first", || no_service("home")).has(Route);
+    let ear = Ear::listen();
+    let mut service = None;
+    ear.change("to home", || service = Some(Service::home()))
+        .has(Route)
+        .online(true);
+    ear.change("as at first", || drop(service.take()))
+        .has(Route);
 }
 
 fn waking_up() {

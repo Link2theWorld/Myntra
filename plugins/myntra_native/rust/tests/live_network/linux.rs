@@ -93,7 +93,7 @@ pub fn prepare() {
         mount -t tmpfs none /run/systemd/resolve
         echo 'nameserver 127.0.0.53' > /run/systemd/resolve/stub-resolv.conf
         echo 'nameserver 192.168.1.1' > /run/systemd/resolve/resolv.conf
-        grep -q 127.0.0.53 /etc/resolv.conf
+        mount --bind /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
         for card in home cafe; do
           ip link add $card type veth peer name $card-far
           ip link set $card-far up
@@ -198,12 +198,6 @@ fn servers_for_names() {
              for server in {servers}; do echo nameserver $server; done > new
              mv new resolv.conf"
         ));
-        println!(
-            "{}",
-            sh(
-                "cat /etc/resolv.conf; ls -l /run/systemd/resolve; cat /run/systemd/resolve/resolv.conf"
-            )
-        );
     };
     ear.change("others", || write("9.9.9.9 1.1.1.1"))
         .is(&[Dns])

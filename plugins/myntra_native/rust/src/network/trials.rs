@@ -535,7 +535,8 @@ async fn another_vpn_is_told_however_it_takes_the_traffic() {
             ..route("tun9", "", 0)
         });
     };
-    let ways: [(fn(&mut Scene), &[NetworkCause]); 3] = [
+    type Connect = fn(&mut Scene);
+    let ways: [(Connect, &[NetworkCause]); 3] = [
         (whole, &[Routes, OtherVpn]),
         (halves, &[OtherVpn]),
         (apart, &[OtherVpn]),
