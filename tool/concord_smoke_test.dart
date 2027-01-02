@@ -56,7 +56,17 @@ void main() {
     appHome = await Directory.systemTemp.createTemp('concord-shell-');
     AppPath.configureConcord(appHome);
   });
-  tearDownAll(() => appHome.delete(recursive: true));
+  // Windows holds on to a folder for a moment after the Core in it is gone.
+  tearDownAll(
+    () => _until(() async {
+      try {
+        await appHome.delete(recursive: true);
+        return true;
+      } on FileSystemException {
+        return false;
+      }
+    }),
+  );
   test(
     'switches A → B, fails closed, recovers only on explicit selection',
     _selection,
