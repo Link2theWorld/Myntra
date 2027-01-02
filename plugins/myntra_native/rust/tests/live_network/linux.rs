@@ -5,7 +5,9 @@ use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
-use myntra_native::api::network::NetworkCause::{Address, Dns, Link, OtherVpn, Route, Woke};
+use myntra_native::api::network::NetworkCause::{
+    Address, Dns, Link, OtherVpn, Route, WatchRestarted, Woke,
+};
 use myntra_native::base::background::block_on;
 use myntra_native::network;
 
@@ -32,6 +34,9 @@ pub const CHECKS: &[Check] = &[
     ("another vpn", || Box::pin(patiently(another_vpn))),
     ("more news than there is room for", || {
         Box::pin(patiently(more_news_than_room))
+    }),
+    ("the watch breaks off", || {
+        Box::pin(patiently(the_watch_breaks_off))
     }),
     ("waking up", || Box::pin(patiently(waking_up))),
     NOTHING,
@@ -408,6 +413,41 @@ fn more_news_than_room() {
     println!("  the kernel could not say {} things", news()[0].1 - lost);
     assert!(news()[0].1 > lost);
     room(handle, 1024 * 1024);
+}
+
+/// New ones are refused, and those that are open stay as they are.
+fn handles(most: libc::rlim_t) {
+    let limit = libc::rlimit {
+        rlim_cur: most,
+        rlim_max: 1024,
+    };
+    // SAFETY: the limit outlives the call.
+    assert_eq!(unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &limit) }, 0);
+}
+
+fn the_watch_breaks_off() {
+    let ear = Ear::listen();
+    ear.change("without handles, and another way out meanwhile", || {
+        let mut later = Command::new("sh")
+            .args([
+                "-ec",
+                "sleep 0.5; ip route replace default via 10.0.0.1 dev cafe metric 100",
+            ])
+            .spawn()
+            .expect("the tool starts");
+        handles(0);
+        network::set_own_tunnel(None);
+        assert!(later.wait().expect("it ends").success());
+        handles(1024);
+        thread::sleep(Duration::from_secs(1));
+    })
+    .is(&[Route, WatchRestarted])
+    .online(true);
+    ear.change("and back", || {
+        sh("ip route replace default via 192.168.1.1 dev home metric 100");
+    })
+    .is(&[Route])
+    .is_prompt();
 }
 
 fn waking_up() {
