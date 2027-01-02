@@ -29,6 +29,9 @@ final class AutostartKeeper {
   /// For the switch in the settings; null until the system has been asked.
   ValueListenable<AutostartStatus?> get status => _status;
 
+  /// After what is under way, which still has to say how it went.
+  Future<void> dispose() => _turn.whenComplete(() => _status.dispose());
+
   Future<void> reconcile() => _inTurn(() async {
     final status = await _launch.reconcileAutostart(
       wanted: _settings.wanted,

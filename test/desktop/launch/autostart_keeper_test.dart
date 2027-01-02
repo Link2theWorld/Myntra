@@ -21,6 +21,15 @@ void main() {
         save: (settings) async => saved.add(settings),
       );
 
+  test('it goes once nothing is under way any more', () async {
+    final leaving = keeper();
+    final turned = leaving.turn(on: true);
+    await leaving.dispose();
+    await turned;
+    expect(launch.autostart, AutostartStatus.on);
+    expect(saved, hasLength(1));
+  });
+
   group('at the start', () {
     test('an entry that an update lost is written once more', () async {
       await keeper(wanted: true, writtenVersion: '5.2.0').reconcile();
