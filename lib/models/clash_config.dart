@@ -871,8 +871,6 @@ extension RuleExt on Rule {
       ],
     ].join(',');
   }
-
-  List<String> get searchFields => [ruleAction.value, rawValue];
 }
 
 List<Rule> _genRules(List<dynamic>? rules) {

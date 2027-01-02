@@ -227,7 +227,7 @@ void main() {
     setGroup('c');
     expect(visibleNames(), ['a', 'b', 'c']);
 
-    container.read(sortNumProvider.notifier).add();
+    container.read(sortNumProvider.notifier).update((n) => n + 1);
     expect(visibleNames(), ['a', 'c']);
 
     container.read(delayDataSourceProvider.notifier).setDelays(const [

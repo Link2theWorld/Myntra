@@ -230,30 +230,6 @@ void main() {
       );
     });
 
-    test('completes against the part of the config being edited', () {
-      expect(
-        _labels(
-          _complete('enable: true\nnameserver-p|', schema: EditorSchema.dns),
-        ).first,
-        'nameserver-policy',
-      );
-      expect(
-        _labels(
-          _complete(
-            'nameserver:\n  - https://dns.al|',
-            schema: EditorSchema.dns,
-          ),
-        ),
-        ['https://dns.alidns.com/dns-query'],
-      );
-      expect(
-        _labels(
-          _complete('name: a\ntype: vless\nfl|', schema: EditorSchema.proxy),
-        ),
-        ['flow'],
-      );
-    });
-
     test('falls back to document words where the schema has no keys', () {
       final completion = _complete(
         'hosts:\n  exa|',

@@ -656,8 +656,6 @@ class SortNum extends _$SortNum with AutoDisposeNotifierMixin {
   int build() {
     return 0;
   }
-
-  int add() => state++;
 }
 
 @Riverpod(keepAlive: true)
@@ -710,97 +708,6 @@ class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
     return _owned = {
       for (final entry in state.entries) entry.key: {...entry.value},
     };
-  }
-}
-
-@Riverpod(keepAlive: true)
-class PendingDelayTests extends _$PendingDelayTests
-    with AutoDisposeNotifierMixin {
-  final Map<String, int> _holds = {};
-  final Map<String, int> _runs = {};
-  final Map<String, DelayTestPhase> _phases = {};
-
-  @override
-  Map<String, DelayTestPhase> build() {
-    return const <String, DelayTestPhase>{};
-  }
-
-  /// [finished] keys had started, so they give up their run as well as their
-  /// hold; [released] keys never started.
-  void apply({
-    Iterable<String> acquired = const [],
-    Iterable<String> started = const [],
-    Iterable<String> finished = const [],
-    Iterable<String> released = const [],
-  }) {
-    final touched = <String>{};
-    for (final key in acquired) {
-      _holds[key] = (_holds[key] ?? 0) + 1;
-      touched.add(key);
-    }
-    for (final key in started) {
-      if (_holds.containsKey(key)) {
-        _runs[key] = (_runs[key] ?? 0) + 1;
-        touched.add(key);
-      }
-    }
-    for (final key in finished) {
-      _decrement(_runs, key);
-      _decrement(_holds, key);
-      touched.add(key);
-    }
-    for (final key in released) {
-      _decrement(_holds, key);
-      touched.add(key);
-    }
-    var changed = false;
-    for (final key in touched) {
-      final phase = !_holds.containsKey(key)
-          ? null
-          : _runs.containsKey(key)
-          ? DelayTestPhase.running
-          : DelayTestPhase.queued;
-      if (_phases[key] == phase) {
-        continue;
-      }
-      if (phase == null) {
-        _phases.remove(key);
-      } else {
-        _phases[key] = phase;
-      }
-      changed = true;
-    }
-    if (changed) {
-      _publish();
-    }
-  }
-
-  void clear() {
-    if (_holds.isEmpty) {
-      return;
-    }
-    _holds.clear();
-    _runs.clear();
-    _phases.clear();
-    _publish();
-  }
-
-  void _decrement(Map<String, int> counts, String key) {
-    final count = counts[key];
-    if (count == null) {
-      return;
-    }
-    if (count > 1) {
-      counts[key] = count - 1;
-    } else {
-      counts.remove(key);
-    }
-  }
-
-  // A copy per publish would make a run over n nodes O(n²). The view is live,
-  // so a dependent selects what it needs instead of keeping the map.
-  void _publish() {
-    value = UnmodifiableMapView(_phases);
   }
 }
 

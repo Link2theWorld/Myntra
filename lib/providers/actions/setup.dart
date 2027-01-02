@@ -100,7 +100,7 @@ class SetupAction extends _$SetupAction {
 
   Future<bool> fullSetup() async {
     if (!ref.read(initProvider)) return true;
-    ref.read(proxiesActionProvider.notifier).cancelDelayTests();
+    ref.read(proxiesActionProvider.notifier).dropBufferedDelays();
     ref.read(delayDataSourceProvider.notifier).value = {};
     // A lost run has no Core to take the profile, so it comes back on it.
     final lost = _recovery.active;

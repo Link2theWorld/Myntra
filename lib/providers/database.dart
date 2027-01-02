@@ -553,9 +553,6 @@ class ClashProviders extends _$ClashProviders
 Future<List<IconSet>> _readIconSets(Database db) =>
     db.iconSetsDao.query().get();
 
-Future<List<Rule>> _readGlobalRules(Database db) =>
-    db.rulesDao.queryGlobalRules().get();
-
 Future<List<Rule>> Function(Database) _profileRulesReader(int profileId) =>
     (db) => db.rulesDao.queryProfileRules(profileId).get();
 
@@ -564,9 +561,6 @@ Future<List<ProxyGroup>> Function(Database) _proxyGroupsReader(int profileId) =>
 
 Future<List<CustomProxy>> _readCustomProxies(Database db) =>
     db.customProxiesDao.query().get();
-
-Future<List<int>> Function(Database) _disabledRuleIdsReader(int profileId) =>
-    (db) => db.rulesDao.queryDisabledRuleIds(profileId).get();
 
 @Riverpod(keepAlive: true)
 class IconSets extends _$IconSets with AsyncNotifierMixin, OptimisticMixin {
@@ -716,21 +710,6 @@ mixin RuleListMixin on OptimisticMixin<List<Rule>> {
       () => database.rulesDao.order(ruleId: item.id, order: newOrder),
     );
   }
-}
-
-@riverpod
-class GlobalRules extends _$GlobalRules
-    with AsyncNotifierMixin, OptimisticMixin, RuleListMixin {
-  @override
-  Stream<List<Rule>> build() {
-    return settled(
-      database.watchApart([database.rules], _readGlobalRules),
-      () => database.readApart(_readGlobalRules),
-    );
-  }
-
-  @override
-  Future<void> persistRule(Rule rule) => database.rulesDao.putRule(rule);
 }
 
 @riverpod
@@ -1135,44 +1114,5 @@ class ProxyDialers extends _$ProxyDialers
         ),
       ),
     );
-  }
-}
-
-@riverpod
-class ProfileDisabledRuleIds extends _$ProfileDisabledRuleIds
-    with AsyncNotifierMixin, OptimisticMixin {
-  @override
-  List<int> get value => state.value ?? [];
-
-  @override
-  Stream<List<int>> build(int profileId) {
-    final read = _disabledRuleIdsReader(profileId);
-    return settled(
-      database.watchApart([database.disabledRules], read),
-      () => database.readApart(read),
-    );
-  }
-
-  @override
-  bool updateShouldNotify(
-    AsyncValue<List<int>> previous,
-    AsyncValue<List<int>> next,
-  ) {
-    return !intListEquality.equals(previous.value, next.value);
-  }
-
-  void del(int ruleId) {
-    optimistic(
-      value.where((item) => item != ruleId).toList(),
-      () => database.rulesDao.delDisabled(profileId, ruleId),
-    );
-  }
-
-  void put(int ruleId) {
-    final next = List<int>.from(value);
-    if (!next.contains(ruleId)) {
-      next.insert(0, ruleId);
-    }
-    optimistic(next, () => database.rulesDao.putDisabled(profileId, ruleId));
   }
 }

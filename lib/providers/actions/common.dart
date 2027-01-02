@@ -4,7 +4,6 @@ part of '../action.dart';
 class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
-  CancelToken? _updateCancelToken;
   Timer? _autoUpdateTimer;
   bool _installOnExit = false;
   bool _countingDown = false;
@@ -688,8 +687,6 @@ class CommonAction extends _$CommonAction {
   }) async {
     final download = ref.read(updateDownloadStateProvider.notifier);
     if (download.value != null) return;
-    final cancelToken = CancelToken();
-    _updateCancelToken = cancelToken;
     download.value = UpdateDownloading(tag);
     if (!unattended) {
       dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
@@ -698,32 +695,18 @@ class CommonAction extends _$CommonAction {
       final directory = await appPath.updateDirPath;
       await clearUpdateDownloads();
       await Directory(directory).create(recursive: true);
-      var shown = 0;
       String? verifiedSha256;
       final path = await updateRequest.downloadVerifiedRelease(
         tag: tag,
         name: name,
         directory: directory,
-        cancelToken: cancelToken,
         keepSignedChecksums: usesHelperUpdate,
         onVerifiedSha256: (digest) => verifiedSha256 = digest,
-        onReceiveProgress: (received, total) {
-          // Every chunk would otherwise rebuild the status on its own frame.
-          final step = total > 0 ? total / 100 : 1 << 20;
-          if (received - shown < step && received != total) return;
-          shown = received;
-          download.value = UpdateDownloading(
-            tag,
-            received: received,
-            total: total,
-          );
-        },
       );
       final ready = switch (macosAppUpdate) {
         final macos? => await macos.stage(path, directory),
         null => path,
       };
-      if (cancelToken.cancelError case final cancelled?) throw cancelled;
       download.value = UpdateReady(
         tag,
         ready,
@@ -760,10 +743,6 @@ class CommonAction extends _$CommonAction {
         tag,
         userFacingErrorMessage(error, currentAppLocalizations),
       );
-    } finally {
-      if (identical(_updateCancelToken, cancelToken)) {
-        _updateCancelToken = null;
-      }
     }
   }
 
@@ -846,10 +825,6 @@ class CommonAction extends _$CommonAction {
         logLevel: LogLevel.warning,
       );
     }
-  }
-
-  void cancelUpdateDownload() {
-    _updateCancelToken?.cancel();
   }
 
   Future<void> discardUpdate() async {

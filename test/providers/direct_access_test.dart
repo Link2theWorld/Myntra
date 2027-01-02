@@ -141,30 +141,6 @@ void main() {
       expect(saved(0).lastUpdateDate, isNull);
     });
 
-    test('finishes the batch when the first subscription fails', () async {
-      container
-          .read(profilesProvider.notifier)
-          .put(profiles.first.copyWith(url: 'http://broken.example.com/token'));
-      await action().updateProfiles();
-
-      expect(common.asked, hasLength(1));
-      expect(saved(0).lastUpdateDate, isNull);
-      expect(saved(1).lastUpdateDate, isNotNull);
-      expect(reached().last, 'b.example.com');
-    });
-
-    test('asks once for a whole batch', () async {
-      await action().updateProfiles();
-      expect(common.asked, hasLength(1));
-      expect(reached(), ['a.example.com', 'b.example.com']);
-
-      network.connections.clear();
-      common.agrees = false;
-      await action().updateProfiles();
-      expect(common.asked, hasLength(2));
-      expect(network.connections, isEmpty);
-    });
-
     test('asks again the next time', () async {
       await action().refreshProfile(profiles[0]);
       await action().refreshProfile(profiles[0]);
@@ -175,12 +151,6 @@ void main() {
         throwsA(isA<Exception>()),
       );
       expect(network.connections, hasLength(2));
-    });
-
-    test('asks nothing when there is nothing to fetch', () async {
-      container.read(profilesProvider.notifier).reorder([profiles[2]]);
-      await action().updateProfiles();
-      expect(common.asked, isEmpty);
     });
   });
 
@@ -205,15 +175,8 @@ void main() {
     }
 
     await action().refreshProfile(saved(0));
-    await action().updateProfiles();
     await action().autoUpdateProfiles();
-    expect(served, [
-      'a.example.com',
-      for (var round = 0; round < 2; round++) ...[
-        'a.example.com',
-        'b.example.com',
-      ],
-    ]);
+    expect(served, ['a.example.com', 'a.example.com', 'b.example.com']);
 
     await common.autoUpdate();
     expect(common.asked, isEmpty);
@@ -225,7 +188,6 @@ void main() {
     Future<void> expectRefused(NoRoute reason, String message) async {
       for (final refresh in [
         () => action().refreshProfile(profiles[0]),
-        action().updateProfiles,
         () => common.confirmDirect('check'),
       ]) {
         await expectLater(refresh(), _refusedAs(reason));

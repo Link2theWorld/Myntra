@@ -115,7 +115,6 @@ final _glyphs = {
   'verified': AppGlyphs.verified,
   'certificate': AppGlyphs.certificate,
   'swap': AppGlyphs.swap,
-  'shuffle': AppGlyphs.shuffle,
   'split': AppGlyphs.split,
   'routeGraph': AppGlyphs.routeGraph,
   'folder': AppGlyphs.folder,
@@ -140,10 +139,6 @@ final _glyphs = {
   'trojan': ProtocolGlyphs.trojan,
   'shadowsocks': ProtocolGlyphs.shadowsocks,
   'generic protocol': ProtocolGlyphs.generic,
-  'play': AppGlyphs.playPause(0),
-  'pause': AppGlyphs.playPause(1),
-  'play pause midway': AppGlyphs.playPause(0.5),
-  'play pause overshoot': AppGlyphs.playPause(1.1),
 };
 
 Future<Uint8List> _render(

@@ -131,22 +131,9 @@ const _feed = '''
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('getTextResponseForUrl propagates the typed DioException', () async {
+  test('getFileResponseForUrl propagates the typed DioException', () async {
     // flutter_test's mocked HttpClient answers every request with HTTP 400,
     // which Dio surfaces as a badResponse DioException.
-    await expectLater(
-      Request().getTextResponseForUrl('http://127.0.0.1/anything'),
-      throwsA(
-        isA<DioException>().having(
-          (e) => e.type,
-          'type',
-          DioExceptionType.badResponse,
-        ),
-      ),
-    );
-  });
-
-  test('getFileResponseForUrl propagates the typed DioException', () async {
     await expectLater(
       Request().getFileResponseForUrl('http://127.0.0.1/anything'),
       throwsA(
@@ -746,9 +733,9 @@ void main() {
   testWidgets('a stalled download fails at the shared download deadline', (
     tester,
   ) async {
-    late final Future<Response<String>> pending;
+    late final Future<Response<Uint8List>> pending;
     HttpOverrides.runZoned(() {
-      pending = Request().getTextResponseForUrl('http://127.0.0.1/stalled');
+      pending = Request().getFileResponseForUrl('http://127.0.0.1/stalled');
     }, createHttpClient: (_) => _StalledHttpClient());
     var settled = false;
     final outcome = expectLater(

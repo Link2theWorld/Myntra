@@ -397,18 +397,18 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
 
-    testWidgets('cancelling the download reports nothing', (tester) async {
-      final partial = '${home.path}/update/$asset';
-      final body = StreamController<Uint8List>();
-      addTearDown(body.close);
+    testWidgets('a download the system cancelled reports nothing', (
+      tester,
+    ) async {
       request.releaseDio.httpClientAdapter = serve(
         sumsOfAsset,
-        () => ResponseBody(body.stream, 200),
+        () => throw DioException.requestCancelled(
+          requestOptions: RequestOptions(),
+          reason: null,
+        ),
       );
 
       final container = await startUpdate(tester);
-      await settleUntil(tester, () => File(partial).existsSync());
-      container.read(commonActionProvider.notifier).cancelUpdateDownload();
       await settleUntil(
         tester,
         () => container.read(updateDownloadStateProvider) == null,

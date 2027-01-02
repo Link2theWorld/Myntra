@@ -199,18 +199,6 @@ class Request {
     }
   }
 
-  Future<Response<String>> getTextResponseForUrl(String url) async {
-    try {
-      return await _download<String>(url, ResponseType.plain);
-    } catch (e) {
-      commonPrint.log(
-        'getTextResponseForUrl error ${compactError(e)}',
-        logLevel: LogLevel.warning,
-      );
-      rethrow;
-    }
-  }
-
   /// Null when this build is current; throws when GitHub cannot be asked.
   Future<Map<String, dynamic>?> checkForUpdate(
     UpdateChannel channel, {
