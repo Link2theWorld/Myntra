@@ -374,6 +374,22 @@ async fn addresses_and_servers_of_the_way_out_count() {
     computer.says_nothing(elsewhere).await;
 }
 
+/// macOS lists none while our own card has the traffic and brings no server.
+#[tokio::test(start_paused = true)]
+async fn servers_that_nobody_lists_for_a_while_are_no_other_servers() {
+    let computer = Computer::start().await;
+    let listed = |servers: &'static [&str]| {
+        move |scene: &mut Scene| {
+            scene.servers = servers.iter().map(|&server| server.to_owned()).collect();
+        }
+    };
+    assert_eq!(computer.causes(listed(&["9.9.9.9"])).await, [Dns]);
+    computer.says_nothing(listed(&[])).await;
+    computer.says_nothing(listed(&["9.9.9.9"])).await;
+    computer.says_nothing(listed(&[])).await;
+    assert_eq!(computer.causes(listed(&["1.1.1.1"])).await, [Dns]);
+}
+
 #[tokio::test(start_paused = true)]
 async fn another_router_or_another_card_of_the_same_name_counts() {
     let computer = Computer::start().await;

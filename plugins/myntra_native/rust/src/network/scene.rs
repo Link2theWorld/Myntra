@@ -145,7 +145,7 @@ fn is_told_apart(ip: IpAddr) -> bool {
 pub struct Photo {
     pub ipv4: Option<WayOut>,
     pub ipv6: Option<WayOut>,
-    /// None when only our own can be seen. Those of the network are behind them.
+    /// None when there are none, or only our own: that says nothing about the network.
     pub servers: Option<BTreeSet<String>>,
     pub vpns: BTreeSet<String>,
 }
@@ -245,15 +245,10 @@ fn card_of<'a>(route: &Route, cards: &[&'a Card]) -> Option<&'a Card> {
 }
 
 fn servers<'a>(listed: impl Iterator<Item = &'a String>, own: &Own) -> Option<BTreeSet<String>> {
-    let mut is_hidden = false;
-    let mut servers = BTreeSet::new();
-    for server in listed {
+    let is_ours = |server: &String| {
         let ip = server.split('%').next().unwrap_or_default().parse();
-        if ip.is_ok_and(|ip: IpAddr| ip.is_loopback() || own.has_server(ip)) {
-            is_hidden = true;
-        } else {
-            servers.insert(server.clone());
-        }
-    }
-    (!is_hidden || !servers.is_empty()).then_some(servers)
+        ip.is_ok_and(|ip: IpAddr| ip.is_loopback() || own.has_server(ip))
+    };
+    let servers: BTreeSet<String> = listed.filter(|server| !is_ours(server)).cloned().collect();
+    (!servers.is_empty()).then_some(servers)
 }
