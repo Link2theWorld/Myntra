@@ -18,3 +18,10 @@ pub fn register_url_scheme(scheme: String, executable: String) -> bool {
 pub fn read_local_machine_dword(key: String, value: String) -> Option<u32> {
     crate::launch::read_local_machine_dword(&key, &value)
 }
+
+/// Whether a program this account starts as administrator still runs as this
+/// account, not as whoever typed a password.
+#[frb(sync)]
+pub fn elevates_as_self() -> bool {
+    crate::launch::elevates_as_self()
+}

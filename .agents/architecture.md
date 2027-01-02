@@ -2482,9 +2482,9 @@ local and CI alike. Bump it whenever the submodule moves onto a new upstream rel
   swap script reopens it, and since the installed Core no longer matches the swapped one, the app asks for the
   administrator password again before it runs it. Until a privileged Core engages or releases, everything but the
   Core stays blocked on Windows, and everything, root included, on macOS, where the app stops the Core with `SIGTERM`
-  and it leaves the hold. Two updates take the system proxy along instead, and the user is told so first: one the
-  elevated installer makes, which may run for another account and then opens no app again, and a rollback, as an
-  older version may not undo a proxy it did not set.
+  and it leaves the hold. Two updates take the system proxy along instead, and the user is told so first: one whose
+  installer runs for another account (`CommonAction.installerReopensApp`), which opens no app again, and a rollback, as
+  an older version may not undo a proxy it did not set.
 - Automatic updates (`AppSettingProps.autoUpdate`, which reads a saved `autoCheckUpdate`) check at startup and every
   six hours (`CommonAction.startAutoUpdate`); the decisions are the pure functions in `lib/common/auto_update.dart`.
   A build the updater can replace downloads the release without a word; a portable or unreplaceable one keeps the

@@ -35,10 +35,14 @@ class _Profiles extends ProfilesAction {
 
 /// Updates on a Windows computer that has no Helper, or goes back a version.
 class _Updates extends CommonAction {
-  _Updates({this.agrees});
+  _Updates({this.agrees, this.installerReopensApp = false});
 
   final bool? agrees;
+  int asked = 0;
   int launches = 0;
+
+  @override
+  final bool installerReopensApp;
 
   @override
   bool get usesHelperUpdate => false;
@@ -54,7 +58,10 @@ class _Updates extends CommonAction {
   }
 
   @override
-  Future<bool?> showUpdateGap() async => agrees;
+  Future<bool?> showUpdateGap() async {
+    asked++;
+    return agrees;
+  }
 
   @override
   Future<bool> startRollback(String tag, String leaving) async => true;
@@ -623,36 +630,38 @@ void main() {
       subscriptions: 0,
     );
 
-    for (final agrees in [true, false]) {
-      testRun(
-        'an installer that may not open the app again '
-        '${agrees ? 'takes the proxy along' : 'waits for a yes'}',
-        (tester, app) async {
-          await app.connect(tester);
-          final updates =
-              app.container.read(commonActionProvider.notifier) as _Updates;
-          const download = UpdateReady('v9.9.9', 'setup.exe', sha256: 'x');
-          bool? started;
-          await pumped(tester, app, () async {
-            started = await updates.startInstall(
-              download,
-              relaunch: true,
-              unattended: false,
-            );
-          });
-          expect((started, updates.launches), (agrees, agrees ? 1 : 0));
-          expect(app.proxy.port, agrees ? isNull : 7890);
-          if (!agrees) return;
+    for (final (what, updates, launches, port) in [
+      (
+        'that opens the app again keeps the proxy',
+        () => _Updates(installerReopensApp: true),
+        1,
+        7890,
+      ),
+      ('that may not takes it along', () => _Updates(agrees: true), 1, null),
+      ('that may not waits for a yes', () => _Updates(agrees: false), 0, 7890),
+    ]) {
+      testRun('an installer $what', (tester, app) async {
+        await app.connect(tester);
+        final action =
+            app.container.read(commonActionProvider.notifier) as _Updates;
+        const download = UpdateReady('v9.9.9', 'setup.exe', sha256: 'x');
+        await pumped(
+          tester,
+          app,
+          () =>
+              action.startInstall(download, relaunch: true, unattended: false),
+        );
+        expect(action.asked, action.installerReopensApp ? 0 : 1);
+        expect(action.launches, launches);
+        expect(app.proxy.port, port);
+        if (launches == 0) return;
 
-          await end(tester, app, (action) => action.exitForUpdate());
-          await reopen(tester, app);
-          await app.until(tester, () => app.up);
-          expect(app.proxy.port, 7890);
-        },
-        overrides: [
-          commonActionProvider.overrideWith(() => _Updates(agrees: agrees)),
-        ],
-      );
+        await end(tester, app, (action) => action.exitForUpdate());
+        expect(app.proxy.port, port);
+        await reopen(tester, app);
+        await app.until(tester, () => app.up);
+        expect(app.proxy.port, 7890);
+      }, overrides: [commonActionProvider.overrideWith(updates)]);
     }
 
     testRun('an older version put back finds no proxy, but a run to bring '

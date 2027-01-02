@@ -960,7 +960,7 @@ class CommonAction extends _$CommonAction {
     if (download is! UpdateReady || _installing) return;
     if (unattended && !_autoUpdateOn) return;
     if (system.isAndroid) {
-      if (!await _agreesToUpdateGap()) return;
+      if (await _leavesGap && await showUpdateGap() != true) return;
       ref.read(updateDownloadStateProvider.notifier).value = null;
       final status = await app?.installPackage(download.path);
       await clearUpdateDownloads();
@@ -1031,7 +1031,8 @@ class CommonAction extends _$CommonAction {
       );
       return false;
     }
-    if (!await _agreesToUpdateGap()) return false;
+    final gap = await _leavesGap && !installerReopensApp;
+    if (gap && await showUpdateGap() != true) return false;
     final outcome = await launchWindowsInstaller(
       download.path,
       windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
@@ -1039,7 +1040,7 @@ class CommonAction extends _$CommonAction {
     );
     switch (outcome) {
       case VerifiedLaunchResult.launched:
-        await _releaseSystemProxy();
+        if (gap) await _releaseSystemProxy();
         return true;
       case VerifiedLaunchResult.notVerified:
         await discardUpdate();
@@ -1066,8 +1067,8 @@ class CommonAction extends _$CommonAction {
     return guard != GuardState.protected && guard != GuardState.blocked;
   }
 
-  Future<bool> _agreesToUpdateGap() async =>
-      !await _leavesGap || await showUpdateGap() == true;
+  @protected
+  bool get installerReopensApp => rust_api.elevatesAsSelf();
 
   @protected
   Future<bool?> showUpdateGap() => dialogs.showMessage(
