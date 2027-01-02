@@ -52,13 +52,10 @@ pub fn start(port: u32, bypass_domain: &[String], pac_script: Option<&str>) -> b
         _ => return false,
     };
     let target = match pac_script {
-        None => {
-            platform::stop_pac();
-            Target::Manual {
-                port,
-                bypass_domain,
-            }
-        }
+        None => Target::Manual {
+            port,
+            bypass_domain,
+        },
         Some(script) => {
             let script = script.replace(PAC_PORT_PLACEHOLDER, &port.to_string());
             match platform::serve_pac(script) {
@@ -71,7 +68,12 @@ pub fn start(port: u32, bypass_domain: &[String], pac_script: Option<&str>) -> b
             }
         }
     };
-    platform::start(&target)
+    let started = platform::start(&target);
+    // Not before, while the system may still send programs to the script.
+    if pac_script.is_none() {
+        platform::stop_pac();
+    }
+    started
 }
 
 pub fn stop() -> bool {
